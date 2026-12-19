@@ -90,3 +90,22 @@ operations documents with internal information. The complete list and the reason
 The 6.18 kernel source tree can be rebuilt exactly from the kernel.org tarball with
 `kernel-6.18/scripts/prepare-tree.sh`. The 5.10 tree cannot: it has no git history, so a number of
 early changes cannot be separated from the baseline.
+
+## License
+
+This repository as a whole is used under **GPL-2.0**; the full text is in [LICENSE](LICENSE).
+The notice inside each file takes precedence over this sentence:
+
+| Notice in the file | Found in |
+| --- | --- |
+| `GPL-2.0-only`, `GPL-2.0` | Drivers ported from the Rockchip 5.10 BSP (inside `kernel-6.18/patches/`), the files in `kernel-5.10/`, and some files of the Armbian patch set |
+| `GPL-2.0-or-later`, `GPL-2.0+` | The board files in `u-boot/` |
+| `GPL-2.0+ OR MIT` | The device trees in both directories |
+| `LGPL-2.0-or-later` | `vpu/gstmpp-noenc.c` |
+
+Files without a notice (build, deploy and diagnostic scripts, documents, troubleshooting records)
+are released under GPL-2.0-or-later.
+
+`kernel-6.18/baseline/` is the Armbian patch set. `u-boot/cmd/Makefile`, `u-boot/cmd/booti.c`,
+`u-boot/include/configs/nanopi5.h` and `vpu/gstmpp-noenc.c` come from upstream with modifications.
+The copyright of these files stays with their original authors.

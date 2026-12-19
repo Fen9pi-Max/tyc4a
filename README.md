@@ -85,3 +85,20 @@ BootROM 只接受 universal 头的 MiniLoader，自研的 idbloader 会被拒；
 
 6.18 的内核源码树可以用 `kernel-6.18/scripts/prepare-tree.sh` 从 kernel.org 的源码包精确重建。
 5.10 的不行：那棵树没有 git 历史，一批早期改动分离不出来。
+
+## 许可证
+
+本仓库整体按 **GPL-2.0** 使用，许可证全文见 [LICENSE](LICENSE)。各文件自带的声明优先于这一句：
+
+| 文件里的声明 | 出现在 |
+| --- | --- |
+| `GPL-2.0-only`、`GPL-2.0` | 从 Rockchip 5.10 BSP 搬来的驱动（在 `kernel-6.18/patches/` 里）、`kernel-5.10/` 的文件、Armbian 补丁集里的部分文件 |
+| `GPL-2.0-or-later`、`GPL-2.0+` | `u-boot/` 里的板级文件 |
+| `GPL-2.0+ OR MIT` | 两个目录下的设备树 |
+| `LGPL-2.0-or-later` | `vpu/gstmpp-noenc.c` |
+
+没有写声明的文件（构建、部署、诊断脚本，文档，排障记录）按 GPL-2.0-or-later 发布。
+
+`kernel-6.18/baseline/` 是 Armbian 的补丁集，`u-boot/cmd/Makefile`、`u-boot/cmd/booti.c`、
+`u-boot/include/configs/nanopi5.h`、`vpu/gstmpp-noenc.c` 来自上游并带有修改。
+这些文件的版权归各自的原作者。

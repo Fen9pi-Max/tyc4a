@@ -92,6 +92,15 @@ GitHub 上这些仓库都不是公开的（作者的 19 个公开仓库里没有
 | 从板上拷来的 initramfs 和内核配置 | `tyc4a-kernel-6x/ondevice/` 的两个压缩文件 | 二进制。其余文本快照和 dtb 收在 `reports/device-snapshot-5.10-20261128/` |
 | 给同门机型 Z96A 刷机用的工具 | 本地目录 `z96a-flash/` | 另一块板子 |
 
+## 许可证
+
+`LICENSE` 是 Debian 和 Ubuntu 系统自带的 GPL-2.0 标准文本（`/usr/share/common-licenses/GPL-2`），
+一个字没有改。
+
+README「许可证」一节里，各文件自带的声明是按文件实际内容核对的。其中"没有写声明的文件按
+GPL-2.0-or-later 发布"这一句是整理时定的默认值，不是仓库所有者此前明确定过的：原来的几个
+仓库里只有 U-Boot 和桌面包的 README 写过一句 `GPL-2.0+`。发布前请确认这一句是否合意。
+
 ## 收录时发现的几处不一致
 
 照原样保留，没有改：
