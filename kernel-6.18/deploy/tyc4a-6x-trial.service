@@ -1,0 +1,15 @@
+[Unit]
+Description=TYC4A first-boot guard of the 6.x kernel
+# Count the boot before anything that can hang it: no dependencies of
+# its own, only before udev starts loading modules. What hangs earlier
+# than this (the kernel itself, the initramfs) needs a power cycle.
+DefaultDependencies=no
+Before=sysinit.target systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/tyc4a-6x/6x-trial-guard.sh arm
+Environment=TRIAL_MINUTES=15
+
+[Install]
+WantedBy=sysinit.target

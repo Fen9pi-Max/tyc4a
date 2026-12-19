@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * TYC4A as deployed for KVM use: the USB port always acts as a USB device
+ * (see rk3566-tyc4a-kvm.dts) and the console is on UART2 M1 over the SD
+ * card pads (see rk3566-tyc4a-ser.dts), so the SD slot is not available.
+ */
+
+/dts-v1/;
+
+#include "rk3566-tyc4a-kvm.dts"
+
+/ {
+	model = "TYC4A Cloud Laptop (USB device only, serial console on SD slot)";
+};
+
+&sdmmc0 {
+	status = "disabled";
+};
+
+&uart2 {
+	pinctrl-0 = <&uart2m1_xfer>;
+};

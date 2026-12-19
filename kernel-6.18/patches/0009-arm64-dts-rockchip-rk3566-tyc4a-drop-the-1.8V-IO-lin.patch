@@ -1,0 +1,32 @@
+From f443f9d3d332526752f260c32d50a7c70600df90 Mon Sep 17 00:00:00 2001
+From: tyc4a-kernel-6x <tyc4a@localhost>
+Date: Sat, 28 Nov 2026 09:37:01 +0800
+Subject: [PATCH 09/11] arm64: dts: rockchip: rk3566-tyc4a: drop the 1.8V IO
+ line of the WiFi slot
+
+The SDIO lines of the module are wired to VCCIO3, which is fixed at
+3.3V on this board; the stock firmware does not switch them either. A
+1.8V vqmmc-supply copied from another board described hardware that
+does not exist.
+---
+ arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+index e192919..e8febba 100644
+--- a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+@@ -967,9 +967,11 @@ &sdmmc1 {
+ 	non-removable;
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&sdmmc1_bus4 &sdmmc1_clk &sdmmc1_cmd>;
+-	/* No sd-uhs-sdr104: the module has no 1.8V IO level switch */
++	/*
++	 * The lines of the slot run at 3.3V (VCCIO3 = vccio_sd is fixed
++	 * here), so there is no UHS mode and no vqmmc-supply.
++	 */
+ 	vmmc-supply = <&vcc3v3_sys>;
+-	vqmmc-supply = <&vcca1v8_pmu>;
+ 	status = "okay";
+ };
+ 

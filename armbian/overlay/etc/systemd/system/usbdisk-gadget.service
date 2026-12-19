@@ -1,0 +1,9 @@
+[Unit]
+Description=tyc4a USB disk gadget (mass storage, image-backed)
+After=multi-user.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/usbdisk-gadget.sh
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target

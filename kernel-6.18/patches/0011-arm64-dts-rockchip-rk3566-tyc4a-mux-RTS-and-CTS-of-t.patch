@@ -1,0 +1,32 @@
+From 24945a9f2358f7ba0d646604fab8e12407ddeb61 Mon Sep 17 00:00:00 2001
+From: tyc4a-kernel-6x <tyc4a@localhost>
+Date: Sat, 28 Nov 2026 22:58:51 +0800
+Subject: [PATCH 11/11] arm64: dts: rockchip: rk3566-tyc4a: mux RTS and CTS of
+ the Bluetooth UART
+
+The 5.10 board file routed RTS and CTS of UART1 (GPIO2_B5 and GPIO2_B6)
+as well as TX and RX, and the binding of the RTL8822CS shows the same.
+Without them the serial port runs without flow control lines.
+---
+ arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+index e8febba..f278dd5 100644
+--- a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+@@ -982,8 +982,13 @@ &tsadc {
+ };
+ 
+ &uart1 {
++	/*
++	 * RTS and CTS are wired as well (GPIO2_B5 and GPIO2_B6): the 5.10
++	 * board file muxed them and the binding of the chip shows them.
++	 */
+ 	pinctrl-names = "default";
+-	pinctrl-0 = <&uart1m0_xfer>;
++	pinctrl-0 = <&uart1m0_xfer &uart1m0_ctsn &uart1m0_rtsn>;
++	uart-has-rtscts;
+ 	status = "okay";
+ 
+ 	bluetooth {

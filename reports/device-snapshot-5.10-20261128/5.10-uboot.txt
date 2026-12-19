@@ -1,0 +1,21 @@
+copied: extlinux.conf initrd.gz rk3566-tyc4a-ser.dtb 
+=== u-boot tools / env config on the device ===
+/usr/bin/fw_printenv
+/usr/bin/fw_setenv
+ii armbian-firmware 26.8.3
+ii device-tree-compiler 1.7.2-2+b1
+ii libzstd-dev:arm64 1.5.7+dfsg-1
+ii libzstd1:arm64 1.5.7+dfsg-1
+ii linux-dtb-current-rockchip64 26.8.3
+ii linux-image-current-rockchip64 26.8.3
+ii linux-u-boot-rock-5b-current 26.8.3
+ii u-boot-tools 2025.01-3
+=== raw boot area fingerprints (first 16 MiB of eMMC) ===
+632c6212a6dc8f3221eabad5f19bf4b7  loader@64
+63090339223a094b324034254aafa2f5  first4M
+5a81cd6c2f5f3232dd91bbcf4c5e2f78  fit@16384(8MiB)
+idbloader.img
+rkspi_loader.img
+u-boot-config-target-1
+u-boot-defconfig-target-1
+u-boot.itb

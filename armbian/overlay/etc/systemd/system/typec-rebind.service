@@ -1,0 +1,9 @@
+[Unit]
+Description=Type-C sink-role ensure loop (husb311 CC evaluation fixup)
+After=multi-user.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/typec-sink-ensure.sh
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target

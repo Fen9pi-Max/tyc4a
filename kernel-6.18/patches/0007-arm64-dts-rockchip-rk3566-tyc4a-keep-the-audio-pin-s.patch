@@ -1,0 +1,96 @@
+From f96ddb2845f3ed9be9f6dd8768a746c739a936f5 Mon Sep 17 00:00:00 2001
+From: tyc4a-kernel-6x <tyc4a@localhost>
+Date: Sat, 28 Nov 2026 09:31:15 +0800
+Subject: [PATCH 07/11] arm64: dts: rockchip: rk3566-tyc4a: keep the audio pin
+ states of the stock firmware
+
+GPIO3_A6 is driven high and GPIO3_A4 held as input from boot on the
+stock firmware; keep both. The pin settings of the codec GPIOs hung off
+the "codec" child node, which is not a device, so they were never
+applied and the headphone detect input had no pull-up: move them to the
+PMIC device, which owns the pins. Bring back the pull-down on the WiFi
+host wake line.
+---
+ arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts | 40 +++++++++++++++++--
+ 1 file changed, 36 insertions(+), 4 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+index 5e2a6d0..e192919 100644
+--- a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+@@ -228,7 +228,7 @@ sdio_pwrseq: sdio-pwrseq {
+ 		clocks = <&rk809 1>;
+ 		clock-names = "ext_clock";
+ 		pinctrl-names = "default";
+-		pinctrl-0 = <&wifi_reg_on_h>;
++		pinctrl-0 = <&wifi_reg_on_h>, <&wifi_host_wake>;
+ 		post-power-on-delay-ms = <200>;
+ 		/* GPIO2_B1 */
+ 		reset-gpios = <&gpio2 RK_PB1 GPIO_ACTIVE_LOW>;
+@@ -391,6 +391,28 @@ charger-int-hog {
+ 	};
+ };
+ 
++&gpio3 {
++	/*
++	 * The stock firmware drives GPIO3_A6 ("hp_en") high from boot and
++	 * holds GPIO3_A4 ("hp_mic_det") as an input. What A6 enables is not
++	 * documented; on the sibling Z96A the same pin is the amplifier
++	 * enable, so keep the state rather than leave it floating.
++	 */
++	hp-en-hog {
++		gpio-hog;
++		gpios = <RK_PA6 GPIO_ACTIVE_HIGH>;
++		output-high;
++		line-name = "hp_en";
++	};
++
++	hp-mic-det-hog {
++		gpio-hog;
++		gpios = <RK_PA4 GPIO_ACTIVE_HIGH>;
++		input;
++		line-name = "hp_mic_det";
++	};
++};
++
+ &gpu {
+ 	mali-supply = <&vdd_gpu>;
+ 	status = "okay";
+@@ -452,8 +474,13 @@ rk809: pmic@20 {
+ 		clocks = <&cru I2S1_MCLKOUT_TX>;
+ 		clock-names = "mclk";
+ 
++		/*
++		 * The codec has no device node of its own, so the pin
++		 * settings of its GPIOs are applied here: a pull-up on the
++		 * headphone detect input, and the amplifier enable as GPIO.
++		 */
+ 		pinctrl-names = "default";
+-		pinctrl-0 = <&pmic_int_l>, <&i2s1m0_mclk>;
++		pinctrl-0 = <&pmic_int_l>, <&i2s1m0_mclk>, <&hp_det>, <&spk_ctl>;
+ 		system-power-controller;
+ 		#sound-dai-cells = <0>;
+ 		wakeup-source;
+@@ -674,8 +701,6 @@ codec {
+ 			spk-ctl-gpios = <&gpio3 RK_PA2 GPIO_ACTIVE_HIGH>;
+ 			/* GPIO3_A1: headphone jack detect */
+ 			hp-det-gpios = <&gpio3 RK_PA1 GPIO_ACTIVE_LOW>;
+-			pinctrl-names = "default";
+-			pinctrl-0 = <&hp_det>, <&spk_ctl>;
+ 		};
+ 	};
+ };
+@@ -865,6 +890,13 @@ wifi_reg_on_h: wifi-reg-on-h {
+ 		};
+ 	};
+ 
++	wifi {
++		/* Host wake output of the module, not read by the driver */
++		wifi_host_wake: wifi-host-wake {
++			rockchip,pins = <2 RK_PB2 RK_FUNC_GPIO &pcfg_pull_down>;
++		};
++	};
++
+ 	sensor {
+ 		hall_irq: hall-irq {
+ 			rockchip,pins = <1 RK_PA1 RK_FUNC_GPIO &pcfg_pull_none>;

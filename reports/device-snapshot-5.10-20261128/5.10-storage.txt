@@ -1,0 +1,54 @@
+=== uname / version ===
+Linux tyc4a 5.10.160 #3 SMP Tue Oct 27 19:36:36 CST 2026 aarch64 GNU/Linux
+=== block devices ===
+NAME          SIZE TYPE FSTYPE LABEL        PARTLABEL PARTUUID                             MOUNTPOINTS  MODEL
+mmcblk0      29.1G disk                                                                                 
+├─mmcblk0p1   512M part vfat   TYC4ABOOT    TYC4ABOOT 432bb373-0c51-4cd9-8c44-3081ec0a56a6              
+└─mmcblk0p2  28.3G part ext4   armbian_root           aadfed43-83a7-49b5-9f96-e667753181f0 /var/log.hdd 
+                                                                                           /            
+mmcblk0boot0    4M disk                                                                                 
+mmcblk0boot1    4M disk                                                                                 
+zram0         3.8G disk swap   zram0                                                       [SWAP]       
+=== cmdline / initrd ===
+root=PARTUUID=e783801e-da39-4f2f-ad59-e7ecce15ffcd rootwait rw idle=poll panic=15 console=ttyFIQ0,1500000 console=tty0 sdlog.dev=mmcblk1 sdlog.lbase=9715712 sdlog.lcount=524288
+total 87720
+drwxr-xr-x  3 root root     4096 Nov 22 07:39 .
+drwxr-xr-x 19 root root     4096 Oct 26 13:46 ..
+-rw-r--r--  1 root root      241 Nov 22 07:39 armbianEnv.txt
+-rw-r--r--  1 root root    38518 Aug 21 15:51 boot.bmp
+-rw-r--r--  1 1001 1001     3834 Aug 21 15:49 boot.cmd
+-rw-rw-r--  1 root root     3906 Aug 21 15:51 boot.scr
+-rw-r--r--  1 root root   269582 Aug 20 13:50 config-6.18.45-current-rockchip64
+lrwxrwxrwx  1 root root       30 Aug 21 15:51 dtb -> dtb-6.18.45-current-rockchip64
+drwxr-xr-x  3 root root     4096 Aug 21 15:51 dtb-6.18.45-current-rockchip64
+lrwxrwxrwx  1 root root       34 Aug 21 15:51 Image -> vmlinuz-6.18.45-current-rockchip64
+-rw-r--r--  1 root root 23990857 Aug 21 15:51 initrd.img-6.18.45-current-rockchip64
+-rw-r--r--  1 root root  5580522 Aug 20 13:50 System.map-6.18.45-current-rockchip64
+lrwxrwxrwx  1 root root       34 Aug 21 15:51 uInitrd -> uInitrd-6.18.45-current-rockchip64
+-rw-r--r--  1 root root 23990921 Aug 21 15:51 uInitrd-6.18.45-current-rockchip64
+-rw-r--r--  1 root root 35916288 Aug 20 13:50 vmlinuz-6.18.45-current-rockchip64
+=== fstab ===
+UUID=28ae5193-82c8-4828-847d-be1e0fc07aa0 / ext4 defaults,commit=120,errors=remount-ro 0 1
+tmpfs /tmp tmpfs defaults,nosuid 0 0
+/swapfile none swap sw 0 0
+=== mounts ===
+=== mmc hosts ===
+mmcblk0: MMC AK411G 61079552 
+mmcblk0boot0: 8192 
+mmcblk0boot1: 8192 
+mmcblk0p1: 1048576 
+mmcblk0p2: 59375616 
+=== boot partition candidates ===
+/dev/disk/by-label/:
+total 0
+drwxr-xr-x 2 root root 100 Nov 22 07:39 .
+drwxr-xr-x 8 root root 160 Nov 22 07:39 ..
+lrwxrwxrwx 1 root root  15 Nov 22 07:39 armbian_root -> ../../mmcblk0p2
+lrwxrwxrwx 1 root root  15 Nov 22 07:39 TYC4ABOOT -> ../../mmcblk0p1
+lrwxrwxrwx 1 root root  11 Nov 22 07:39 zram0 -> ../../zram0
+
+/dev/disk/by-partlabel/:
+total 0
+drwxr-xr-x 2 root root  60 Nov 22 07:39 .
+drwxr-xr-x 8 root root 160 Nov 22 07:39 ..
+lrwxrwxrwx 1 root root  15 Nov 22 07:39 TYC4ABOOT -> ../../mmcblk0p1

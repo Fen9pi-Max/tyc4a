@@ -1,0 +1,87 @@
+# TYC4A（天翼云笔记本 / RK3566）Linux 移植
+
+[English version](README.en.md)
+
+本仓库保存 TYC4A 云笔电的 Linux 板级移植成果：Rockchip 5.10.160 BSP 和 Linux 6.18 两套内核的
+板级设备树与代码、U-Boot 的板级文件、根文件系统定制层，以及排障记录。
+硬件事实以设备自带 Android 固件里的 dtb 为准，按两套内核分别维护。
+
+- 怎么用这个仓库：[docs/USAGE.md](docs/USAGE.md)
+- 现在做到哪一步：[docs/STATUS.md](docs/STATUS.md)
+- 完整的排障史：[docs/PORTING-HISTORY.md](docs/PORTING-HISTORY.md)
+- 这个仓库是怎么整理出来的：[docs/CURATION.md](docs/CURATION.md)
+
+## 目录
+
+| 目录 | 内容 |
+| --- | --- |
+| `dts-5.10-bsp/` | Rockchip 5.10.160 BSP 内核的板级设备树。设备上在跑的这一套 |
+| `dts-6.18-linux/` | Linux 6.18 的板级设备树，四个变体 |
+| `kernel-5.10/` | 5.10 内核里的板级代码：`sdlog` 驱动、dwc3 修复、内核配置 |
+| `kernel-6.18/` | 6.18 的全部移植：基线补丁、11 个移植补丁、配置、构建和部署脚本、诊断 initramfs |
+| `u-boot/` | FriendlyElec v2017.09 上的板级移植：两份设备树、两个 defconfig、`ublog` 命令、FIT 骨架 |
+| `armbian/` | 根文件系统定制层、自诊断 initramfs、镜像装配脚本 |
+| `desktop/` | XFCE 桌面包的源码 |
+| `vpu/` | RKVDEC 硬件视频解码的 GStreamer 插件（只适用于 5.10） |
+| `scripts/ch9329-hid/` | CH9329 串口转键鼠线的测试脚本 |
+| `docs/` | 使用说明、当前进展、移植全记录、刷机教程、U-Boot 设计文档 |
+| `reports/` | 带日期的排障记录和从设备上取的快照 |
+
+## 板级硬件
+
+| 项 | 配置 |
+| --- | --- |
+| 型号 | TYC4A，中国电信天翼云笔记本，Sunniwell 代工 |
+| SoC | Rockchip RK3566，四核 Cortex-A55，Mali-G52 |
+| 内存 | 4 GB DDR3L |
+| 存储 | 29.1 GB eMMC（AK411G），HS200 |
+| 屏幕 | 14 英寸 1920×1080 eDP |
+| 无线 | Realtek RTL8822CS，802.11ac 加蓝牙 4.2（SDIO 加 UART） |
+| PMIC | RK809，含音频编解码 |
+| 充电 | SouthChip SC8886（TI BQ25700 的兼容件）加 CW2015 电量计 |
+| Type-C | Hynetek HUSB311（Richtek RT1711H 的兼容件），充电、OTG、U 盘 gadget 三合一 |
+| 其它 | HDMI 输出、USB 2.0 和 3.0 主机口各一个、720P UVC 摄像头、USB 键盘和触摸板、盖板霍尔开关、三色充电指示灯 |
+| 没有的 | 以太网口、引出来的调试串口 |
+
+调试串口可以从 SD 卡槽的焊盘引出来（UART2 的 M1 引脚组），代价是 SD 卡槽不能再用。
+
+## 当前状态
+
+| 内核 | 状态 |
+| --- | --- |
+| 5.10.160 BSP | 日常可用。2026-10-20 的全硬件终审里外设基本都通，设备上现在跑的就是它 |
+| Linux 6.18 | 移植代码完成，离线检查通过。**2026-12-01 第一次上机启动失败，原因没有定位** |
+
+逐项的状态、证据和下一步见 [docs/STATUS.md](docs/STATUS.md)。
+
+## 启动链和存储布局
+
+```text
+BootROM → 0x40 扇区   MiniLoader（厂商的二进制，DDR 初始化）
+        → 0x4000 扇区 FIT（U-Boot + ATF）
+        → 16 MiB 起   GPT
+                        p1  FAT32 "TYC4ABOOT"  extlinux 菜单、内核、设备树
+                        p2  ext4  "armbian_root"
+                        p3  可选：不做文件系统的裸扇区窗口，留给 sdlog
+```
+
+p3 是 `armbian/build/build-sd.sh` 在镜像末尾留出来的，给 5.10 上的 `sdlog` 当崩溃日志的落点。
+设备上现装的系统（2026-11-28 的快照）没有这个分区，它的启动参数还把 `sdlog` 指向 SD 卡。
+
+BootROM 只接受 universal 头的 MiniLoader，自研的 idbloader 会被拒；FIT 里的 U-Boot 本体是
+自己编译的。这些二进制不随仓库分发，来源和提取方法见 [`u-boot/BOOT-ASSETS.md`](u-boot/BOOT-ASSETS.md)。
+
+## 上手
+
+- 想把机器用起来：刷 5.10 的系统，见 [docs/flash-guide.md](docs/flash-guide.md)。
+  镜像不随仓库分发，要自己装配，或者从一台已装好的设备上读。
+- 想继续做移植：先读 [docs/STATUS.md](docs/STATUS.md)，再按 [`kernel-6.18/README.md`](kernel-6.18/README.md)
+  准备救援卡。6.18 那条线现在还起不来，不要在没有救援卡的情况下往设备上装。
+
+## 不在本仓库里的
+
+内核和 U-Boot 的整棵源码树、构建产物、基础镜像、厂商的二进制，以及几份含内部信息的运维文档。
+完整清单和原因见 [docs/CURATION.md](docs/CURATION.md)。
+
+6.18 的内核源码树可以用 `kernel-6.18/scripts/prepare-tree.sh` 从 kernel.org 的源码包精确重建。
+5.10 的不行：那棵树没有 git 历史，一批早期改动分离不出来。

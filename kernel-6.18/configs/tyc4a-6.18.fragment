@@ -1,0 +1,28 @@
+# TYC4A board options on top of the Armbian linux-rockchip64-current config.
+CONFIG_LOCALVERSION="-tyc4a"
+# CONFIG_LOCALVERSION_AUTO is not set
+
+# Board drivers added for this port
+CONFIG_CHARGER_BQ25700=y
+CONFIG_PHY_ROCKCHIP_NANENG_EDP=y
+CONFIG_SND_SOC_BT_SCO=m
+
+# There is no serial console on the board: keep panic evidence in ramoops
+CONFIG_PSTORE_CONSOLE=y
+CONFIG_PSTORE_RAM=y
+
+# ... and a way to see kernel messages without one: the kernel can send
+# them over the network (netconsole=<port>@<ip>/<dev>,... on the command
+# line). That needs the driver of the USB network adapter built in, as it
+# has to come up before any module can be loaded. Both are idle otherwise.
+CONFIG_NETCONSOLE=y
+CONFIG_USB_USBNET=y
+CONFIG_USB_RTL8152=y
+
+# Build faster and smaller: no debug info
+# CONFIG_DEBUG_INFO is not set
+# CONFIG_DEBUG_INFO_BTF is not set
+# CONFIG_DEBUG_INFO_BTF_MODULES is not set
+# CONFIG_GDB_SCRIPTS is not set
+# (apply the DEBUG_INFO lines with "scripts/config -d DEBUG_INFO -d DEBUG_INFO_BTF
+#  -d DEBUG_INFO_BTF_MODULES" followed by "make olddefconfig")

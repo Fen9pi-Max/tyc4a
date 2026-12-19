@@ -1,0 +1,18 @@
+# 构建目录和产物
+/kernel-6.18/linux/
+/kernel-6.18/build/
+/kernel-6.18/out/
+/kernel-6.18/src/
+/kernel-6.18/ondevice/
+/kernel-6.18/.prepare-*/
+__pycache__/
+*.pyc
+
+# 镜像、FIT 和 FIT 的二进制段
+*.img
+*.itb
+/u-boot/fit-assembly/fac/
+/u-boot/fit-assembly/uni/
+
+# deb 包
+*.deb

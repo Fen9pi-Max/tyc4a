@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * TYC4A minimal-power serial bring-up variant:
+ *   - no display pipeline at all (VOP/HDMI/eDP off = biggest rail quiet)
+ *   - no fiq-debugger (console via plain 8250 ttyS2 on the same SD-slot pads)
+ *   - NPU/SDIO-WiFi/SD-slot off (inherited)
+ * Purpose: survive suspected supply-brownout freezes during bring-up.
+ */
+
+/dts-v1/;
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+#include <dt-bindings/input/rk-input.h>
+#include <dt-bindings/input/gpio-keys.h>
+#include <dt-bindings/display/rockchip_vop.h>
+#include <dt-bindings/usb/pd.h>
+#include "rk3566-tyc4a.dts"
+
+/ {
+	model = "TYC4A RK3566 (lean serial bring-up)";
+
+	chosen: chosen {
+		bootargs = "earlycon=uart8250,mmio32,0xfe660000 console=ttyS2,1500000 root=PARTUUID=614e0000-0000 rw rootwait";
+	};
+
+	fiq-debugger {
+		status = "disabled";
+	};
+};
+
+/* plain 8250 console on the SD-slot pads (uart2m1: d0=TX, d1=RX) */
+&uart2 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart2m1_xfer>;
+};
+
+/* display pipeline dark */
+&vop { status = "disabled"; };
+&hdmi { status = "disabled"; };
+&hdmi_in_vp0 { status = "disabled"; };
+&edp { status = "disabled"; };
+&edp_in_vp1 { status = "disabled"; };
+&route_edp { status = "disabled"; };
+&route_hdmi { status = "disabled"; };

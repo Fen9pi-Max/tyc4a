@@ -1,0 +1,163 @@
+#!/bin/sh
+set -e
+
+# === Audio: PipeWire ===
+export XDG_RUNTIME_DIR=/run/user/0
+mkdir -p $XDG_RUNTIME_DIR && chmod 700 $XDG_RUNTIME_DIR
+
+# ALSA Playback Path -> SPK (speaker)
+amixer -c 2 cset name="Playback Path" SPK 2>/dev/null || true
+
+# Fix default sink: PipeWire defaults to HDMI; we want RK809 speaker
+# Find the sink whose api.alsa.card.longname contains rk809 and make it default
+SPEAKER_ID=$(wpctl status 2>/dev/null | grep 'Built-in Audio' | head -2 | tail -1 | grep -o '\d*' | head -1)
+[ -n "$SPEAKER_ID" ] && wpctl set-default $SPEAKER_ID 2>/dev/null
+wpctl set-volume @DEFAULT_AUDIO_SINK@ 100% 2>/dev/null
+wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 2>/dev/null
+
+# Start PipeWire stack
+systemctl --user enable pipewire pipewire-pulse wireplumber 2>/dev/null || {
+  pipewire >/dev/null 2>&1 || true
+  pipewire-pulse >/dev/null 2>&1 || true
+  wireplumber >/dev/null 2>&1 || true
+}
+
+# Set default browser -> Chromium
+update-alternatives --install /usr/bin/x-www-browser x-www-browser /usr/bin/chromium 100 >/dev/null 2>&1 || true
+update-alternatives --set x-www-browser /usr/bin/chromium >/dev/null 2>&1 || true
+
+# === Terminal launcher ===
+update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/xfce4-terminal 50 >/dev/null 2>&1 || true
+update-alternatives --set x-terminal-emulator /usr/bin/xfce4-terminal >/dev/null 2>&1 || true
+
+# === CPU Performance + Thermal Guard ===
+cat > /etc/default/cpufrequtils <<'EOF'
+ENABLE=true
+GOVERNOR=performance
+MIN_SPEED=408000
+MAX_SPEED=1992000
+EOF
+systemctl enable cpufrequtils >/dev/null 2>&1 || true
+
+# Thermal guard config
+cat > /etc/default/tyc4a-thermal-guard <<'EOF'
+WARN_TEMP=70000
+COOL_TEMP=80000
+CRIT_TEMP=90000
+NORMAL_TEMP=65000
+CPU_MAX=1992000
+CPU_COOL=1800000
+CPU_CRIT=1400000
+GPU_MAX=594000000
+GPU_COOL=300000000
+GPU_CRIT=200000000
+EOF
+
+# Thermal guard script
+cat > /usr/local/bin/tyc4a-thermal-guard.sh <<'GUARD'
+#!/bin/sh
+. /etc/default/tyc4a-thermal-guard 2>/dev/null || exit 1
+CPU_MAX_F=/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq
+GPU_MAX_F=/sys/class/devfreq/fde60000.gpu/max_freq
+SOC_T=/sys/class/thermal/thermal_zone0/temp
+STATE=normal
+set_cpu() { echo "$1" > $CPU_MAX_F 2>/dev/null; }
+set_gpu() { echo "$1" > $GPU_MAX_F 2>/dev/null; }
+while :; do
+  T=$(( $(cat $SOC_T 2>/dev/null || echo 0) ))
+  if [ $T -ge $CRIT_TEMP ]; then
+    [ "$STATE" != crit ] && { set_cpu $CPU_CRIT; set_gpu $GPU_CRIT; STATE=crit; logger -t thermal-guard "CRIT ${T}mC"; }
+  elif [ $T -ge $COOL_TEMP ]; then
+    [ "$STATE" != cool ] && { set_cpu $CPU_COOL; set_gpu $GPU_COOL; STATE=cool; logger -t thermal-guard "COOL ${T}mC"; }
+  elif [ $T -ge $WARN_TEMP ]; then
+    [ "$STATE" != warn ] && { set_gpu $GPU_COOL; STATE=warn; logger -t thermal-guard "WARN ${T}mC"; }
+  elif [ $T -lt $NORMAL_TEMP ] && [ "$STATE" != normal ]; then
+    set_cpu $CPU_MAX; set_gpu $GPU_MAX; STATE=normal; logger -t thermal-guard "NORMAL ${T}mC"
+  fi
+  sleep 2
+done
+GUARD
+chmod +x /usr/local/bin/tyc4a-thermal-guard.sh
+
+# Thermal guard service
+cat > /etc/systemd/system/tyc4a-thermal-guard.service <<'SVC'
+[Unit]
+Description=tyc4a thermal guard
+After=multi-user.target
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/tyc4a-thermal-guard.sh
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+SVC
+
+# === DNS Cache ===
+cat > /etc/dnsmasq.d/tyc4a.conf <<'DNS'
+server=223.5.5.5
+server=119.29.29.29
+cache-size=1000
+no-resolv
+DNS
+systemctl enable dnsmasq 2>/dev/null || true
+
+# === XFCE helpers ===
+mkdir -p /etc/xdg/xfce4
+cat > /etc/xdg/xfce4/helpers.list <<'HELP'
+TerminalEmulator=xfce4-terminal
+WebBrowser=chromium
+FileManager=Thunar
+Mailer=chromium
+HELP
+
+# === Chromium launcher with GPU flags ===
+cat > /usr/local/share/applications/chromium-tyc4a.desktop <<'CHR'
+[Desktop Entry]
+Version=1.0
+Name=Chromium (TYC4A)
+GenericName=Web Browser
+Comment=GPU accelerated (Panfrost + VPU)
+Exec=chromium --no-sandbox --use-gl=egl --enable-features=VaapiVideoDecoder %U
+Icon=chromium
+Type=Application
+Categories=Network;WebBrowser;
+CHR
+
+# === XFCE compositor off (software rendering optimization) ===
+mkdir -p /root/.config/xfce4/xfconf/xfce-perchannel-xml
+cat > /root/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="use_compositing" type="bool" value="false"/>
+  </property>
+</channel>
+XML
+
+# Seed for new users too
+mkdir -p /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
+cp /root/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/
+
+# === Enable services ===
+systemctl daemon-reload
+systemctl enable tyc4a-thermal-guard >/dev/null 2>&1
+systemctl enable lightdm >/dev/null 2>&1
+systemctl start tyc4a-thermal-guard 2>/dev/null
+
+echo ""
+echo "tyc4a-desktop v2.0.0 installed successfully!"
+echo ""
+echo "  Browser:    Chromium (GPU + VPU accelerated)"
+echo "  Audio:      PipeWire -> RK809 speaker"
+echo "  Network:    NetworkManager GUI (wired + WiFi)"
+echo "  Battery:    Panel battery monitor"
+echo "  CPU:        Performance + thermal guard"
+echo "  DNS:        dnsmasq cache"
+echo ""
+echo "  Start:      systemctl start lightdm"
+echo "  Login:      root / (your password)"
+echo "  Session:    XFCE (compositor off for software rendering)"
+echo ""
+
+exit 0

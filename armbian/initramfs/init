@@ -1,0 +1,151 @@
+#!/bin/sh
+# tyc4a diagnostic init v4 — no blkid/findfs dependency (busybox here lacks blkid,
+# and findfs does not grok PARTUUID=, which is why v3 always dropped to a shell).
+#   - root finding: mount-test candidates and look for /sbin/init (ground truth)
+#   - background: rebind sdhci-dwcmshc every 15 s until eMMC appears (auto-heal)
+#   - root appears -> inject SSH key -> kill shells -> switch_root (from PID 1)
+#   - 300 s without root -> diag report + shells on tty1/console/ttyFIQ0,
+#     main loop keeps retrying forever and still switches when root shows up
+#   - diag=1 -> shell immediately (retry loop continues in background)
+
+export PATH=/bin:/usr/bin:/usr/sbin
+
+# 原稿在这里写死了项目作者的 SSH 公钥（root@skysi-x5），每次启动都注入 root 的
+# authorized_keys。公开仓库里改为留空、不注入；想要免密登录就填上你自己的公钥。
+PUBKEY=''
+
+log() {
+	echo "$@" > /dev/tty0 2>/dev/null
+	echo "$@" > /dev/ttyFIQ0 2>/dev/null
+	echo "$@"
+}
+
+mkdir -p /proc /sys /dev /mnt /newroot /tryroot
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+
+log "[init] tyc4a initramfs v4 alive (mount-test root finder)"
+
+ROOT=""; DIAG=0
+for x in $(cat /proc/cmdline); do
+	case "$x" in
+		root=*)   ROOT="${x#root=}" ;;
+		diag=1)   DIAG=1 ;;
+	esac
+done
+
+# ---- self-heal: rebind the eMMC controller until the card shows up ----
+heal_mmc() {
+	local n=0
+	while :; do
+		if [ -e /sys/class/block/mmcblk0 ]; then sleep 10; continue; fi
+		if [ -e /sys/bus/platform/drivers/sdhci-dwcmshc/fe310000.sdhci ]; then
+			echo fe310000.sdhci > /sys/bus/platform/drivers/sdhci-dwcmshc/unbind 2>/dev/null
+			sleep 2
+			echo fe310000.sdhci > /sys/bus/platform/drivers/sdhci-dwcmshc/bind 2>/dev/null
+			n=$((n+1))
+			[ -e /sys/class/block/mmcblk0 ] && log "[init] heal: eMMC appeared after $n rebind(s)"
+		fi
+		if [ $n -ge 6 ]; then
+			log "[init] heal: 6 rebinds failed - rebooting for a fresh cold boot"
+			sync
+			reboot -f
+		fi
+		sleep 13
+	done
+}
+heal_mmc &
+
+report() {
+	log ""
+	log "===== tyc4a diag ====="
+	log "cmdline root: $ROOT"
+	log "hosts: $(ls /sys/class/mmc_host/ 2>/dev/null | tr '\n' ' ')"
+	log "blocks: $(ls /sys/block/ 2>/dev/null | grep -v loop | tr '\n' ' ')"
+	log "parts: $(cat /proc/partitions | tail -n +3 | tr '\n' ';')"
+	log "====================="
+}
+
+# Ground truth: can we mount it and does it hold a real init?
+# Tries cmdline root (findfs, works for UUID=/LABEL=), then eMMC p2 first,
+# then any partition that mounts and has /sbin/init.
+find_root_dev() {
+	local d b
+	if [ -n "$ROOT" ]; then
+		d=$(busybox findfs "$ROOT" 2>/dev/null)
+		if [ -b "$d" ]; then echo "$d"; return 0; fi
+	fi
+	for b in /dev/mmcblk0p2 /dev/mmcblk?p2 /dev/sda2 /dev/sdb2 /dev/nvme0n1p2 /dev/mmcblk?p? /dev/sda? /dev/sdb?; do
+		[ -b "$b" ] || continue
+		if mount -o ro "$b" /tryroot 2>/dev/null; then
+			if [ -x /tryroot/sbin/init ]; then
+				umount /tryroot
+				echo "$b"
+				return 0
+			fi
+			umount /tryroot 2>/dev/null
+		fi
+	done
+	return 1
+}
+
+prepare_root() {
+	# SSH key + serial getty, applied to the real root before switching
+	mkdir -p /newroot/root/.ssh
+	chmod 700 /newroot/root/.ssh
+	if [ -n "$PUBKEY" ]; then
+		grep -qF "$PUBKEY" /newroot/root/.ssh/authorized_keys 2>/dev/null ||
+			echo "$PUBKEY" >> /newroot/root/.ssh/authorized_keys
+	fi
+	chmod 600 /newroot/root/.ssh/authorized_keys
+	mkdir -p /newroot/etc/systemd/system/getty.target.wants
+	ln -sf /lib/systemd/system/serial-getty@.service \
+		/newroot/etc/systemd/system/getty.target.wants/serial-getty@ttyFIQ0.service
+	log "[init] ssh key + serial getty prepared on real root"
+}
+
+SHELL_PIDS=""
+
+try_switch() {
+	local dev
+	dev=$(find_root_dev)
+	[ -z "$dev" ] && return 1
+	log "[init] root found: $dev"
+	mount -o rw "$dev" /newroot 2>/dev/null || mount -o ro "$dev" /newroot || { log "[init] mount $dev failed"; return 1; }
+	[ -x /newroot/sbin/init ] || { log "[init] $dev has no /sbin/init"; umount /newroot 2>/dev/null; return 1; }
+	prepare_root
+	log "[init] switching to real root in 3s..."
+	[ -n "$SHELL_PIDS" ] && kill $SHELL_PIDS 2>/dev/null
+	sleep 3
+	exec switch_root /newroot /sbin/init
+}
+
+spawn_shells() {
+	setsid sh -c 'exec sh </dev/tty1 >/dev/tty1 2>&1' &
+	SHELL_PIDS="$SHELL_PIDS $!"
+	setsid sh -c 'exec sh </dev/console >/dev/console 2>&1' &
+	SHELL_PIDS="$SHELL_PIDS $!"
+	setsid sh -c 'exec sh </dev/ttyFIQ0 >/dev/ttyFIQ0 2>&1' &
+	SHELL_PIDS="$SHELL_PIDS $!"
+}
+
+if [ "$DIAG" = "1" ]; then
+	report
+	log "[init] diag mode: shells up, auto-switch loop running"
+	spawn_shells
+fi
+
+i=0
+while :; do
+	if try_switch; then
+		break
+	fi
+	i=$((i+1))
+	[ $((i % 30)) -eq 0 ] && report && log "[init] still no root after $((i*2))s; heal loop + retry continue"
+	if [ $i -eq 150 ] && [ -z "$SHELL_PIDS" ]; then
+		log "[init] 300s without root - dropping to shells (auto-switch still active)"
+		spawn_shells
+	fi
+	sleep 2
+done

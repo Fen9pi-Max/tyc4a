@@ -1,0 +1,9 @@
+[Unit]
+Description=Ensure GPIO0_A6 (vcc5v0_host VBUS) high — fallback for old dtbs
+DefaultDependencies=no
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c "echo 6 > /sys/class/gpio/export 2>/dev/null; echo out > /sys/class/gpio/gpio6/direction 2>/dev/null; echo 1 > /sys/class/gpio/gpio6/value 2>/dev/null; exit 0"
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,108 @@
+/dts-v1/;
+/* FIT for FACTORY RKNS MiniLoader @0x40 — mirrors factory FIT shape:
+ * uboot@0x00a00000 + factory ATF split addresses + optee@0x08400000.
+ * Unsigned (no signature node). */
+/ {
+	description = "FIT Image with ATF/OP-TEE/U-Boot";
+	#address-cells = <1>;
+
+	images {
+		uboot {
+			data = /incbin/("fac/u-boot-nodtb.bin");
+			compression = "none";
+			type = "standalone";
+			arch = "arm64";
+			os = "U-Boot";
+			load = <0x00a00000>;
+			entry = <0x00a00000>;
+			hash { algo = "sha256"; };
+		};
+		atf-1 {
+			data = /incbin/("fac/atf-1.bin");
+			compression = "none";
+			type = "firmware";
+			arch = "arm64";
+			os = "arm-trusted-firmware";
+			load = <0x00040000>;
+			entry = <0x00040000>;
+			hash { algo = "sha256"; };
+		};
+		atf-2 {
+			data = /incbin/("fac/atf-2.bin");
+			compression = "none";
+			type = "firmware";
+			arch = "arm64";
+			os = "arm-trusted-firmware";
+			load = <0xfdcc1000>;
+			entry = <0xfdcc1000>;
+			hash { algo = "sha256"; };
+		};
+		atf-3 {
+			data = /incbin/("fac/atf-3.bin");
+			compression = "none";
+			type = "firmware";
+			arch = "arm64";
+			os = "arm-trusted-firmware";
+			load = <0x0006b000>;
+			entry = <0x0006b000>;
+			hash { algo = "sha256"; };
+		};
+		atf-4 {
+			data = /incbin/("fac/atf-4.bin");
+			compression = "none";
+			type = "firmware";
+			arch = "arm64";
+			os = "arm-trusted-firmware";
+			load = <0xfdcd0000>;
+			entry = <0xfdcd0000>;
+			hash { algo = "sha256"; };
+		};
+		atf-5 {
+			data = /incbin/("fac/atf-5.bin");
+			compression = "none";
+			type = "firmware";
+			arch = "arm64";
+			os = "arm-trusted-firmware";
+			load = <0xfdcce000>;
+			entry = <0xfdcce000>;
+			hash { algo = "sha256"; };
+		};
+		atf-6 {
+			data = /incbin/("fac/atf-6.bin");
+			compression = "none";
+			type = "firmware";
+			arch = "arm64";
+			os = "arm-trusted-firmware";
+			load = <0x00069000>;
+			entry = <0x00069000>;
+			hash { algo = "sha256"; };
+		};
+		optee {
+			data = /incbin/("fac/optee.bin");
+			compression = "none";
+			type = "firmware";
+			arch = "arm64";
+			os = "op-tee";
+			load = <0x08400000>;
+			entry = <0x08400000>;
+			hash { algo = "sha256"; };
+		};
+		fdt {
+			data = /incbin/("fac/fdt.dtb");
+			compression = "none";
+			type = "flat_dt";
+			arch = "arm64";
+			hash { algo = "sha256"; };
+		};
+	};
+
+	configurations {
+		default = "conf";
+		conf {
+			description = "rk3568-evb";
+			firmware = "atf-1";
+			loadables = "uboot", "atf-2", "atf-3", "atf-4", "atf-5", "atf-6", "optee";
+			fdt = "fdt";
+		};
+	};
+};

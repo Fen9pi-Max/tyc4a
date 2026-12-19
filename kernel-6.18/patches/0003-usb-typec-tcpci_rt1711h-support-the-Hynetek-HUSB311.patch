@@ -1,0 +1,201 @@
+From ee3121c0baf767cc982fbd3dc1de8c064d754dcf Mon Sep 17 00:00:00 2001
+From: tyc4a-kernel-6x <tyc4a@localhost>
+Date: Thu, 26 Nov 2026 20:34:15 +0800
+Subject: [PATCH 03/11] usb: typec: tcpci_rt1711h: support the Hynetek HUSB311
+
+HUSB311 is a pin and register compatible alternative of the RT1711H
+which only differs in the vendor id, so give it its own compatible and
+chip description instead of hardcoding a single vendor id.
+
+ASoC: rk817-codec: read the board GPIOs from the PMIC codec child node,
+which is where the codec properties live.
+---
+ .../bindings/usb/richtek,rt1711h.yaml         |  3 ++
+ drivers/usb/typec/tcpm/tcpci_rt1711h.c        | 23 +++++++-
+ sound/soc/codecs/rk817_codec.c                | 54 ++++++++++++-------
+ 3 files changed, 59 insertions(+), 21 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/usb/richtek,rt1711h.yaml b/Documentation/devicetree/bindings/usb/richtek,rt1711h.yaml
+index ae611f7..cc85a79 100644
+--- a/Documentation/devicetree/bindings/usb/richtek,rt1711h.yaml
++++ b/Documentation/devicetree/bindings/usb/richtek,rt1711h.yaml
+@@ -20,9 +20,12 @@ properties:
+   compatible:
+     enum:
+       - richtek,rt1711h
++      - hynetek,husb311
+       - richtek,rt1715
+     description:
+       RT1711H support PD20, RT1715 support PD30 except Fast Role Swap.
++      HUSB311 is register compatible with RT1711H and only differs in the
++      vendor id.
+ 
+   reg:
+     maxItems: 1
+diff --git a/drivers/usb/typec/tcpm/tcpci_rt1711h.c b/drivers/usb/typec/tcpm/tcpci_rt1711h.c
+index cd74cb9..346fb3d 100644
+--- a/drivers/usb/typec/tcpm/tcpci_rt1711h.c
++++ b/drivers/usb/typec/tcpm/tcpci_rt1711h.c
+@@ -19,6 +19,7 @@
+ #include <linux/regulator/consumer.h>
+ 
+ #define RT1711H_VID		0x29CF
++#define HUSB311_VID		0x2E99
+ #define RT1711H_PID		0x1711
+ #define RT1711H_DID		0x2171
+ #define RT1715_DID		0x2173
+@@ -53,8 +54,16 @@
+ /* 1b0 as fixed rx threshold of rd/rp 0.55V, 1b1 depends on RTCRTL4[0] */
+ #define BMCIO_RXDZEN	BIT(0)
+ 
++/**
++ * struct rt1711h_chip_info - TCPC variant description
++ * @rxdz_sel: rx threshold of rd/rp selection
++ * @vid: vendor id reported by the chip
++ * @did: device id reported by the chip
++ * @enable_pd30_extended_message: PD 3.0 extended messages are supported
++ */
+ struct rt1711h_chip_info {
+ 	u32 rxdz_sel;
++	u16 vid;
+ 	u16 did;
+ 	bool enable_pd30_extended_message;
+ };
+@@ -308,7 +317,7 @@ static int rt1711h_check_revision(struct i2c_client *i2c, struct rt1711h_chip *c
+ 	ret = i2c_smbus_read_word_data(i2c, TCPC_VENDOR_ID);
+ 	if (ret < 0)
+ 		return ret;
+-	if (ret != RT1711H_VID) {
++	if (ret != chip->info->vid) {
+ 		dev_err(&i2c->dev, "vid is not correct, 0x%04x\n", ret);
+ 		return -ENODEV;
+ 	}
+@@ -410,17 +419,28 @@ static void rt1711h_unregister_tcpci_port(void *tcpci)
+ }
+ 
+ static const struct rt1711h_chip_info rt1711h = {
++	.vid = RT1711H_VID,
++	.did = RT1711H_DID,
++};
++
++/* Hynetek HUSB311 is a pin and register compatible alternative of the
++ * RT1711H, only the vendor id differs.
++ */
++static const struct rt1711h_chip_info husb311 = {
++	.vid = HUSB311_VID,
+ 	.did = RT1711H_DID,
+ };
+ 
+ static const struct rt1711h_chip_info rt1715 = {
+ 	.rxdz_sel = RT1711H_BMCIO_RXDZSEL,
++	.vid = RT1711H_VID,
+ 	.did = RT1715_DID,
+ 	.enable_pd30_extended_message = true,
+ };
+ 
+ static const struct i2c_device_id rt1711h_id[] = {
+ 	{ "rt1711h", (kernel_ulong_t)&rt1711h },
++	{ "husb311", (kernel_ulong_t)&husb311 },
+ 	{ "rt1715", (kernel_ulong_t)&rt1715 },
+ 	{}
+ };
+@@ -428,6 +448,7 @@ MODULE_DEVICE_TABLE(i2c, rt1711h_id);
+ 
+ static const struct of_device_id rt1711h_of_match[] = {
+ 	{ .compatible = "richtek,rt1711h", .data = &rt1711h },
++	{ .compatible = "hynetek,husb311", .data = &husb311 },
+ 	{ .compatible = "richtek,rt1715", .data = &rt1715 },
+ 	{}
+ };
+diff --git a/sound/soc/codecs/rk817_codec.c b/sound/soc/codecs/rk817_codec.c
+index ce2a4d7..5febe77 100644
+--- a/sound/soc/codecs/rk817_codec.c
++++ b/sound/soc/codecs/rk817_codec.c
+@@ -592,27 +592,32 @@ static const struct snd_soc_component_driver soc_codec_dev_rk817 = {
+ 	.set_pll = rk817_set_component_pll,
+ };
+ 
+-static void rk817_codec_parse_dt_property(struct device *dev,
+-					 struct rk817_codec_priv *rk817)
++/* The codec has no device tree node of its own, its properties live in the
++ * "codec" child node of the PMIC.
++ */
++static struct device_node *rk817_codec_get_dt_node(struct device *dev,
++						   struct rk817_codec_priv *rk817)
+ {
+ 	struct device_node *node;
+ 
+ 	node = of_get_child_by_name(dev->parent->of_node, "codec");
+ 	if (!node) {
+-		dev_dbg(dev, "%s() Can not get child: codec\n",
+-			__func__);
++		dev_dbg(dev, "Can not get child: codec\n");
++		return NULL;
+ 	}
+ 
+ 	rk817->mic_in_differential =
+-			of_property_read_bool(node, "rockchip,mic-in-differential");
++		of_property_read_bool(node, "rockchip,mic-in-differential");
+ 
+-	of_node_put(node);
++	return node;
+ }
+ 
+ static int rk817_platform_probe(struct platform_device *pdev)
+ {
+ 	struct rk808 *rk808 = dev_get_drvdata(pdev->dev.parent);
+ 	struct rk817_codec_priv *rk817_codec_data;
++	struct fwnode_handle *fwnode;
++	struct device_node *node;
+ 	int ret;
+ 
+ 	rk817_codec_data = devm_kzalloc(&pdev->dev,
+@@ -625,25 +630,34 @@ static int rk817_platform_probe(struct platform_device *pdev)
+ 
+ 	rk817_codec_data->rk808 = rk808;
+ 
+-	rk817_codec_parse_dt_property(&pdev->dev, rk817_codec_data);
++	node = rk817_codec_get_dt_node(&pdev->dev, rk817_codec_data);
+ 
+ 	INIT_DELAYED_WORK(&rk817_codec_data->hp_work, rk817_hp_work);
+ 	mutex_init(&rk817_codec_data->hp_lock);
+ 	rk817_codec_data->hp_inserted = -1;
+ 
+-	rk817_codec_data->spk_ctl_gpio =
+-		devm_gpiod_get_optional(&pdev->dev, "spk-ctl", GPIOD_OUT_LOW);
+-	if (IS_ERR(rk817_codec_data->spk_ctl_gpio))
+-		return dev_err_probe(&pdev->dev,
+-				     PTR_ERR(rk817_codec_data->spk_ctl_gpio),
+-				     "cannot get spk-ctl gpio\n");
+-
+-	rk817_codec_data->hp_det_gpio =
+-		devm_gpiod_get_optional(&pdev->dev, "hp-det", GPIOD_IN);
+-	if (IS_ERR(rk817_codec_data->hp_det_gpio))
+-		return dev_err_probe(&pdev->dev,
+-				     PTR_ERR(rk817_codec_data->hp_det_gpio),
+-				     "cannot get hp-det gpio\n");
++	if (node) {
++		fwnode = of_fwnode_handle(node);
++		rk817_codec_data->spk_ctl_gpio =
++			devm_fwnode_gpiod_get_index(&pdev->dev, fwnode,
++						    "spk-ctl", 0,
++						    GPIOD_OUT_LOW, "spk-ctl");
++		if (IS_ERR(rk817_codec_data->spk_ctl_gpio))
++			return dev_err_probe(&pdev->dev,
++					     PTR_ERR(rk817_codec_data->spk_ctl_gpio),
++					     "cannot get spk-ctl gpio\n");
++
++		rk817_codec_data->hp_det_gpio =
++			devm_fwnode_gpiod_get_index(&pdev->dev, fwnode,
++						    "hp-det", 0, GPIOD_IN,
++						    "hp-det");
++		if (IS_ERR(rk817_codec_data->hp_det_gpio))
++			return dev_err_probe(&pdev->dev,
++					     PTR_ERR(rk817_codec_data->hp_det_gpio),
++					     "cannot get hp-det gpio\n");
++	}
++
++	of_node_put(node);
+ 
+ 	if (rk817_codec_data->hp_det_gpio) {
+ 		rk817_codec_data->hp_irq =

@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * TYC4A — "serial over SD slot" variant (youlan debug adapter scheme).
+ *
+ *   SD DAT0 / GPIO1_D5 = uart2m1 TX   SD DAT1 / GPIO1_D6 = uart2m1 RX
+ *
+ * UART2 doubles as the fiq-debugger console (ttyFIQ0) at 1500000 baud.
+ * SD slot unusable in this variant: boot from eMMC.
+ */
+
+/dts-v1/;
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+#include <dt-bindings/input/rk-input.h>
+#include <dt-bindings/input/gpio-keys.h>
+#include <dt-bindings/display/rockchip_vop.h>
+#include <dt-bindings/usb/pd.h>
+#include "rk3566-tyc4a.dts"
+
+/ {
+	model = "TYC4A Cloud Laptop (Rockchip RK3566, serial on SD slot)";
+
+	chosen: chosen {
+		bootargs = "earlycon=uart8250,mmio32,0xfe660000 console=ttyFIQ0,1500000 console=tty0 root=PARTUUID=614e0000-0000 rw rootwait";
+	};
+
+	fiq-debugger {
+		pinctrl-0 = <&uart2m1_xfer>;
+	};
+};
+
+/* SD slot holds the serial adapter; system boots from eMMC */
+&sdmmc0 {
+	status = "disabled";
+};
+
+/*
+ * KVM deployment: the Type-C port always faces the controlled host as a
+ * USB device (virtual media gadget). Pin dwc3 to peripheral and decouple
+ * it from the Type-C role machinery. With usb-role-switch, dwc3's role
+ * waits on the tcpm CC-direction supplier; when the peer evaluates us as
+ * source the data role falls to host, the role-switch sits in
+ * waiting_for_supplier forever and the UDC never appears (runtime
+ * sysfs/debugfs role writes either do nothing or deadlock the kernel).
+ * PD power negotiation (sink charging) is unaffected: only the data-role
+ * coupling is removed.
+ */
+&usbdrd_dwc3 {
+	dr_mode = "peripheral";
+	/delete-property/ usb-role-switch;
+	/delete-node/ port;
+};
+
+&usbc0 {
+	/delete-node/ ports;
+};
+
+/* KVM pairing with dr_mode=peripheral: the data role must also be pinned
+ * to UFP, otherwise CC negotiation still evaluates us as DFP/host while
+ * dwc3 can only act as a device — the link then has no host on either
+ * side (both peers dead-lock in their device role, UDC stays
+ * "not attached"). Power roles stay dual/sink for PD charging.
+ */
+/* data-role stays "dual": the peer here (test-laptop C port) only acts as
+ * USB host when it receives VBUS, which requires this side to win the
+ * DRP source role; a sink-only pin would starve it (both peers Rd, no
+ * VBUS, link dead). Against standard host ports (LS1046/PC) try-sink
+ * lands us as device/sink as intended. */
+&usb_con {
+	data-role = "dual";
+	power-role = "dual";
+	try-power-role = "sink";
+};

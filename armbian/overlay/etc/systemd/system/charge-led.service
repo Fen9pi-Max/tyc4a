@@ -1,0 +1,12 @@
+[Unit]
+Description=tyc4a charge LEDs (vendor cw201x feature re-implemented in userland)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/charge-led.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

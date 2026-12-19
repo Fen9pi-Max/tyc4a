@@ -1,0 +1,69 @@
+From 9f4f3111f38594cd8e4d47555e47b6ec4f727833 Mon Sep 17 00:00:00 2001
+From: tyc4a-kernel-6x <tyc4a@localhost>
+Date: Sat, 28 Nov 2026 09:33:57 +0800
+Subject: [PATCH 08/11] drm/bridge: analogix_dp: pass the lane count whenever
+ the PHY is configured
+
+The NANENG eDP PHY of RK3568 validates the lane count on every call and
+derives the lanes to power from it, so it has to be set for the link
+rate and the voltage swing updates too, not only when the lane count
+changes. Same change as in the Z96A port.
+
+panel-edp: know the BOE NV140FHD-N43, the 14 inch 1080p panel of the
+sibling Z96A; matched by EDID, no effect with another panel.
+
+dt-bindings: grf: the eDP PHY register block of RK3568 carries its bus
+clock.
+---
+ Documentation/devicetree/bindings/soc/rockchip/grf.yaml | 1 +
+ drivers/gpu/drm/bridge/analogix/analogix_dp_reg.c       | 5 +++++
+ drivers/gpu/drm/panel/panel-edp.c                       | 1 +
+ 3 files changed, 7 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/soc/rockchip/grf.yaml b/Documentation/devicetree/bindings/soc/rockchip/grf.yaml
+index c03d917..ae1dae5 100644
+--- a/Documentation/devicetree/bindings/soc/rockchip/grf.yaml
++++ b/Documentation/devicetree/bindings/soc/rockchip/grf.yaml
+@@ -317,6 +317,7 @@ allOf:
+         compatible:
+           contains:
+             enum:
++              - rockchip,rk3568-edp-phy-grf
+               - rockchip,rk3576-dcphy-grf
+               - rockchip,rk3576-vo1-grf
+               - rockchip,rk3588-vo-grf
+diff --git a/drivers/gpu/drm/bridge/analogix/analogix_dp_reg.c b/drivers/gpu/drm/bridge/analogix/analogix_dp_reg.c
+index 38fd8d5..4a35300 100644
+--- a/drivers/gpu/drm/bridge/analogix/analogix_dp_reg.c
++++ b/drivers/gpu/drm/bridge/analogix/analogix_dp_reg.c
+@@ -526,6 +526,10 @@ void analogix_dp_set_link_bandwidth(struct analogix_dp_device *dp, u32 bwtype)
+ 		phy_cfg.dp.link_rate =
+ 			drm_dp_bw_code_to_link_rate(dp->link_train.link_rate) / 100;
+ 		phy_cfg.dp.set_rate = true;
++		/* PHYs like the NANENG eDP PHY validate the lane count on
++		 * every configuration, not only when lanes are switched.
++		 */
++		phy_cfg.dp.lanes = dp->link_train.lane_count;
+ 		ret = phy_configure(dp->phy, &phy_cfg);
+ 		if (ret && ret != -EOPNOTSUPP) {
+ 			dev_err(dp->dev, "%s: phy_configure() failed: %d\n", __func__, ret);
+@@ -596,6 +600,7 @@ void analogix_dp_set_lane_link_training(struct analogix_dp_device *dp)
+ 		}
+ 
+ 		phy_cfg.dp.set_voltages = true;
++		phy_cfg.dp.lanes = dp->link_train.lane_count;
+ 		ret = phy_configure(dp->phy, &phy_cfg);
+ 		if (ret && ret != -EOPNOTSUPP) {
+ 			dev_err(dp->dev, "%s: phy_configure() failed: %d\n", __func__, ret);
+diff --git a/drivers/gpu/drm/panel/panel-edp.c b/drivers/gpu/drm/panel/panel-edp.c
+index 65e2f68..36821f9 100644
+--- a/drivers/gpu/drm/panel/panel-edp.c
++++ b/drivers/gpu/drm/panel/panel-edp.c
+@@ -1936,6 +1936,7 @@ static const struct edp_panel_entry edp_panels[] = {
+ 	EDP_PANEL_ENTRY('A', 'U', 'O', 0xd497, &delay_200_500_e50, "B120XAN01.0"),
+ 	EDP_PANEL_ENTRY('A', 'U', 'O', 0xf390, &delay_200_500_e50, "B140XTN07.7"),
+ 
++	EDP_PANEL_ENTRY('B', 'O', 'E', 0x03f4, &delay_200_500_e50, "NV140FHD-N43"),
+ 	EDP_PANEL_ENTRY('B', 'O', 'E', 0x0607, &delay_200_500_e200, "Unknown"),
+ 	EDP_PANEL_ENTRY('B', 'O', 'E', 0x0608, &delay_200_500_e50, "NT116WHM-N11"),
+ 	EDP_PANEL_ENTRY('B', 'O', 'E', 0x0609, &delay_200_500_e50_po2e200, "NT116WHM-N21 V4.1"),

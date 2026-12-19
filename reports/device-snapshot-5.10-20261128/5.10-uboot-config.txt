@@ -1,0 +1,7 @@
+=== u-boot package files ===
+ls: cannot access '/usr/lib/linux-u-boot-rock-5b-current': No such file or directory
+=== defconfig: environment / bootcount / script / write support / boot flow ===
+
+=== strings in u-boot.itb (env location, bootcount, boot order, console) ===
+strings: '/usr/lib/linux-u-boot-rock-5b-current/u-boot.itb': No such file
+=== env file on the boot partition? (mounted ro via mtools not available: check by name) ===

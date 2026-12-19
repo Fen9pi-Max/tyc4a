@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * TYC4A — "serial over SD slot" variant (youlan debug adapter scheme).
+ *
+ *   SD DAT0 / GPIO1_D5 = uart2m1 TX   SD DAT1 / GPIO1_D6 = uart2m1 RX
+ *
+ * UART2 doubles as the fiq-debugger console (ttyFIQ0) at 1500000 baud.
+ * SD slot unusable in this variant: boot from eMMC.
+ */
+
+/dts-v1/;
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+#include <dt-bindings/input/rk-input.h>
+#include <dt-bindings/input/gpio-keys.h>
+#include <dt-bindings/display/rockchip_vop.h>
+#include <dt-bindings/usb/pd.h>
+#include "rk3566-tyc4a-a.dts"
+
+/ {
+	model = "TYC4A Cloud Laptop (Rockchip RK3566, serial on SD slot)";
+
+	chosen: chosen {
+		bootargs = "earlycon=uart8250,mmio32,0xfe660000 console=ttyFIQ0,1500000 console=tty0 root=PARTUUID=614e0000-0000 rw rootwait";
+	};
+
+	fiq-debugger {
+		pinctrl-0 = <&uart2m1_xfer>;
+	};
+};
+
+/* SD slot holds the serial adapter; system boots from eMMC */
+&sdmmc0 {
+	status = "disabled";
+};

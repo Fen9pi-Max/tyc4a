@@ -1,0 +1,28 @@
+/*
+ * TYC4A — "serial over SD slot" variant (same trick as the youlan debug
+ * adapter): UART2 console on the SD-card-slot data pads.
+ *
+ *   SD DAT0 / GPIO1_D5 = uart2m1 TX (device -> host)
+ *   SD DAT1 / GPIO1_D6 = uart2m1 RX (host -> device)
+ *
+ * The SD slot is physically occupied by the adapter and its data pads are
+ * muxed to UART, so sdmmc0 is unusable — this variant boots from eMMC.
+ * Base functionality (display, beacons, ublog, eMMC) unchanged.
+ */
+
+#include "rk3566-tyc4a.dts"
+
+/ {
+	model = "TYC4A RK3566 Cloud Laptop (serial on SD slot)";
+};
+
+&uart2 {
+	status = "okay";
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart2m1_xfer>;
+};
+
+/* slot holds the debug adapter; system must live on eMMC */
+&sdmmc0 {
+	status = "disabled";
+};

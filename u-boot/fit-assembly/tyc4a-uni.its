@@ -1,0 +1,100 @@
+/dts-v1/;
+/* FIT for UNIVERSAL LDR MiniLoader @0x40 — SPL gate requires config
+ * compatible = "sunniwell,z96a-rk3568-laptop-v2" (proven in rebuild rounds),
+ * tight packing, uboot@0x00a00000. Uses universal's own ATF segment split. */
+/ {
+	description = "FIT image for U-Boot with bl31 (TF-A)";
+	#address-cells = <1>;
+
+	images {
+		u-boot {
+			data = /incbin/("fac/u-boot-nodtb.bin");
+			compression = "none";
+			type = "standalone";
+			os = "u-boot";
+			arch = "arm64";
+			load = <0x00a00000>;
+			entry = <0x00a00000>;
+			hash { algo = "sha256"; };
+		};
+		atf-1 {
+			data = /incbin/("uni/u-atf-1.bin");
+			compression = "none";
+			type = "firmware";
+			os = "arm-trusted-firmware";
+			arch = "arm64";
+			load = <0x00040000>;
+			entry = <0x00040000>;
+			hash { algo = "sha256"; };
+		};
+		atf-2 {
+			data = /incbin/("uni/u-atf-2.bin");
+			compression = "none";
+			type = "firmware";
+			os = "arm-trusted-firmware";
+			arch = "arm64";
+			load = <0x0005a000>;
+			entry = <0x0005a000>;
+			hash { algo = "sha256"; };
+		};
+		atf-3 {
+			data = /incbin/("uni/u-atf-3.bin");
+			compression = "none";
+			type = "firmware";
+			os = "arm-trusted-firmware";
+			arch = "arm64";
+			load = <0x0005c000>;
+			entry = <0x0005c000>;
+			hash { algo = "sha256"; };
+		};
+		atf-4 {
+			data = /incbin/("uni/u-atf-4.bin");
+			compression = "none";
+			type = "firmware";
+			os = "arm-trusted-firmware";
+			arch = "arm64";
+			load = <0xfdca0000>;
+			entry = <0xfdca0000>;
+			hash { algo = "sha256"; };
+		};
+		atf-5 {
+			data = /incbin/("uni/u-atf-5.bin");
+			compression = "none";
+			type = "firmware";
+			os = "arm-trusted-firmware";
+			arch = "arm64";
+			load = <0xfdb30000>;
+			entry = <0xfdb30000>;
+			hash { algo = "sha256"; };
+		};
+		atf-6 {
+			data = /incbin/("uni/u-atf-6.bin");
+			compression = "none";
+			type = "firmware";
+			os = "arm-trusted-firmware";
+			arch = "arm64";
+			load = <0xfdb50000>;
+			entry = <0xfdb50000>;
+			hash { algo = "sha256"; };
+		};
+		fdt-1 {
+			description = "rockchip/rk3566-tyc4a";
+			data = /incbin/("fac/fdt.dtb");
+			compression = "none";
+			type = "flat_dt";
+			arch = "arm64";
+			hash { algo = "sha256"; };
+		};
+	};
+
+	configurations {
+		default = "config-1";
+		config-1 {
+			compatible = "sunniwell,z96a-rk3568-laptop-v2", "rockchip,rk3568";
+			description = "tyc4a uboot (FE nanopi5 lineage) + universal atf";
+			firmware = "atf-1";
+			loadables = "u-boot", "atf-2", "atf-3", "atf-4", "atf-5", "atf-6";
+			fdt = "fdt-1";
+		};
+	};
+};

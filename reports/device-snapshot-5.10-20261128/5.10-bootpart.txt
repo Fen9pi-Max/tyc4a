@@ -1,0 +1,92 @@
+=== boot partition listing ===
+.:
+total 63784
+drwxr-xr-x 3 root root     4096 Jan  1  1970 .
+drwxr-xr-x 8 root root     4096 Nov 28 22:10 ..
+drwxr-xr-x 2 root root     4096 Oct 20 14:26 extlinux
+-rwxr-xr-x 1 root root 30865920 Oct 27 20:28 Image
+-rwxr-xr-x 1 root root 30931456 Oct 27 20:28 Image.bak-fixtest
+-rwxr-xr-x 1 root root  1033840 Oct 20 09:04 initrd.gz
+-rwxr-xr-x 1 root root   175716 Oct 20 21:50 rk3566-tyc4a-a.dtb
+-rwxr-xr-x 1 root root   175716 Oct 20 21:50 rk3566-tyc4a-base-a.dtb
+-rwxr-xr-x 1 root root   175586 Oct 20 21:50 rk3566-tyc4a-base-b.dtb
+-rwxr-xr-x 1 root root   175678 Oct 20 21:50 rk3566-tyc4a-base-c.dtb
+-rwxr-xr-x 1 root root   175730 Oct 20 21:50 rk3566-tyc4a-base.dtb
+-rwxr-xr-x 1 root root   175586 Oct 20 21:50 rk3566-tyc4a-b.dtb
+-rwxr-xr-x 1 root root   175678 Oct 20 21:50 rk3566-tyc4a-c.dtb
+-rwxr-xr-x 1 root root   175730 Oct 20 21:50 rk3566-tyc4a.dtb
+-rwxr-xr-x 1 root root   175744 Oct 20 21:50 rk3566-tyc4a-ser-a.dtb
+-rwxr-xr-x 1 root root   175614 Oct 20 21:50 rk3566-tyc4a-ser-b.dtb
+-rwxr-xr-x 1 root root   175706 Oct 20 21:50 rk3566-tyc4a-ser-c.dtb
+-rwxr-xr-x 1 root root   175291 Oct 28 20:22 rk3566-tyc4a-ser.dtb
+-rwxr-xr-x 1 root root   175758 Oct 26 23:17 rk3566-tyc4a-ser.dtb.bak-otg
+-rwxr-xr-x 1 root root   174588 Oct 19 18:59 rk3566-tyc4a-ser-lean.dtb
+
+extlinux:
+total 12
+drwxr-xr-x 2 root root 4096 Oct 20 14:26 .
+drwxr-xr-x 3 root root 4096 Jan  1  1970 ..
+-rwxr-xr-x 1 root root 1663 Oct 20 14:26 extlinux.conf
+=== extlinux.conf ===
+menu title TYC4A v7 diag boot menu (kernel 5.10.160+sdlog)
+timeout 30
+default serial-v6
+
+label serial-v6
+	menu label [serial] v6 dtb tapnum8+noresets (eMMC root)
+	linux /Image
+	initrd /initrd.gz
+	fdt /rk3566-tyc4a-ser.dtb
+	append root=PARTUUID=e783801e-da39-4f2f-ad59-e7ecce15ffcd rootwait rw idle=poll panic=15 console=ttyFIQ0,1500000 console=tty0 sdlog.dev=mmcblk1 sdlog.lbase=9715712 sdlog.lcount=524288
+
+label serial-diag
+	menu label [serial] DIAG shell (skip root, mmc report)
+	linux /Image
+	initrd /initrd.gz
+	fdt /rk3566-tyc4a-ser.dtb
+	append diag=1 idle=poll console=ttyFIQ0,1500000 console=tty0
+
+label serial-a
+	menu label [serial] variant A tapnum8+resets-kept
+	linux /Image
+	initrd /initrd.gz
+	fdt /rk3566-tyc4a-ser-a.dtb
+	append root=PARTUUID=e783801e-da39-4f2f-ad59-e7ecce15ffcd rootwait rw idle=poll console=ttyFIQ0,1500000 console=tty0
+
+label serial-b
+	menu label [serial] variant B notap+noresets
+	linux /Image
+	initrd /initrd.gz
+	fdt /rk3566-tyc4a-ser-b.dtb
+	append root=PARTUUID=e783801e-da39-4f2f-ad59-e7ecce15ffcd rootwait rw idle=poll console=ttyFIQ0,1500000 console=tty0
+
+label serial-c
+	menu label [serial] variant C notap+resets (v4 control)
+	linux /Image
+	initrd /initrd.gz
+	fdt /rk3566-tyc4a-ser-c.dtb
+	append root=PARTUUID=e783801e-da39-4f2f-ad59-e7ecce15ffcd rootwait rw idle=poll console=ttyFIQ0,1500000 console=tty0
+
+label sd-boot
+	menu label [SD card] base dtb, root on SD, HDMI console + sdlog
+	linux /Image
+	initrd /initrd.gz
+	fdt /rk3566-tyc4a-base.dtb
+	append root=PARTUUID=e783801e-da39-4f2f-ad59-e7ecce15ffcd rootwait rw idle=poll console=tty0 console=ttyFIQ0,1500000 sdlog.dev=mmcblk1 sdlog.lbase=9715712 sdlog.lcount=524288
+=== checksums ===
+45026aafa31dadb84fb22acb084d52e0  Image
+f4f312641ac82316820138b434ada34e  Image.bak-fixtest
+9589d8474bb818e9095766e725b2e95d  rk3566-tyc4a-a.dtb
+9589d8474bb818e9095766e725b2e95d  rk3566-tyc4a-base-a.dtb
+f8864a2ef9ab375ee89a3b1f18906a48  rk3566-tyc4a-base-b.dtb
+a5cd4f66ae54fca0676cb7da549111de  rk3566-tyc4a-base-c.dtb
+cb789d74e2c1e3dc63a11a8f3e6d4bf2  rk3566-tyc4a-base.dtb
+f8864a2ef9ab375ee89a3b1f18906a48  rk3566-tyc4a-b.dtb
+a5cd4f66ae54fca0676cb7da549111de  rk3566-tyc4a-c.dtb
+cb789d74e2c1e3dc63a11a8f3e6d4bf2  rk3566-tyc4a.dtb
+4ac947c28c195541be753e96cfdd57d0  rk3566-tyc4a-ser-a.dtb
+b99f386a3ef8fd25b41b70aa3254164d  rk3566-tyc4a-ser-b.dtb
+a9b1b644104f20e1006782cd618e1d2b  rk3566-tyc4a-ser-c.dtb
+f0eef223df9d2c4e37878549f550dc82  rk3566-tyc4a-ser.dtb
+a0ffb8d8a77e00b037b67b143fd100ed  rk3566-tyc4a-ser-lean.dtb
+08246928b7e9e96fe111eaaa01b86bba  initrd.gz

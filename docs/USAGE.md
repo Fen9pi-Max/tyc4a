@@ -1,0 +1,235 @@
+# 使用说明
+
+记录时间 2026-12-19；作者 ZCode（GLM），执行端 user。
+
+这份说明讲怎么用这个仓库：从一块原厂状态的 TYC4A 到能跑的 Linux 系统，以及怎么试 6.18 内核。
+每一步只写要点，细节都指向专门的文档。这块板子现在处在什么状态，见 [STATUS.md](STATUS.md)。
+
+## 先弄清两条线
+
+| | 5.10.160 BSP | Linux 6.18 |
+| --- | --- | --- |
+| 适合 | 想把这台机器当日常系统用 | 想继续做移植 |
+| 设备上的状态 | 可用，外设基本都通 | **第一次上机启动失败，原因未定位** |
+| 能否只靠这个仓库复现 | 不能，整棵内核树在另一个仓库 | 能，补丁齐全且验证过可精确复现 |
+
+如果是第一次接触这块板子，先把 5.10 系统跑起来。6.18 那条线只在手边有救援卡的时候再去碰。
+
+## 想做什么，去哪找
+
+| 想做的事 | 看这里 |
+| --- | --- |
+| 把现成的 5.10 镜像刷进 eMMC | [flash-guide.md](flash-guide.md) |
+| 从头装一个 5.10 镜像 | 本文"路线二"，脚本在 [`armbian/`](../armbian/README.md) |
+| 给 5.10 系统装桌面 | [desktop/](../desktop/README.md)、[`armbian/`](../armbian/README.md) |
+| 编 5.10 的 U-Boot 和 FIT | [`u-boot/`](../u-boot/README.md) |
+| 改设备树 | [`dts-5.10-bsp/FIXES.md`](../dts-5.10-bsp/FIXES.md)、[`dts-6.18-linux/FIXES.md`](../dts-6.18-linux/FIXES.md) |
+| 构建并试 6.18 内核 | 本文"路线三"，细节在 [`kernel-6.18/README.md`](../kernel-6.18/README.md) |
+| 设备起不来了 | 本文"救砖" |
+| 没有串口怎么调试 | 本文"无串口调试"，以及 [UBOOT-DESIGN.md](UBOOT-DESIGN.md) §8 |
+| 遇到怪现象 | [PORTING-HISTORY.md](PORTING-HISTORY.md) 第 9 节的坑典 |
+
+## 准备
+
+### 硬件
+
+| 物品 | 用途 |
+| --- | --- |
+| USB-A 转 USB-C **数据线** | 刷机和 MaskRom 救砖。插设备的 USB-C 口，USB-A 口是主机口，不能用来刷机 |
+| 功率足够的 USB-C 充电器（24 W 以上的 PD 头） | 供电不足时，负载一上来（点屏、USB 枚举、eMMC 上电）就会随机冻结 |
+| USB 网卡 | 板上没有以太网口 |
+| TF 卡 | 做救援卡 |
+| SD 卡槽转串口的小板（可选） | 全双工串口控制台，1500000 波特。代价是 SD 卡槽不能再用 |
+| HDMI 显示器和 USB 键盘（可选） | 本地看启动过程 |
+
+### 主机上装什么
+
+- `rkdeveloptool`：刷机和 MaskRom 用。
+- 编译 U-Boot：`gcc bison flex libssl-dev python3-dev swig`，另加 `u-boot-tools`（`mkimage`、`dumpimage`）。
+- 装配镜像：`sfdisk mkfs.vfat losetup`。`armbian/build/` 的两个脚本要在一台 arm64 主机上跑，因为它们用原生 chroot。
+- 构建 6.18 内核：原生 arm64 主机。`JOBS=4` 时内存峰值约 1.6 GB。
+- 6.18 的离线检查：`qemu-system-aarch64`、静态链接的 `busybox`、`dtc`、`fdtoverlay`、`kexec-tools`、`dtschema`。
+
+### 需要自己准备的文件
+
+这些不在仓库里，原因见 [CURATION.md](CURATION.md)。
+
+| 文件 | 从哪来 | 用在哪 |
+| --- | --- | --- |
+| MaskRom 下载引导 `rk356x_spl_loader_verified.bin` | GitHub `hqnicolas/Rockchip-Library` | 刷机第一步 |
+| 引导链 loader 和 FIT | 从一台还能启动的设备上读 eMMC；提取命令见 [`u-boot/BOOT-ASSETS.md`](../u-boot/BOOT-ASSETS.md) | 装配镜像 |
+| ATF 段 | 从原厂 FIT 里导出，方法同上 | 组装自己的 FIT |
+| 基础 rootfs tar.gz | Armbian 26.8.3 Trixie minimal 的 Rock 5B 镜像，挂载后提取根分区 | 装配镜像 |
+| 5.10 内核源码树 | unifreq `linux-5.10.y-rk35xx` | 编 5.10 内核和设备树 |
+| U-Boot 源码树 | FriendlyElec `uboot-rockchip` v2017.09（nanopi5 分支） | 编 U-Boot |
+| `linux-6.18.65.tar.xz` | kernel.org，SHA256 见 [`kernel-6.18/baseline/README.md`](../kernel-6.18/baseline/README.md) | 构建 6.18 |
+
+## 路线一：刷现成的 5.10 镜像
+
+镜像不随仓库分发。拿到镜像之后，完整的步骤、每一步的期望输出和故障排除都在
+[flash-guide.md](flash-guide.md)。核心是四条命令：
+
+```sh
+rkdeveloptool ld                               # 确认设备在 MaskRom（2207:350a）
+rkdeveloptool db rk356x_spl_loader_verified.bin # 必需，没有这一步后面全被拒
+sleep 5
+rkdeveloptool wl 0 <镜像>.img                   # 整镜像写到 LBA 0
+rkdeveloptool reset
+```
+
+进 MaskRom 的方法：拆后盖，短接 JTP1 处 eMMC CLK 的测试点，保持短接上电后松开。
+
+刷完第一次开机大约 2 分钟。默认登录是 `root`，口令 `tyc4a123`，**第一次登录就改掉**。
+之后的基本配置（改口令、连 WiFi、U 盘模式）见 flash-guide 第 4、5 节。
+
+## 路线二：从头构建 5.10 系统
+
+先说明一个限制：5.10 那棵内核树没有 git 历史，一批早期改动无法从基线里分离出来。
+所以**这个仓库不足以从零重建 5.10 内核**，只能给出定稿的板级文件。下面的步骤是按当时的
+记录整理的，不是照着一份验证过的脚本写的。
+
+1. **内核**。取 unifreq 的 5.10.160 源码树，把 [`dts-5.10-bsp/`](../dts-5.10-bsp/) 和
+   [`kernel-5.10/`](../kernel-5.10/README.md) 里的文件按相同路径放进去，
+   用 `kernel-5.10/config-5.10.160-bsp` 做 `.config`，原生 arm64 编译。
+   编译时注意 `CC=gcc` 和 `CONFIG_LOCALVERSION_AUTO=n`，原因见 [`kernel-5.10/README.md`](../kernel-5.10/README.md)。
+2. **U-Boot**。取 FriendlyElec 的源码树，按路径放入 [`u-boot/`](../u-boot/README.md) 里的文件：
+
+   ```sh
+   export CROSS_COMPILE=            # arm64 主机上原生编译
+   make tyc4a_defconfig             # 串口变体用 tyc4aser_defconfig
+   make -j"$(nproc)"
+   ```
+
+   再把编译产物和从原厂 FIT 导出的 ATF 段按 [.its](../u-boot/fit-assembly/tyc4a-uni.its) 的要求放好，组装 FIT：
+
+   ```sh
+   mkimage -E -p 0x1000 -f tyc4a-uni.its tyc4a-uni.itb
+   ```
+
+3. **镜像**。
+
+   ```sh
+   armbian/build/build-sd.sh <out.img> <size-mib> <loader.bin> <fit.itb> <Image> <dtb> <rootfs-tarball> <modules-dir>
+   ```
+
+   布局和后续要做的事见 [`armbian/README.md`](../armbian/README.md)。
+
+4. **刷机**。同路线一。
+
+### 桌面
+
+两种做法，都在 5.10 上：
+
+- 轻量的 XFCE：[`desktop/`](../desktop/README.md) 里的 deb 包，`dpkg -i` 安装。
+- 完整的 KDE Plasma 6：`armbian/build/build-desktop-img.sh`，直接出一个带桌面的镜像。
+
+## 路线三：试 6.18 内核
+
+整个过程不覆盖正在运行的 5.10：新内核和旧内核在启动分区并存，靠 extlinux 菜单切换。
+详细的解释和每一步的原因在 [`kernel-6.18/README.md`](../kernel-6.18/README.md)，这里是流程。
+
+> 2026-12-01 的第一次尝试失败了：设备启动后没有回到网络，首启保护也没有回退。
+> 读完 STATUS.md 再决定要不要往下走。
+
+**前提**：设备正跑着 5.10 系统，能通过网络登录；手边有一张 TF 卡。
+
+1. **重建内核源码树并构建**（在 arm64 主机上）：
+
+   ```sh
+   cd kernel-6.18
+   scripts/prepare-tree.sh /path/to/linux-6.18.65.tar.xz   # 生成 linux/
+   JOBS=4 scripts/build.sh stage
+   ```
+
+2. **过离线检查**：
+
+   ```sh
+   scripts/smoke-test.sh --kexec      # QEMU 里能启动到用户态
+   ```
+
+   QEMU 模拟不了这块板子的外设，这一步只能拦住"根本起不来"的镜像。
+
+3. **先做救援卡，不要跳过**。只要卡在卡槽里，设备就从卡启动，eMMC 上是什么都无所谓：
+
+   ```sh
+   scripts/make-diag-sd.sh            # 生成 out/tyc4a-rescue-diag.img
+   dd if=out/tyc4a-rescue-diag.img of=/dev/<TF卡> bs=4M conv=fsync
+   ```
+
+   这个脚本是给作者自己那块板写的：它要读取从板上拷来的文件，还写死了根分区的 PARTUUID、
+   板上内核文件的校验值、构建机的地址和网卡 MAC。换一块板子，这些都要先改。
+   建议实际验证一次：插卡重启，确认进的是旧内核，再拔卡。
+
+4. **安装并开始试运行**。把构建出的 `out/tyc4a-kernel-<版本>.tar.xz` 拷到设备上：
+
+   ```sh
+   mkdir /root/kernel-6x && tar -xJf /root/tyc4a-kernel-<版本>.tar.xz -C /root/kernel-6x
+   cd /root/kernel-6x
+   ./install-kernel.sh --variant tyc4a-kvm-ser   # 装模块、加启动项；默认启动项不变
+   ./install-kernel.sh --set-default             # 切换默认项，开始试运行，然后重启
+   ```
+
+   试运行结束前不要删 `/root/kernel-6x`，确认用的脚本在里面。
+
+5. **验证**。设备回来以后：
+
+   ```sh
+   ./check-kernel.sh            # 逐项报告板上每个功能的状态
+   ./check-kernel.sh --list     # 没绑上驱动的设备、失败的探测、内核报错
+   ```
+
+6. **确认**。对结果满意就执行 `./install-kernel.sh --confirm`，6.18 成为正式的默认项。
+
+7. **之后每改一次内核，用 kexec 试**，不再动引导。`kexec-boot.sh` 的用法见
+   [`kernel-6.18/README.md`](../kernel-6.18/README.md)「部署」一节的第 4 步。
+
+### 试运行的保护能管什么
+
+`--set-default` 会装一个首启保护：15 分钟内没有确认，或者连续第三次启动都没有确认，
+就自动改回 5.10。
+
+它管不到的范围比看起来大。保护要等内核起来、initramfs 挂上根分区、systemd 跑到计数那一步
+才开始工作。内核早期卡死，或者 initramfs 找不到根，都到不了它。第一次启动就栽在这里。
+所以真正靠得住的回退是插在卡槽里的救援卡。保护的价值在于之后的试运行：内核能起来但功能有问题
+（比如没有网络）时，不用人到设备旁边就能回到上一个内核。
+
+### 回退
+
+- 新内核能启动：`./install-kernel.sh --set-default=previous`，然后重启。
+- 试运行期间没去确认：什么都不用做，到时间自动回退。
+- 新内核起不来：插救援卡启动，进系统后执行上一条。安装前的启动菜单备份在
+  `extlinux/extlinux.conf.before-6x`。
+
+## 救砖
+
+MaskRom 是芯片固化的能力，清空 eMMC 头部之后设备会自动回到 MaskRom，所以**清头不砖**。
+
+| 情况 | 做法 |
+| --- | --- |
+| 有自研 U-Boot 且插着 SD 卡 | 看 SD 卡上的信标和 ublog 日志，判断引导链走到了哪一步 |
+| 设备能启动，只是新内核起不来 | 插救援卡 |
+| 什么都启动不了 | 进 MaskRom 重刷：路线一的四条命令 |
+| 想全部重来 | `rkdeveloptool db <loader>`，然后 `rkdeveloptool wl 0 zero16m.bin`，`reset`。`zero16m.bin` 是一个 16 MiB 的全零文件，自己生成 |
+
+刷写中途断电或拔线不会变砖，重来即可。进 MaskRom 的手法见 [flash-guide.md](flash-guide.md) 第 2 节。
+
+## 无串口调试
+
+这块板子没有引出调试串口。10 月排障时为此做了三件工具，都在自研 U-Boot 里：
+
+| 工具 | 原理 |
+| --- | --- |
+| 信标 | U-Boot 的启动命令每走到一个阶段，就往 SD 卡的一个裸扇区写一个魔数。读卡就知道它死在哪一步 |
+| ublog | 把 U-Boot 控制台的记录缓冲整段写到 SD 卡的裸扇区，能看到死前最后一屏 |
+| sdlog | 内核侧的对应物，把控制台输出写进块设备的裸扇区窗口（[`kernel-5.10/`](../kernel-5.10/README.md)） |
+
+要拿到真正的串口，用 ser 变体的设备树：SD 卡槽的 DAT0、DAT1 焊盘就是 UART2 的发送和接收脚。
+插上转串口小板就有 1500000 波特的全双工控制台，代价是 SD 卡槽不能再用。
+1500000 波特下长输出会丢码，命令尽量短。
+
+## 安全
+
+- 默认口令 `tyc4a123` 是公开的，刷完就改。
+- [`armbian/initramfs/init`](../armbian/initramfs/init) 会往 root 的 `authorized_keys` 里注入一个公钥。
+  仓库里这个变量是空的；要免密登录就填自己的公钥，不要留别人的。
+- `armbian/overlay/etc/systemd/network/01-wired.network` 是按一块特定网卡写的静态地址，换环境要改。

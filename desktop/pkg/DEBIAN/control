@@ -1,0 +1,16 @@
+Package: tyc4a-desktop
+Version: 2.0.1
+Architecture: arm64
+Maintainer: Fen9pi-Max <Fen9pi-Max@users.noreply.github.com>
+Section: x11
+Priority: optional
+Depends: xfwm4, xfce4-session, xfce4-panel, xfce4-settings, xfdesktop4, xfce4-power-manager, xfconf, xfce4-terminal, thunar, mousepad, lightdm, lightdm-gtk-greeter, xserver-xorg, x11-xserver-utils, dbus-x11, exo-utils, fonts-noto-cjk, xdg-user-dirs, xfce4-battery-plugin, chromium, network-manager, network-manager-gnome, pipewire, pipewire-audio, pipewire-pulse, wireplumber, cpufrequtils, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, dnsmasq
+Recommends: fcitx5, fcitx5-chinese-addons, pulseaudio-utils
+Description: Complete XFCE desktop for TYC4A (RK3566) with hardware acceleration
+ Includes: Chromium browser (Skia GPU rasterization), PipeWire audio
+ (speaker/headphone routing), NetworkManager GUI (wired+WiFi),
+ battery plugin, thermal guard daemon, DNS caching, VPU video decode
+ support (requires rockchipmpp plugin from tyc4a-rootfs/vpu/),
+ cpufrequtils performance mode with thermal throttling.
+ .
+ Install: dpkg -i tyc4a-desktop_2.0.0_arm64.deb && apt-get -f install
