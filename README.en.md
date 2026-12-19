@@ -27,6 +27,7 @@ The documents beyond this overview are written in Chinese.
 | `desktop/` | Sources of the XFCE desktop package |
 | `vpu/` | GStreamer plugin for RKVDEC hardware video decoding (5.10 only) |
 | `scripts/ch9329-hid/` | Test scripts for the CH9329 serial-to-HID cable |
+| `build-desktop.sh` | Builds the image with the KDE Plasma 6 desktop from source in one command |
 | `docs/` | Usage guide, current status, porting history, flashing guide, U-Boot design document |
 | `reports/` | Dated troubleshooting records and snapshots taken from the device |
 
@@ -55,6 +56,7 @@ of the SD card slot.
 | --- | --- |
 | 5.10.160 BSP | In daily use. Nearly every peripheral passed the full hardware review of 2026-10-20, and this is what the device runs |
 | Linux 6.18 | Port complete, offline checks pass. **The first boot on the device on 2026-12-01 failed and the cause is not known** |
+| Desktop image from source | Works with one command. Built on 2026-12-20 on the build host and the image contents were checked; not boot-tested on a device |
 
 Per-item status, the evidence behind it and the next steps are in [docs/STATUS.md](docs/STATUS.md).
 
@@ -69,14 +71,16 @@ BootROM → sector 0x40    MiniLoader (the vendor's binary, DRAM init)
                            p3  optional: raw sector window without a file system, for sdlog
 ```
 
-The BootROM only accepts a MiniLoader with the universal header and rejects a self-built idbloader;
-the U-Boot inside the FIT is built from source. These binaries are not distributed with the repository.
+The device runs with the loader and U-Boot that came with its firmware. The BootROM only accepts a
+MiniLoader with the universal header and rejects a self-built idbloader; the U-Boot in `u-boot/` was built
+as a replacement during troubleshooting. These binaries are not distributed with the repository.
 Where they come from and how to extract them is in [`u-boot/BOOT-ASSETS.md`](u-boot/BOOT-ASSETS.md) (Chinese).
 
 ## Getting started
 
-- To use the machine: flash the 5.10 system, see [docs/flash-guide.md](docs/flash-guide.md) (Chinese).
-  Images are not distributed; assemble one or read it from a device that is already set up.
+- To use the machine: build an image with the desktop from source with `./build-desktop.sh`, then flash it
+  as described in [docs/flash-guide.md](docs/flash-guide.md) (Chinese). Images are not distributed;
+  the only thing you have to supply is the boot chain the device ships with.
 - To continue the port: read [docs/STATUS.md](docs/STATUS.md) first, then prepare a rescue card as
   described in [`kernel-6.18/README.md`](kernel-6.18/README.md). The 6.18 kernel does not boot at the
   moment; do not install it on a device without a rescue card at hand.
@@ -87,9 +91,8 @@ The full kernel and U-Boot source trees, build output, base images, vendor binar
 operations documents with internal information. The complete list and the reasons are in
 [docs/CURATION.md](docs/CURATION.md).
 
-The 6.18 kernel source tree can be rebuilt exactly from the kernel.org tarball with
-`kernel-6.18/scripts/prepare-tree.sh`. The 5.10 tree cannot: it has no git history, so a number of
-early changes cannot be separated from the baseline.
+Both kernel source trees can be rebuilt exactly from public sources with their own
+`scripts/prepare-tree.sh`; the result matches the trees the port was developed on, file for file.
 
 ## License
 

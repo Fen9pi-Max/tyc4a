@@ -51,6 +51,8 @@ PORTING-HISTORY 指 [`docs/PORTING-HISTORY.md`](../docs/PORTING-HISTORY.md)。
 
 ## 使用时注意
 
-- 这两份 dts `#include` 的头文件只有 BSP 树里才有。要编 dtb 需先有 unifreq 的内核源码树，见 [`kernel-5.10/README.md`](../kernel-5.10/README.md)。
+- 这两份 dts `#include` 的头文件只有 BSP 树里才有。要编 dtb 先用 [`kernel-5.10/scripts/prepare-tree.sh`](../kernel-5.10/README.md)
+  重建内核源码树，再运行 `kernel-5.10/scripts/build.sh`。这里的文件是补丁里那几份的副本，内容相同，方便直接阅读；
+  改动以 `kernel-5.10/patches/` 里的补丁为准。
 - ser 变体下 SD 卡槽和串口互斥，系统必须装在 eMMC。
 - 换 dtb 不需要重刷：挂载启动分区直接替换文件即可。部署后按三步核对（挂载之后再写、写后比对校验值、重启后看 `/proc/device-tree`），否则很容易出现"改了没生效"的假部署（PORTING-HISTORY §15）。

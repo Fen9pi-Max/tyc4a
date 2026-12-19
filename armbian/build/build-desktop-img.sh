@@ -37,8 +37,12 @@ RouteMetric=100
 EOF
 echo "UUID=$(blkid -s UUID -o value "${DEV}p2") / ext4 defaults,noatime,errors=remount-mounted 0 1" > "$R/etc/fstab"
 rm -rf "$R/lib/modules/6.18."* "$R/lib/modules/5.10.160-g"*
-rm -f "$R/lib/modules/5.10.160+"/{build,source}
-ln -sfn 5.10.160+ "$R/lib/modules/5.10.160"   # tarball-built Image has no '+' suffix
+# 内核的版本串不带 "+"、模块目录带 "+" 时，要有一个不带 "+" 的名字指向它。
+# 内核和模块出自同一次构建时目录名本来就相同，不需要也不能再建这个软链。
+if [ -d "$R/lib/modules/5.10.160+" ] && [ ! -e "$R/lib/modules/5.10.160" ]; then
+	rm -f "$R/lib/modules/5.10.160+"/{build,source}
+	ln -sfn 5.10.160+ "$R/lib/modules/5.10.160"
+fi
 
 echo "== B. chroot install =="
 mount --bind /dev "$R/dev"; mount --bind /dev/pts "$R/dev/pts"

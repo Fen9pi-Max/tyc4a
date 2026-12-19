@@ -1,6 +1,6 @@
 # 使用说明
 
-记录时间 2026-12-19；作者 ZCode（GLM），执行端 user。
+记录时间 2026-12-19，2026-12-20 更新；作者 ZCode（GLM），执行端 user。
 
 这份说明讲怎么用这个仓库：从一块原厂状态的 TYC4A 到能跑的 Linux 系统，以及怎么试 6.18 内核。
 每一步只写要点，细节都指向专门的文档。这块板子现在处在什么状态，见 [STATUS.md](STATUS.md)。
@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 适合 | 想把这台机器当日常系统用 | 想继续做移植 |
 | 设备上的状态 | 可用，外设基本都通 | **第一次上机启动失败，原因未定位** |
-| 能否只靠这个仓库复现 | 不能，整棵内核树在另一个仓库 | 能，补丁齐全且验证过可精确复现 |
+| 能否只靠这个仓库重建内核 | 能：公开基线加一个补丁，已验证 | 能：基线补丁加 11 个移植补丁，已验证 |
 
 如果是第一次接触这块板子，先把 5.10 系统跑起来。6.18 那条线只在手边有救援卡的时候再去碰。
 
@@ -20,7 +20,7 @@
 | 想做的事 | 看这里 |
 | --- | --- |
 | 把现成的 5.10 镜像刷进 eMMC | [flash-guide.md](flash-guide.md) |
-| 从头装一个 5.10 镜像 | 本文"路线二"，脚本在 [`armbian/`](../armbian/README.md) |
+| 从源码构建带桌面的 5.10 镜像 | 本文"路线二"，入口是 [`build-desktop.sh`](../build-desktop.sh) |
 | 给 5.10 系统装桌面 | [desktop/](../desktop/README.md)、[`armbian/`](../armbian/README.md) |
 | 编 5.10 的 U-Boot 和 FIT | [`u-boot/`](../u-boot/README.md) |
 | 改设备树 | [`dts-5.10-bsp/FIXES.md`](../dts-5.10-bsp/FIXES.md)、[`dts-6.18-linux/FIXES.md`](../dts-6.18-linux/FIXES.md) |
@@ -52,21 +52,21 @@
 
 ### 需要自己准备的文件
 
-这些不在仓库里，原因见 [CURATION.md](CURATION.md)。
+这些不在仓库里，原因见 [CURATION.md](CURATION.md)。两个内核的源码基线、输入法数据和字体不需要自己找，
+构建脚本会下载。
 
 | 文件 | 从哪来 | 用在哪 |
 | --- | --- | --- |
 | MaskRom 下载引导 `rk356x_spl_loader_verified.bin` | GitHub `hqnicolas/Rockchip-Library` | 刷机第一步 |
 | 引导链 loader 和 FIT | 从一台还能启动的设备上读 eMMC；提取命令见 [`u-boot/BOOT-ASSETS.md`](../u-boot/BOOT-ASSETS.md) | 装配镜像 |
 | ATF 段 | 从原厂 FIT 里导出，方法同上 | 组装自己的 FIT |
-| 基础 rootfs tar.gz | Armbian 26.8.3 Trixie minimal 的 Rock 5B 镜像，挂载后提取根分区 | 装配镜像 |
-| 5.10 内核源码树 | unifreq `linux-5.10.y-rk35xx` | 编 5.10 内核和设备树 |
+| Armbian Rock 5B 镜像（Trixie minimal） | Armbian 官方下载，版本的要求见"路线二" | 镜像里的根文件系统是装配的基础 |
 | U-Boot 源码树 | FriendlyElec `uboot-rockchip` v2017.09（nanopi5 分支） | 编 U-Boot |
 | `linux-6.18.65.tar.xz` | kernel.org，SHA256 见 [`kernel-6.18/baseline/README.md`](../kernel-6.18/baseline/README.md) | 构建 6.18 |
 
 ## 路线一：刷现成的 5.10 镜像
 
-镜像不随仓库分发。拿到镜像之后，完整的步骤、每一步的期望输出和故障排除都在
+镜像不随仓库分发，可以用路线二自己构建。拿到镜像之后，完整的步骤、每一步的期望输出和故障排除都在
 [flash-guide.md](flash-guide.md)。核心是四条命令：
 
 ```sh
@@ -82,46 +82,65 @@ rkdeveloptool reset
 刷完第一次开机大约 2 分钟。默认登录是 `root`，口令 `tyc4a123`，**第一次登录就改掉**。
 之后的基本配置（改口令、连 WiFi、U 盘模式）见 flash-guide 第 4、5 节。
 
-## 路线二：从头构建 5.10 系统
+## 路线二：从源码构建带桌面的 5.10 镜像
 
-先说明一个限制：5.10 那棵内核树没有 git 历史，一批早期改动无法从基线里分离出来。
-所以**这个仓库不足以从零重建 5.10 内核**，只能给出定稿的板级文件。下面的步骤是按当时的
-记录整理的，不是照着一份验证过的脚本写的。
+一条命令：
 
-1. **内核**。取 unifreq 的 5.10.160 源码树，把 [`dts-5.10-bsp/`](../dts-5.10-bsp/) 和
-   [`kernel-5.10/`](../kernel-5.10/README.md) 里的文件按相同路径放进去，
-   用 `kernel-5.10/config-5.10.160-bsp` 做 `.config`，原生 arm64 编译。
-   编译时注意 `CC=gcc` 和 `CONFIG_LOCALVERSION_AUTO=n`，原因见 [`kernel-5.10/README.md`](../kernel-5.10/README.md)。
-2. **U-Boot**。取 FriendlyElec 的源码树，按路径放入 [`u-boot/`](../u-boot/README.md) 里的文件：
+```sh
+./build-desktop.sh --loader <loader> --fit <fit.itb> --image <Armbian Rock 5B 镜像>
+```
 
-   ```sh
-   export CROSS_COMPILE=            # arm64 主机上原生编译
-   make tyc4a_defconfig             # 串口变体用 tyc4aser_defconfig
-   make -j"$(nproc)"
-   ```
+产物在 `out/` 下，默认 8 GiB，KDE Plasma 6 桌面，X11。脚本依次做四件事：
 
-   再把编译产物和从原厂 FIT 导出的 ATF 段按 [.its](../u-boot/fit-assembly/tyc4a-uni.its) 的要求放好，组装 FIT：
+1. **内核**。从公开的 unifreq 源码树出发，打上本仓库的板级补丁，编译 5.10.160 内核、
+   设备树和模块（[`kernel-5.10/`](../kernel-5.10/README.md)）。基线源码包自动下载，只下一次。
+2. **根文件系统**。从 Armbian Rock 5B 镜像里把根分区打包出来
+   （[`armbian/build/extract-rootfs.sh`](../armbian/build/extract-rootfs.sh)）。
+3. **输入法数据和字体**。从 GitHub 下载，只下一次。
+4. **镜像**。写入引导链、分区、内核、模块和根文件系统，再在 chroot 里装上 KDE Plasma 6、
+   Chromium 和 fcitx5 并做好配置（[`armbian/build/build-desktop-img.sh`](../armbian/build/build-desktop-img.sh)）。
+   最后把镜像只读挂载，打印里面有什么。
 
-   ```sh
-   mkimage -E -p 0x1000 -f tyc4a-uni.its tyc4a-uni.itb
-   ```
+最后打印出来的内容就是对镜像的检查：分区、启动菜单、内核和设备树是不是刚才编出来的那两个文件、
+模块目录、桌面软件包、用户。脚本不验证镜像能不能在设备上启动，这一点也没有人在设备上试过。
 
-3. **镜像**。
+**需要什么**：arm64 主机（桌面软件包要在原生的 chroot 里装）、root、能访问 GitHub 和中科大的镜像站、
+约 16 GB 的空闲空间（内核源码树连编译产物约 6 GB，镜像 8 GB，缓存约 1 GB）。
 
-   ```sh
-   armbian/build/build-sd.sh <out.img> <size-mib> <loader.bin> <fit.itb> <Image> <dtb> <rootfs-tarball> <modules-dir>
-   ```
+在一台 12 核、7 GB 内存的 arm64 构建机上实测（2026-12-20）：内核约 21 分钟（4 个编译进程并行），
+之后的根文件系统提取、下载和镜像装配约 18 分钟。`JOBS=N` 调编译进程数。
 
-   布局和后续要做的事见 [`armbian/README.md`](../armbian/README.md)。
+镜像里 root 和桌面用户 `tyc4a` 的口令都是 `tyc4a123`，第一次登录就改掉。
 
-4. **刷机**。同路线一。
+### `--image` 给哪一个
 
-### 桌面
+已验证的是 Armbian 26.8.3 Trixie minimal 的 Rock 5B 镜像，`.img.xz` 的 SHA256 是
+`29d4ced236a979bb0f56ea40f3ae4e8723aedd4faa4ee29209c308fc3f909ce5`。这个版本已经不在 Armbian 的
+下载位置上，更新的版本没有验证过。`.img` 和 `.img.xz` 都可以给，也可以直接给一个网址。
 
-两种做法，都在 5.10 上：
+手头已经有根文件系统的 tar.gz 时用 `--tarball`；已经有输入法数据和字体时用 `--assets`，
+目录里要有 `rime-ice.tar.gz` 和 `maple-nf-cn.zip`。其它选项见 `./build-desktop.sh --help`。
 
-- 轻量的 XFCE：[`desktop/`](../desktop/README.md) 里的 deb 包，`dpkg -i` 安装。
-- 完整的 KDE Plasma 6：`armbian/build/build-desktop-img.sh`，直接出一个带桌面的镜像。
+### 只要其中一部分
+
+| 要什么 | 怎么做 |
+| --- | --- |
+| 只要内核 | `cd kernel-5.10 && scripts/prepare-tree.sh && JOBS=3 scripts/build.sh stage`，产物在 `kernel-5.10/out/5.10.160/` |
+| 不要桌面的基础镜像 | `armbian/build/build-sd.sh <out.img> <size-mib> <loader> <fit.itb> <Image> <dtb> <rootfs-tarball> <modules-dir>` |
+| 内核已经编好，重新出一次镜像 | 上面的命令加 `--skip-kernel` |
+| 用串口以外的方式，保留 SD 卡槽 | 加 `--dtb base`。默认用的是设备上现在这一份，串口走 SD 卡焊盘 |
+
+### 刷机
+
+同路线一。
+
+### 给已经装好的 5.10 系统加桌面
+
+轻量的做法是 [`desktop/`](../desktop/README.md) 里的 XFCE deb 包，`dpkg -i` 安装。
+
+### 自己编 U-Boot
+
+设备用的是出厂自带的那一套，平时不需要。自研 U-Boot 的编法见 [`u-boot/README.md`](../u-boot/README.md)。
 
 ## 路线三：试 6.18 内核
 

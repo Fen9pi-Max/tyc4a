@@ -1,73 +1,101 @@
-# kernel-5.10：5.10.160 BSP 内核里的板级代码
+# kernel-5.10：Rockchip 5.10.160 内核的板级移植
 
-记录时间 2026-12-19；作者 ZCode（GLM），执行端 user。
+记录时间 2026-12-20；作者 ZCode（GLM），执行端 user。
 
-基线是 unifreq 的 `linux-5.10.y-rk35xx`（5.10.160），由当时的内核版本串 `5.10.160-g13dab87d7491`
-推得其提交为 `13dab87d7491`。整棵树不在这个仓库里：它约 5.7 GB，其中绝大部分不是本项目的代码。
-这里只放相对上游属于 TYC4A 的几个文件，路径与内核树一致。板级设备树在
-[`dts-5.10-bsp/`](../dts-5.10-bsp/)。
+设备上在跑的内核就是这一套（`5.10.160 #3`）。它可以从公开的源码完整重建：公开的 unifreq
+内核树，加上本目录的一个补丁和一份配置。引导加载器和 FIT 不在这里，见 [`u-boot/BOOT-ASSETS.md`](../u-boot/BOOT-ASSETS.md)。
 
-## 文件
+## 从源码重建
 
-| 文件 | 内容 |
-| --- | --- |
-| `drivers/char/sdlog.c` | 裸扇区控制台日志驱动。这块板没有调试串口，驱动把内核控制台输出写进 SD 卡（或其它块设备）的一段裸扇区，启动失败后把卡拿到主机上读。模块参数 `sdlog.dev`、`sdlog.lbase`、`sdlog.lcount`；扇区格式（`SDLG` 魔数、序号、长度）写在文件头。 |
-| `drivers/usb/dwc3/gadget.c` | 含 dwc3 崩溃修复的整份文件，见下。 |
-| `config-5.10.160-bsp` | 2026-10-27 构建用的 `.config`。 |
-
-## sdlog 怎么接进内核树
-
-两行：
-
-```text
-drivers/char/Kconfig
-config SDLOG
-	bool "Raw block-device console logger (sdlog)"
-	help
-	  Persists the kernel console stream as raw sectors on a block
-	  device (e.g. the SD card) for post-mortem debugging on boards
-	  without a debug serial port. Parameters: sdlog.dev, sdlog.lbase,
-	  sdlog.lcount.
-
-drivers/char/Makefile
-obj-$(CONFIG_SDLOG) += sdlog.o
+```sh
+scripts/prepare-tree.sh     # 生成 linux/
+JOBS=3 scripts/build.sh stage
 ```
 
-镜像布局里专门留了一个不做文件系统的分区 `sdlog_window`（256 MiB）作为日志窗口，
-见 [`armbian/build/build-sd.sh`](../armbian/build/build-sd.sh)。驱动文件头提到的主机侧解析脚本
-`tools/sdlog-dump.sh` 没有随这个仓库保存。
+`prepare-tree.sh` 从公开基线重建内核源码树，两层各留一个 git 提交：
+
+| 层 | 内容 |
+| --- | --- |
+| 基线 | unifreq `linux-5.10.y-rk35xx`，提交 `6c6e1238ebb1f17a0daebc5d4f16ba4cae7ef5e4`，版本 5.10.160 |
+| 移植 | `patches/0001-tyc4a-board-port.patch`，21 个文件 |
+
+脚本不下载任何东西。把基线的源码包放到 `src/` 下，或者把路径作为参数交给它：
+
+```text
+https://github.com/unifreq/linux-5.10.y-rk35xx/archive/6c6e1238ebb1f17a0daebc5d4f16ba4cae7ef5e4.tar.gz
+SHA256: 08a1bade346c89c85b8768d0af1365c3c6e38243b3c64aa77ac624ab2854510c
+```
+
+`build.sh` 是原生 arm64 构建，产物收在 `out/5.10.160/`：内核 `Image-5.10.160`、两份 dtb、
+去掉调试信息的模块。默认编三份并行；这台内核开着调试信息，每个编译进程都很大。
+
+## 复现验证
+
+2026-12-19 做的验证。
+
+- 把补丁打到一份干净的基线上，得到的源码树和设备上这棵内核树逐文件比对，83937 个文件内容全部一致。
+  比对的另一方是内核仓库 `tyc4a-kernel` 在提交 `d467b44b` 的快照，再加上之后改过的
+  `.config`、两份设备树、`sdlog.c` 和 `gadget.c`。
+- 2026-12-20 用这两个脚本从基线出发实际构建了一遍：4 个编译进程并行，约 21 分钟，产出内核和 882 个模块。
+  新编出的 `rk3566-tyc4a-ser.dtb` 与设备上正在用的那份校验值相同；内核的大小与设备上那份一样。
+  内核里有构建时间，两次构建不会逐字节相同。
+
+## 补丁里有什么
+
+| 文件 | 改动 |
+| --- | --- |
+| `arch/arm64/boot/dts/rockchip/rk3566-tyc4a*.dts`（新增 9 个） | 板级设备树：定稿两份和排障期的实验变体。逐项说明见 [`dts-5.10-bsp/FIXES.md`](../dts-5.10-bsp/FIXES.md) |
+| `arch/arm64/boot/dts/rockchip/Makefile` | 登记这些 dtb |
+| `drivers/char/sdlog.c`、`drivers/char/Kconfig`、`drivers/char/Makefile`（新增） | 裸扇区控制台日志驱动，见下 |
+| `drivers/mmc/host/sdhci-of-dwcmshc.c` | eMMC 控制器：复位后从 MISC 寄存器重新打开内部时钟（上游修复的回移）；低速时跳过 DLL 寄存器的写入，这块板子上那一段会让 eMMC 失去响应 |
+| `drivers/usb/typec/tcpm/tcpci_rt1711h.c` | 接受 HUSB311 的厂商号（`0x2e99`），不再校验产品号 |
+| `drivers/usb/dwc3/gadget.c` | 整机偶发崩溃的修复，见下 |
+| `drivers/net/wireless/rockchip_wlan/Kconfig`、`Makefile` | 接入 `rtl8822bs` 驱动目录 |
+| `include/linux/ieee80211.h`、`drivers/net/caif/caif_virtio.c` | 各一处小改动：补一个 `IEEE80211_EHT_PHY_CAP5…` 的定义；`netif_napi_add` 改为 `netif_napi_add_weight` |
+| `scripts/gcc-wrapper.py` | 编译警告不再当作致命错误 |
+
+最后三项没有留下当时的说明，这里只描述改了什么。
+
+## sdlog
+
+这块板子没有调试串口。`sdlog` 把内核控制台的输出写进一个块设备的一段裸扇区，
+启动失败后把卡拿到主机上读。模块参数 `sdlog.dev`、`sdlog.lbase`、`sdlog.lcount`，
+扇区格式写在文件头。镜像装配时专门留了一个不做文件系统的分区给它，
+见 [`armbian/build/build-sd.sh`](../armbian/build/build-sd.sh)。
+
+驱动文件头提到的主机侧解析脚本 `tools/sdlog-dump.sh` 没有保存下来。
 
 ## dwc3 的修复
 
-`gadget.c` 是修改后的整份文件。它相对上游的改动是三处崩溃根因的修复，逐行说明在
+`gadget.c` 里是三处崩溃根因的修复，逐行说明在
 [`reports/dwc3-crash-20261027/DWC3-CRASH-FIX.md`](../reports/dwc3-crash-20261027/DWC3-CRASH-FIX.md)：
 
-1. `gadget->irq` 从未赋值，UDC core 解绑路径里的 `synchronize_irq()` 被整段跳过，线程化 IRQ 里的
-   回调与 `driver->unbind` 并发，造成 IRQ 上下文里的释放后使用。
+1. `gadget->irq` 从未赋值，UDC core 解绑路径里的 `synchronize_irq()` 被整段跳过，
+   线程化中断里的回调与 `driver->unbind` 并发，造成中断上下文里的释放后使用。
 2. 四处事件回调在放锁后重读 `gadget_driver`，改为缓存指针并判空。
 3. `dwc3_gadget_pullup()` 与 `__dwc3_set_mode()` 并发重编控制器，用 `mutex_trylock` 串行化。
 
-那份记录里引用的提交在另一个仓库 `tyc4a-kernel` 的历史里，本仓库没有它，所以这里给不出 diff，
-只能给整份文件。
+## 编译时要注意的
 
-## 没有收进来的板级改动
-
-本地这棵树没有 git 历史。还有一批 2026-10-20 之前做的改动无法从文件时间上和基线区分，
-例如 rt1711h 驱动对 HUSB311 VID 的放行、和 cw2015、rtw88 相关的配置项。它们都还在那棵树里。
-要完整的 5.10 板级内核树，只能用原来的 `tyc4a-kernel` 仓库。
-
-## 编译时踩过的坑
-
-出处都在 [`docs/PORTING-HISTORY.md`](../docs/PORTING-HISTORY.md)。
-
-- 树里的 Android `gcc-wrapper.py` 会静默吞掉编译输出，编译失败时没有任何诊断。用 `CC=gcc` 绕过。
-- `CONFIG_LOCALVERSION_AUTO=n`。否则重编后 `git describe` 的后缀会漂移，
-  `/lib/modules` 的目录名对不上，WiFi 静默失效。
-- `/lib/modules` 的目录名必须等于 `uname -r`。
+- **必须在源码树里构建**，`build.sh` 就是这么做的，所以 `linux/` 里会多出编译产物。这棵树里有些
+  Makefile 的头文件路径是相对源码树写的，用 `O=` 把产物放到别的目录，编到无线驱动时会报
+  `brcmu_utils.h` 找不到。整理这个仓库时这样失败过一次。
+- **必须用 `CC=gcc`**，`build.sh` 已经带了。不这样的话，这棵树会通过 `scripts/gcc-wrapper.py`
+  调编译器，它的解释器写的是 `python`，很多机器上只有 `python3`，构建第一步就失败。
+- `CONFIG_LOCALVERSION_AUTO` 关着，`build.sh` 把版本串固定为 `5.10.160`。模块目录名必须等于它。
 - panfrost 要 `=y` 内建，编成模块会撞上未导出的 drm 符号。
 - 蓝牙的模块链按 `modinfo depends` 逐层补齐。
 
-## 这份 `.config` 里和板子有关的开关
+出处都在 [`docs/PORTING-HISTORY.md`](../docs/PORTING-HISTORY.md)。
+
+## 其它文件
+
+| 文件 | 内容 |
+| --- | --- |
+| `config-5.10.160-bsp` | 定稿的内核配置，`build.sh` 用的就是它 |
+| `drivers/char/sdlog.c`、`drivers/usb/dwc3/gadget.c` | 和补丁里的内容相同，放一份方便直接阅读 |
+
+## 这份配置里和板子有关的开关
 
 | 开关 | 值 |
 | --- | --- |

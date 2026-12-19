@@ -1,6 +1,6 @@
 # CURATION：这个仓库是怎么整理出来的
 
-记录时间 2026-12-19；作者 ZCode（GLM），执行端 user。
+记录时间 2026-12-19，2026-12-20 更新；作者 ZCode（GLM），执行端 user。
 
 本仓库把原来分散在几个私有仓库和本地目录里的 TYC4A 相关内容收成一处，目录结构参照
 `rk3588_livedeck_really`。这份说明记录每一块的来源和处理方式。
@@ -28,14 +28,17 @@ GitHub 上这些仓库都不是公开的（作者的 19 个公开仓库里没有
 
 | 本仓库位置 | 来源 | 备注 |
 | --- | --- | --- |
-| `dts-5.10-bsp/` | 本地 5.10 内核树的 `arch/arm64/boot/dts/rockchip/` | 定稿两份、它们的 dtb，实验变体在 `history/` |
-| `kernel-5.10/` | 本地 5.10 内核树 | `sdlog.c`、`gadget.c`、`.config` |
+| `dts-5.10-bsp/` | 本地 5.10 内核树的 `arch/arm64/boot/dts/rockchip/` | 定稿两份、它们的 dtb，实验变体在 `history/`。设备上的 dtb 与这里的 `rk3566-tyc4a-ser.dtb` 校验值相同 |
+| `kernel-5.10/` 的源码和配置 | 本地 5.10 内核树 | `sdlog.c`、`gadget.c`、`.config` |
+| `kernel-5.10/patches/0001-tyc4a-board-port.patch` | 导出 | 公开的 unifreq 基线（`6c6e1238`）到本地内核树之间的差异，见下 |
+| `kernel-5.10/scripts/`、`armbian/build/extract-rootfs.sh`、`build-desktop.sh` | 新写 | 重建、构建和一键出镜像的脚本 |
 | `dts-6.18-linux/*.dts` | `tyc4a-kernel-6x/linux` 仓库提交 `24945a9` | `shared-files.patch` 是从同一棵树导出的 diff |
 | `kernel-6.18/patches/` | 同上，`25bd396..24945a9` 的 11 个提交 | `git format-patch` 导出，作者信息保持原样（`tyc4a-kernel-6x <tyc4a@localhost>`） |
 | `kernel-6.18/baseline/` | 同上，`8823f98..25bd396` 的 diff | |
 | `kernel-6.18/configs/`、`scripts/`、`deploy/` | 本地目录 `tyc4a-kernel-6x/` | |
+| `armbian/build/extract-rootfs.sh`、`build-desktop.sh`、`kernel-5.10/scripts/` | 新写 | 提取基础 rootfs、一键出桌面镜像、重建并构建 5.10 内核。2026-12-20 在构建机上完整跑过一遍，结果见 [STATUS.md](STATUS.md) |
 | `u-boot/` 里的源码 | `tyc4a-uboot` 仓库 2026-11-20 的工作区 | `include/configs/nanopi5.h` 的启动顺序改动在那边没有提交 |
-| `armbian/overlay/`、`initramfs/`、`build/` | `tyc4a-rootfs` 仓库提交 `6e108a4` | `initramfs/init` 有一处改动，见下 |
+| `armbian/overlay/`、`initramfs/`、`build/` | `tyc4a-rootfs` 仓库提交 `6e108a4` | `initramfs/init` 和 `build-desktop-img.sh` 各有一处改动，见下 |
 | `desktop/` | `tyc4a-desktop` 仓库提交 `e4a277e` | |
 | `vpu/` | `tyc4a-rootfs` 仓库 | |
 | `scripts/ch9329-hid/*.py` | 本地目录 `hid_test/` | |
@@ -50,11 +53,15 @@ GitHub 上这些仓库都不是公开的（作者的 19 个公开仓库里没有
 
 ## 改动过的内容
 
-### 功能性的改动，只有一处
+### 功能性的改动，两处
+
+**`armbian/build/build-desktop-img.sh`**。原稿假设内核的版本串不带加号而模块目录带加号，
+在两者之间建一个软链。内核和模块出自同一次构建时目录名本来就相同，那一行 `ln` 会对着一个
+已经存在的目录执行并失败。改成了只在需要时才建软链。
 
 `armbian/initramfs/init` 原稿写死了项目作者的 SSH 公钥，每次启动都注入 root 的
 `authorized_keys`。公开仓库里把那个变量改成留空，并加了判断：不填公钥就不注入。
-这处改动只在主机上做过语法检查，没有在设备上跑过。
+initramfs 这处改动只在主机上做过语法检查，没有在设备上跑过。
 
 ### 去掉的信息
 
@@ -73,8 +80,29 @@ GitHub 上这些仓库都不是公开的（作者的 19 个公开仓库里没有
 
 ### 敏感信息扫描
 
-2026-12-19 对仓库里的全部文本文件做过扫描，找令牌、私钥、带凭据的 URL、口令字段。
+2026-12-19 对仓库里的全部文本文件做过扫描，2026-12-20 加入构建脚本和补丁后又扫了一遍，
+找令牌、私钥、带凭据的 URL、口令字段。
 没有发现令牌或私钥。命中口令类字段的只有默认口令 `tyc4a123` 和一个 WiFi 凭据模板里的占位符。
+
+## 5.10 内核补丁是怎么导出的
+
+本地那棵 5.10 构建树没有 git 历史。整理时在工作目录里找到了 `kernel-main.tar.gz`，它是内核仓库
+`tyc4a-kernel` 在提交 `d467b44b` 时的源码快照。把这棵快照和本地构建树逐文件比对，只有 5 个文件
+不同，而这 5 个文件都已经在仓库里。
+
+快照是私有仓库的内容，不能当公开的基线。它的起点是公开的 unifreq 内核树，所以直接拿公开基线来比：
+unifreq `main` 分支的 `6c6e1238`（5.10.160）到"快照加那 5 个文件"之间，修改了 11 个文件、
+新增了 10 个文件，没有删除任何文件。这份差异导出为 `kernel-5.10/patches/0001-tyc4a-board-port.patch`，
+`.config` 不在补丁里，单独放在 `kernel-5.10/config-5.10.160-bsp`。
+
+验证：把补丁打到一份干净的公开基线上，与"快照加 5 个文件"逐文件比对，83937 个文件内容全部一致。
+
+两点保留：
+
+- 基线的版本是靠比对确定的，没有当时的记录佐证。unifreq 仓库的历史已经被压成单个提交，
+  当年 `git describe` 给出的 `5.10.160-g13dab87d7491` 里那个提交在公开仓库里找不到。
+- 修改的 11 个文件里有 3 个没有留下当时的说明：`include/linux/ieee80211.h`、
+  `drivers/net/caif/caif_virtio.c`、`scripts/gcc-wrapper.py`。文档里只描述了它们改了什么。
 
 ## 没有收进来的
 
@@ -85,7 +113,7 @@ GitHub 上这些仓库都不是公开的（作者的 19 个公开仓库里没有
 | FRP 远程访问、VPN、One-KVM 远程操作三份运维文档 | 本地目录 | 含内部服务器的域名、端口、公网地址和账号名 |
 | One-KVM fork 里约 1200 行未提交的改动 | 本地目录 `One-KVM/` | 属于另一个项目，不是板级移植 |
 | WCH 的 CH9329 数据手册 | `hid_test/docs/` | 第三方版权文档 |
-| 5.10 和 6.18 的内核源码树、U-Boot 整树 | 本地目录 | 体积大，且绝大部分不是本项目的代码。6.18 的可以用 `prepare-tree.sh` 精确重建 |
+| 5.10 和 6.18 的内核源码树、U-Boot 整树 | 本地目录 | 体积大，且绝大部分不是本项目的代码。两个内核都能用各自的 `scripts/prepare-tree.sh` 精确重建 |
 | Armbian 镜像、rootfs tarball、构建产物 | 本地目录 | 产物和第三方镜像 |
 | 字体和输入法的压缩包 | `desktop-assets/` | 第三方 |
 | Z96A 移植的源码副本、Armbian 的内核配置 | `tyc4a-kernel-6x/ref/` | 第三方代码 |
@@ -107,7 +135,8 @@ GPL-2.0-or-later 发布"这一句是整理时定的默认值，不是仓库所�
 
 - `desktop/build.sh` 打出来的文件名还是 `1.0.5`，而仓库里的包是 `2.0.1`。
 - `desktop/pkg/` 下有一个重复的 `DEBIAN/DEBIAN/` 目录。
-- 2026-11-28 的设备快照显示，设备是被 Armbian rock-5b 软件包的主线 U-Boot 引导的，
-  而 10 月的文档说的是自研的 FIT。两者在仓库里都有，区别写在 [STATUS.md](STATUS.md)。
+- 10 月的文档把自研的 FIT 写成最终的引导链。核对 2026-11-28 的设备快照：eMMC 上的 FIT 与
+  原厂引导链备份 `production-fit-0x4000.itb` 逐字节相同，设备一直由原厂的 U-Boot 引导。
+  自研的那套没有在引导链里。区别写在 [STATUS.md](STATUS.md)。
 - `kernel-5.10/drivers/char/sdlog.c` 的文件头提到一个主机侧解析脚本 `tools/sdlog-dump.sh`，
   本机上找不到这个脚本。

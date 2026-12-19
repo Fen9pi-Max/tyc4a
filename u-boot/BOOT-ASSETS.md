@@ -27,14 +27,15 @@ BootROM → 0x40 扇区   MiniLoader（DDR 初始化 + 私有 Boot1）
 
 当时验证过：没有这一步，MaskRom 下的 `wl`、`rl`、`rid` 全部被拒。
 
-## 2. 生产引导链：loader @0x40 和 FIT @0x4000
+## 2. 原厂引导链：loader @0x40 和 FIT @0x4000
 
-这是设备能启动的权威版本，2026-10-20 从一台运行正常的设备的 eMMC 头部备份里提取：
+这是设备出厂自带的引导链，2026-10-20 从一台运行正常的设备的 eMMC 头部备份里提取。
+设备上现在用的就是它，见文末。
 
 | 资产 | 位置 | 内容 |
 | --- | --- | --- |
 | loader | 0x40 扇区起，到 0x4000 之前 | universal 头的 MiniLoader。BootROM 只接受这种形态，自研的 idbloader 连同型号的 DDR blob 一起被拒 |
-| FIT | 0x4000 扇区起，8 MiB | U-Boot + ATF 段 |
+| FIT | 0x4000 扇区起，8 MiB | U-Boot 加 ATF 段。U-Boot 是 `2026.01-armbian`，2026-09-25 由厂商用 Armbian 的 U-Boot 源码构建，里面的设备树是 `Sunniwell Z96A RK3568 Laptop V2` |
 
 要拿到它们，从一台还能启动的 TYC4A 上读 eMMC：
 
@@ -72,11 +73,11 @@ dd if=/dev/mmcblk0 bs=512 skip=16384 count=16384 of=fit-0x4000.itb     # 0x4000 
 
 排障期收集过 24 个 MiniLoader 变体和几个 rk356x SPL loader，逐个试过的结论和分析在
 [`reports/loader-analysis-20261018/`](../reports/loader-analysis-20261018/README.md)：
-这些文件都不是 U-Boot，而是 U-Boot 的前置加载器（DDR 初始化 + 私有 Boot1）。最终采用的是
-"universal 头 + 自研 FIT"的混合引导链。
+这些文件都不是 U-Boot，而是 U-Boot 的前置加载器（DDR 初始化 + 私有 Boot1）。排障期间做出过"universal 头 + 自研 FIT"的混合引导链；设备上最终保留的是原厂的那一套。
 
-## 补充：设备上实际在跑的 U-Boot
+## 补充：设备上实际在跑的是哪一套
 
-2026-11-28 从设备上取的快照（[`reports/device-snapshot-5.10-20261128/`](../reports/device-snapshot-5.10-20261128/)）
-显示，设备当时被 Armbian rock-5b 软件包的主线 U-Boot 引导（设备树里的版本串是 `2026.01-armbian`），
-不是上面这套自研的 FIT。两者的存储布局相同，见 [`docs/STATUS.md`](../docs/STATUS.md)。
+2026-11-28 从设备上取的快照（[`reports/device-snapshot-5.10-20261128/`](../reports/device-snapshot-5.10-20261128/)）里，
+eMMC 上 0x4000 处的 8 MiB 与上面这份原厂 FIT 的校验值相同。也就是说，设备一直由原厂的 U-Boot 引导，
+`u-boot/` 里自研的那套 FIT 没有在引导链里。0x40 处的 loader 没有核对出来，按常理也是原厂的那一份，
+这一点没有验证。两套 U-Boot 的来历见 [`docs/STATUS.md`](../docs/STATUS.md)。

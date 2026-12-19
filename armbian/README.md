@@ -19,13 +19,18 @@ overlay/                      直接覆盖到根分区的定制文件
 initramfs/init                自诊断 init（v4）
 build/build-sd.sh             可刷镜像的装配
 build/build-desktop-img.sh    在 build-sd.sh 的基础上装 KDE Plasma 6（X11）
+build/extract-rootfs.sh       从 Armbian Rock 5B 镜像里把根分区打包成 tar.gz
 ```
+
+把这几步串起来、连内核一起从源码构建的入口是仓库根目录的
+[`build-desktop.sh`](../build-desktop.sh)，用法见 [docs/USAGE.md](../docs/USAGE.md) 的"路线二"。
 
 ## 根文件系统来源
 
 基础 rootfs 取自 Armbian 26.8.3 Trixie minimal 的 Rock 5B 镜像：挂载镜像后把根分区
-提取成 tar.gz，约 545 MB。选它是因为同为 aarch64 加 Rockchip 家族，内核模块目录
-重建之后没有残留的依赖。这个 tar.gz 不随本仓库分发。
+提取成 tar.gz，约 545 MB，`build/extract-rootfs.sh` 做的就是这件事。选它是因为同为 aarch64
+加 Rockchip 家族，内核模块目录重建之后没有残留的依赖。镜像和 tar.gz 都不随本仓库分发，
+而且 26.8.3 这个版本已经不在 Armbian 的下载位置上；更新的版本没有验证过。
 
 ## 装配一个可刷镜像
 
@@ -82,11 +87,14 @@ p3 不做文件系统：sdlog 往那里写裸扇区，崩溃现场能活下来�
 - WiFi 凭据模板 `overlay/etc/wpa_supplicant/wpa_supplicant-wlan0.conf.example` 里是占位符，
   复制一份去掉 `.example` 再填。
 
-## 公开仓库里的一处改动
+## 公开仓库里的两处代码改动
 
 原稿的 `initramfs/init` 写死了项目作者的 SSH 公钥，每次启动都把它注入 root 的
 `authorized_keys`。公开仓库里把那个变量改成留空，并加了判断：不填公钥就不注入。
-想要免密登录，把脚本里的 `PUBKEY` 换成你自己的公钥。这是本仓库里唯一一处功能性的代码改动。
+想要免密登录，把脚本里的 `PUBKEY` 换成你自己的公钥。
+
+另一处在 `build/build-desktop-img.sh`。原稿在内核的版本串和模块目录名之间建一个软链，
+内核和模块出自同一次构建时那一行会失败；改成了只在需要时才建。
 
 ## 已知事项
 

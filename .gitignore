@@ -16,3 +16,14 @@ __pycache__/
 
 # deb 包
 *.deb
+
+# 5.10 内核的构建目录和产物
+/kernel-5.10/linux/
+/kernel-5.10/build/
+/kernel-5.10/out/
+/kernel-5.10/src/
+/kernel-5.10/.prepare-*/
+
+# 一键构建的缓存和产物
+/cache/
+/out/

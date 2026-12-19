@@ -24,6 +24,7 @@
 | `desktop/` | XFCE 桌面包的源码 |
 | `vpu/` | RKVDEC 硬件视频解码的 GStreamer 插件（只适用于 5.10） |
 | `scripts/ch9329-hid/` | CH9329 串口转键鼠线的测试脚本 |
+| `build-desktop.sh` | 一条命令从源码构建带 KDE Plasma 6 桌面的镜像 |
 | `docs/` | 使用说明、当前进展、移植全记录、刷机教程、U-Boot 设计文档 |
 | `reports/` | 带日期的排障记录和从设备上取的快照 |
 
@@ -51,6 +52,7 @@
 | --- | --- |
 | 5.10.160 BSP | 日常可用。2026-10-20 的全硬件终审里外设基本都通，设备上现在跑的就是它 |
 | Linux 6.18 | 移植代码完成，离线检查通过。**2026-12-01 第一次上机启动失败，原因没有定位** |
+| 从源码构建带桌面的镜像 | 可以，一条命令。2026-12-20 在构建机上构建成功并核对了镜像内容；没有在设备上验证启动 |
 
 逐项的状态、证据和下一步见 [docs/STATUS.md](docs/STATUS.md)。
 
@@ -68,13 +70,14 @@ BootROM → 0x40 扇区   MiniLoader（厂商的二进制，DDR 初始化）
 p3 是 `armbian/build/build-sd.sh` 在镜像末尾留出来的，给 5.10 上的 `sdlog` 当崩溃日志的落点。
 设备上现装的系统（2026-11-28 的快照）没有这个分区，它的启动参数还把 `sdlog` 指向 SD 卡。
 
-BootROM 只接受 universal 头的 MiniLoader，自研的 idbloader 会被拒；FIT 里的 U-Boot 本体是
-自己编译的。这些二进制不随仓库分发，来源和提取方法见 [`u-boot/BOOT-ASSETS.md`](u-boot/BOOT-ASSETS.md)。
+设备上用的是原厂固件自带的 loader 和 U-Boot。BootROM 只接受原厂那种 universal 头的 MiniLoader，
+自研的 idbloader 会被拒；仓库里自研的 U-Boot 是排障期间的替代品。这些二进制不随仓库分发，
+来源和提取方法见 [`u-boot/BOOT-ASSETS.md`](u-boot/BOOT-ASSETS.md)。
 
 ## 上手
 
-- 想把机器用起来：刷 5.10 的系统，见 [docs/flash-guide.md](docs/flash-guide.md)。
-  镜像不随仓库分发，要自己装配，或者从一台已装好的设备上读。
+- 想把机器用起来：用 `./build-desktop.sh` 从源码构建一个带桌面的镜像，再按 [docs/flash-guide.md](docs/flash-guide.md) 刷进去。
+  镜像不随仓库分发；你只需要提供设备出厂自带的那一套引导链。
 - 想继续做移植：先读 [docs/STATUS.md](docs/STATUS.md)，再按 [`kernel-6.18/README.md`](kernel-6.18/README.md)
   准备救援卡。6.18 那条线现在还起不来，不要在没有救援卡的情况下往设备上装。
 
@@ -83,8 +86,8 @@ BootROM 只接受 universal 头的 MiniLoader，自研的 idbloader 会被拒；
 内核和 U-Boot 的整棵源码树、构建产物、基础镜像、厂商的二进制，以及几份含内部信息的运维文档。
 完整清单和原因见 [docs/CURATION.md](docs/CURATION.md)。
 
-6.18 的内核源码树可以用 `kernel-6.18/scripts/prepare-tree.sh` 从 kernel.org 的源码包精确重建。
-5.10 的不行：那棵树没有 git 历史，一批早期改动分离不出来。
+两个内核的源码树都能用各自的 `scripts/prepare-tree.sh` 从公开的源码精确重建，
+结果与开发时的树逐文件一致。
 
 ## 许可证
 
