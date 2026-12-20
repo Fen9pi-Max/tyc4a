@@ -10,6 +10,7 @@
 - 现在做到哪一步：[docs/STATUS.md](docs/STATUS.md)
 - 完整的排障史：[docs/PORTING-HISTORY.md](docs/PORTING-HISTORY.md)
 - 这个仓库是怎么整理出来的：[docs/CURATION.md](docs/CURATION.md)
+- 对标 Z96A 的全面适配（主线 7.3 内核、U-Boot 2026.07、桌面）：[docs/ADAPTATION.md](docs/ADAPTATION.md)
 
 ## 目录
 
@@ -78,7 +79,8 @@ p3 是 `armbian/build/build-sd.sh` 在镜像末尾留出来的，给 5.10 上的
 
 - 想把机器用起来：用 `./build-desktop.sh` 从源码构建一个带桌面的镜像，再按 [docs/flash-guide.md](docs/flash-guide.md) 刷进去。
   镜像不随仓库分发；你只需要提供设备出厂自带的那一套引导链。
-- 想继续做移植：先读 [docs/STATUS.md](docs/STATUS.md)，再按 [`kernel-6.18/README.md`](kernel-6.18/README.md)
+- 想继续做移植：先读 [docs/STATUS.md](docs/STATUS.md)。正在进行的对标 Z96A 的适配见
+  [docs/ADAPTATION.md](docs/ADAPTATION.md)；6.18 那条线按 [`kernel-6.18/README.md`](kernel-6.18/README.md)
   准备救援卡。6.18 那条线现在还起不来，不要在没有救援卡的情况下往设备上装。
 
 ## 不在本仓库里的
