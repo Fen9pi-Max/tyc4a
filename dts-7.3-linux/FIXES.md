@@ -24,7 +24,7 @@
 | --- | --- | --- | --- |
 | SoC | `rk3568.dtsi` | `rk3566.dtsi` | SoC 不同 |
 | CPU 供电 | TCS4525（i2c0 0x1c） | SYR827（i2c0 0x40） | 5.10 设备树 |
-| 充电芯片 | SC8886S，`southchip,sc8886s`，I2C0，无电量计 | SC8886，`ti,bq25703a`，I2C5，另有 CW2015 | 5.10 设备树；`compatible` 待上机核对 |
+| 充电芯片 | SC8886S，`southchip,sc8886s`，I2C0，无电量计 | SC8886，`ti,bq25703a`，I2C5，另有 CW2015 | 5.10 设备树；2026-12-21 在设备上读寄存器核对过，见下 |
 | OTG 供电 | 固定稳压器，GPIO0_A5 | 充电芯片的升压输出，另加 GPIO1_D3 | 5.10 设备树 |
 | Type-C 数据 | USB 3，有 orientation switch | 只有 USB 2 | 5.10 设备树 |
 | 扬声器 | RK809 的耳机输出，经 `simple-audio-amplifier` | RK809 的 SPK 输出，功放使能 GPIO3_A2 由 codec 驱动管 | [`TYC4A.zh-CN.md`](../docs/TYC4A.zh-CN.md)：5.10 上实测"RK809 SPK 路径出声" |
@@ -62,6 +62,10 @@
 | GPIO3_A1、A2 | `rk-headset`、codec 的 `spk-ctl-gpios` | codec 的 `hp-det-gpios`、`spk-ctl-gpios` | 同样的引脚 |
 | GPIO3_A4、A6 | `rk-headset` 的两个 GPIO | gpio-hog | 电平没变：A4 输入，A6 输出高 |
 | GPIO4_C2、C3、C4 | cw2015 驱动名下的三色灯 + `gpio-leds` | 只有 `gpio-leds` | 引脚和有效电平一致 |
+
+充电芯片的 `compatible`：主线 bq257xx 驱动里叫 "BQ25703A" 的那一类，寄存器表和这块板子上的 SC8886 一致（最高充电电压在 0x04 的位 14:4、
+输入限流在 0x0E），和 5.10 驱动写进设备的值逐个对得上；Z96A 的 `southchip,sc8886s` 是另一张表，还要校验厂商号，这里读到的是 0x01。
+所以写 `ti,bq25703a`。上机之前这一条写错过一次假设，是读了寄存器才定的。
 
 设备树绑定校验（`kernel-7.3/scripts/dt-check.sh`）每个变体 4 条告警：`panel-timing` 驱动支持但绑定没列，留着；
 三条是 LED 触发器的名字，运行时才注册，绑定的表里没有。Z96A 的设备树也是这三条 LED 告警。

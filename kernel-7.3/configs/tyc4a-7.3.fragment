@@ -15,16 +15,22 @@ CONFIG_BATTERY_CW2015=y
 # The USB 3 port runs over the naneng combo PHY
 CONFIG_PHY_ROCKCHIP_NANENG_COMBO_PHY=y
 
-# Built in, not as modules, so that a system without the module tree
-# still comes up far enough to be looked at: the watchdog, the console
-# log kept over a warm reset (readable by the 5.10 kernel, which keeps its
-# ramoops at the same place), and the display.
+# Built in, so that the first-boot guard works before any module can be
+# loaded: the console log kept over a warm reset (the 5.10 kernel keeps
+# its ramoops at the same place and can read it). The display drivers
+# stay modules on purpose: the eDP support of RK3568 is not in the
+# mainline kernel, and a fault in a driver that is built in would stop
+# the boot before the initramfs gets to count it. The eDP PHY is forced
+# built in while the display driver is, so that one is a module as well.
 CONFIG_PSTORE_RAM=y
 CONFIG_PSTORE_CONSOLE=y
-CONFIG_DRM_PANFROST=y
-CONFIG_DRM_PANEL_EDP=y
-CONFIG_SND_SIMPLE_CARD=y
-CONFIG_SND_SOC_RK817=y
+CONFIG_DRM_ROCKCHIP=m
+CONFIG_DRM_ANALOGIX_DP=m
+CONFIG_PHY_ROCKCHIP_NANENG_EDP=m
+CONFIG_DRM_PANFROST=m
+CONFIG_DRM_PANEL_EDP=m
+CONFIG_SND_SIMPLE_CARD=m
+CONFIG_SND_SOC_RK817=m
 
 # The boot partition is FAT. Its default character set must be built in:
 # the first-boot guard mounts the partition before any module can be

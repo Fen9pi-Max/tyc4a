@@ -262,6 +262,22 @@ if [ -f "$ROOT$GADGET" ] && ! cmp -s "$ROOT$GADGET" "$PKG/usbdisk-gadget.sh"; th
 	cp "$PKG/usbdisk-gadget.sh" "$ROOT$GADGET"
 fi
 
+# Services of the 5.10 system that fix things of the vendor kernel: the
+# codec paths of its driver, the LEDs of its fuel gauge, Type-C and VBUS
+# quirks, suspend on lid close. On this kernel they find nothing to do or
+# get in the way, so they get a condition that lets them run on the 5.10
+# kernel only. Nothing of them is changed: they are back with the old
+# kernel.
+LEGACY_UNITS="audio-fix-boot audio-guard-resume lid-suspend charge-led \
+typec-rebind usb-vbus-fix wifi-guard"
+for unit in $LEGACY_UNITS; do
+	f=$ROOT/etc/systemd/system/$unit.service
+	[ -f "$f" ] || continue
+	mkdir -p "$ROOT/etc/systemd/system/$unit.service.d"
+	printf '[Unit]\n# Added with the Linux 7.3 kernel: this one is for the 5.10 kernel only.\nConditionKernelVersion=<7\n' \
+		>"$ROOT/etc/systemd/system/$unit.service.d/tyc4a-7p3.conf"
+done
+
 # Power save quirk of the WiFi module, see the file itself.
 if [ -d "$ROOT$MODPROBE_DIR" ] && ! cmp -s "$ROOT$MODPROBE_DIR/tyc4a-rtw88.conf" "$PKG/tyc4a-rtw88.conf"; then
 	cp "$PKG/tyc4a-rtw88.conf" "$ROOT$MODPROBE_DIR/tyc4a-rtw88.conf"
