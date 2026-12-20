@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * TYC4A with the console on the SD card slot.
+ *
+ * The SD card pads double as UART2 M1: DAT0 / GPIO1_D5 is TX and
+ * DAT1 / GPIO1_D6 is RX. With an SD-to-UART adapter in the slot this
+ * gives a 1500000 baud console on UART2; the system then has to boot
+ * from eMMC.
+ */
+
+/dts-v1/;
+
+#include "rk3566-tyc4a.dts"
+
+/ {
+	model = "Sunniwell TYC4A RK3566 Laptop (console on SD slot)";
+};
+
+&sdmmc0 {
+	status = "disabled";
+};
+
+&uart2 {
+	pinctrl-0 = <&uart2m1_xfer>;
+};

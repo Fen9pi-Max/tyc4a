@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Overclock of the TYC4A: CPU up to 2.208 GHz and GPU up to 1 GHz, the
+ * operating points the Sunniwell Z96A image ships with. The mainline
+ * RK3566 table ends at 1.8 GHz, the stock firmware of this board runs
+ * 1.992 GHz.
+ *
+ * Not applied by default. The board has DDR3L memory, unlike the Z96A,
+ * so whether it is stable here has to be tested on the device before it
+ * is enabled: stress the CPU and watch the temperature. To leave the
+ * frequencies at the stock maximum instead of removing the points, cap
+ * the policy with /etc/default/cpufrequtils, as the Z96A image does.
+ */
+
+/dts-v1/;
+/plugin/;
+
+&cpu0_opp_table {
+	opp-2088000000 {
+		opp-hz = /bits/ 64 <2088000000>;
+		opp-microvolt = <1225000 1225000 1387500>;
+		clock-latency-ns = <40000>;
+	};
+
+	opp-2208000000 {
+		opp-hz = /bits/ 64 <2208000000>;
+		opp-microvolt = <1300000 1300000 1387500>;
+		clock-latency-ns = <40000>;
+	};
+};
+
+&gpu_opp_table {
+	opp-900000000 {
+		opp-hz = /bits/ 64 <900000000>;
+		opp-microvolt = <1050000 1050000 1100000>;
+	};
+
+	opp-1000000000 {
+		opp-hz = /bits/ 64 <1000000000>;
+		opp-microvolt = <1100000 1100000 1100000>;
+	};
+};

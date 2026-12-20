@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * TYC4A as a USB device only, with the console on the SD card slot.
+ * See rk3566-tyc4a-kvm.dts and rk3566-tyc4a-ser.dts.
+ */
+
+/dts-v1/;
+
+#include "rk3566-tyc4a-kvm.dts"
+
+/ {
+	model = "Sunniwell TYC4A RK3566 Laptop (USB device only, console on SD slot)";
+};
+
+&sdmmc0 {
+	status = "disabled";
+};
+
+&uart2 {
+	pinctrl-0 = <&uart2m1_xfer>;
+};

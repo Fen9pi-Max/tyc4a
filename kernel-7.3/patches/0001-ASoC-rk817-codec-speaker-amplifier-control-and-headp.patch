@@ -1,0 +1,330 @@
+From cda50118e4b9c30396309f7caf8162da9bbe911e Mon Sep 17 00:00:00 2001
+From: tyc4a-build <tyc4a-build@localhost>
+Date: Mon, 21 Dec 2026 00:01:17 +0800
+Subject: [PATCH 1/2] ASoC: rk817-codec: speaker amplifier control and
+ headphone jack detection
+
+Boards may wire the external speaker amplifier enable and a headphone
+detection switch to GPIOs, described by spk-ctl-gpios and hp-det-gpios
+in the "codec" child node of the PMIC. The amplifier then follows the
+speaker DAC power, and playback is routed between headphones and speaker
+from the jack state, which is also reported as an ALSA jack control.
+
+The properties are read from the "codec" child node explicitly: the
+codec platform device carries the device tree node of the whole PMIC.
+---
+ .../bindings/mfd/rockchip,rk817.yaml          |  13 ++
+ sound/soc/codecs/rk817_codec.c                | 194 +++++++++++++++++-
+ 2 files changed, 203 insertions(+), 4 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/mfd/rockchip,rk817.yaml b/Documentation/devicetree/bindings/mfd/rockchip,rk817.yaml
+index 2cb6d176a..691413f3b 100644
+--- a/Documentation/devicetree/bindings/mfd/rockchip,rk817.yaml
++++ b/Documentation/devicetree/bindings/mfd/rockchip,rk817.yaml
+@@ -114,6 +114,19 @@ properties:
+         description:
+           Describes if the microphone uses differential mode.
+ 
++      spk-ctl-gpios:
++        maxItems: 1
++        description:
++          Enable of an external speaker amplifier, driven while the
++          speaker DAC of the codec is powered.
++
++      hp-det-gpios:
++        maxItems: 1
++        description:
++          Switch of the headphone jack, active while a plug is inserted.
++          Playback is switched between the speaker and the headphones
++          from its state.
++
+   charger:
+     type: object
+     $ref: /schemas/power/supply/power-supply.yaml
+diff --git a/sound/soc/codecs/rk817_codec.c b/sound/soc/codecs/rk817_codec.c
+index 3c9957b00..0fe0e81d4 100644
+--- a/sound/soc/codecs/rk817_codec.c
++++ b/sound/soc/codecs/rk817_codec.c
+@@ -7,22 +7,44 @@
+ #include <linux/clk.h>
+ #include <linux/device.h>
+ #include <linux/delay.h>
++#include <linux/gpio/consumer.h>
++#include <linux/interrupt.h>
+ #include <linux/mfd/rk808.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
++#include <linux/workqueue.h>
+ #include <sound/core.h>
++#include <sound/jack.h>
+ #include <sound/pcm_params.h>
+ #include <sound/soc.h>
+ #include <sound/tlv.h>
+ 
++#define RK817_HP_DEBOUNCE_MS	100
++
++/* The DAPM widget table below refers to the event handler. */
++static int rk817_spk_dac_ev(struct snd_soc_dapm_widget *w,
++			    struct snd_kcontrol *kcontrol, int event);
++
+ struct rk817_codec_priv {
+ 	struct snd_soc_component *component;
+ 	struct rk808 *rk808;
+ 	struct clk *mclk;
+ 	unsigned int stereo_sysclk;
+ 	bool mic_in_differential;
++
++	/* Optional board wiring: external speaker amplifier enable and
++	 * headphone jack detection, given in the "codec" child node.
++	 */
++	struct gpio_desc *spk_ctl_gpio;
++	struct gpio_desc *hp_det_gpio;
++	struct delayed_work hp_work;
++	struct mutex hp_lock;
++	struct snd_soc_jack jack;
++	int hp_inserted;
++	int hp_irq;
++	unsigned int hp_retries;
+ };
+ 
+ /*
+@@ -150,7 +172,9 @@ static const struct snd_soc_dapm_widget rk817_dapm_widgets[] = {
+ 	/* playback path speaker */
+ 	SND_SOC_DAPM_SUPPLY("Class D Mode", RK817_CODEC_DDAC_MUTE_MIXCTL, 4, 0, NULL, 0),
+ 	SND_SOC_DAPM_SUPPLY("High Pass Filter", RK817_CODEC_DDAC_MUTE_MIXCTL, 7, 0, NULL, 0),
+-	SND_SOC_DAPM_DAC("SPK DAC", "Playback", RK817_CODEC_ADAC_CFG1, 2, 1),
++	SND_SOC_DAPM_DAC_E("SPK DAC", "Playback", RK817_CODEC_ADAC_CFG1, 2, 1,
++			   rk817_spk_dac_ev,
++			   SND_SOC_DAPM_POST_PMU | SND_SOC_DAPM_PRE_PMD),
+ 	SND_SOC_DAPM_SUPPLY("Enable Class D", RK817_CODEC_ACLASSD_CFG1, 7, 0, NULL, 0),
+ 	SND_SOC_DAPM_SUPPLY("Disable Class D Mute Ramp", RK817_CODEC_ACLASSD_CFG1, 6, 1, NULL, 0),
+ 	SND_SOC_DAPM_SUPPLY("Class D Mute Rate 1", RK817_CODEC_ACLASSD_CFG1, 3, 0, NULL, 0),
+@@ -285,6 +309,102 @@ static const struct snd_soc_dapm_route rk817_dapm_routes[] = {
+ 	{"HPOR", NULL, "Playback Mux"},
+ };
+ 
++static int rk817_spk_dac_ev(struct snd_soc_dapm_widget *w,
++			    struct snd_kcontrol *kcontrol, int event)
++{
++	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
++	struct rk817_codec_priv *rk817 = snd_soc_component_get_drvdata(component);
++
++	if (!rk817->spk_ctl_gpio)
++		return 0;
++
++	switch (event) {
++	case SND_SOC_DAPM_POST_PMU:
++		gpiod_set_value_cansleep(rk817->spk_ctl_gpio, 1);
++		break;
++	case SND_SOC_DAPM_PRE_PMD:
++		gpiod_set_value_cansleep(rk817->spk_ctl_gpio, 0);
++		break;
++	}
++
++	return 0;
++}
++
++/* Route the playback stream to the headphones or to the speaker. The
++ * mux has no register behind it, so it is switched through its control,
++ * the same way userspace would do it.
++ */
++static int rk817_set_playback_path(struct rk817_codec_priv *rk817, bool hp)
++{
++	struct snd_kcontrol *kctl;
++	struct snd_ctl_elem_value ucontrol = {};
++
++	kctl = snd_soc_component_get_kcontrol(rk817->component,
++					      "Playback Mux");
++	if (!kctl)
++		return -ENOENT;
++
++	ucontrol.value.enumerated.item[0] = hp;
++
++	return snd_soc_dapm_put_enum_double(kctl, &ucontrol);
++}
++
++/* Follow the jack and report it; the card creates the mux control only
++ * after the codec probed, so "applied" tells whether the routing took
++ * effect or has to be retried later.
++ */
++static void rk817_hp_detect(struct rk817_codec_priv *rk817, bool *applied)
++{
++	bool inserted;
++	int ret;
++
++	*applied = true;
++
++	inserted = gpiod_get_value_cansleep(rk817->hp_det_gpio);
++
++	mutex_lock(&rk817->hp_lock);
++	if (rk817->hp_inserted != inserted) {
++		ret = rk817_set_playback_path(rk817, inserted);
++		if (ret == -ENOENT) {
++			*applied = false;
++		} else {
++			rk817->hp_inserted = inserted;
++			if (ret)
++				dev_err(rk817->component->dev,
++					"cannot route playback: %d\n", ret);
++		}
++	}
++	mutex_unlock(&rk817->hp_lock);
++
++	snd_soc_jack_report(&rk817->jack, inserted ? SND_JACK_HEADPHONE : 0,
++			    SND_JACK_HEADPHONE);
++}
++
++static void rk817_hp_work(struct work_struct *work)
++{
++	struct rk817_codec_priv *rk817 =
++		container_of(to_delayed_work(work), struct rk817_codec_priv,
++			     hp_work);
++	bool applied = false;
++
++	rk817_hp_detect(rk817, &applied);
++
++	if (!applied && rk817->hp_retries++ < 20)
++		schedule_delayed_work(&rk817->hp_work,
++				      msecs_to_jiffies(200));
++}
++
++static irqreturn_t rk817_hp_irq_thread(int irq, void *data)
++{
++	struct rk817_codec_priv *rk817 = data;
++	bool applied = false;
++
++	msleep(RK817_HP_DEBOUNCE_MS);
++	rk817_hp_detect(rk817, &applied);
++
++	return IRQ_HANDLED;
++}
++
+ static int rk817_set_dai_sysclk(struct snd_soc_dai *codec_dai,
+ 				int clk_id, unsigned int freq, int dir)
+ {
+@@ -415,6 +535,7 @@ static int rk817_probe(struct snd_soc_component *component)
+ {
+ 	struct rk817_codec_priv *rk817 = snd_soc_component_get_drvdata(component);
+ 	struct rk808 *rk808 = dev_get_drvdata(component->dev->parent);
++	int ret;
+ 
+ 	snd_soc_component_init_regmap(component, rk808->regmap);
+ 	rk817->component = component;
+@@ -429,6 +550,29 @@ static int rk817_probe(struct snd_soc_component *component)
+ 
+ 	snd_soc_component_set_pll(component, 0, 0, 0, 0);
+ 
++	if (rk817->hp_det_gpio) {
++		ret = snd_soc_card_jack_new(component->card, "Headphone Jack",
++					    SND_JACK_HEADPHONE, &rk817->jack);
++		if (ret)
++			return dev_err_probe(component->dev, ret,
++					     "cannot create headphone jack\n");
++
++		ret = devm_request_threaded_irq(component->dev, rk817->hp_irq,
++						NULL, rk817_hp_irq_thread,
++						IRQF_TRIGGER_RISING |
++						IRQF_TRIGGER_FALLING |
++						IRQF_ONESHOT,
++						"rk817-hp-det", rk817);
++		if (ret)
++			return dev_err_probe(component->dev, ret,
++					     "cannot request hp-det irq\n");
++
++		/* Detect what is already plugged in once the card is up. */
++		rk817->hp_retries = 0;
++		schedule_delayed_work(&rk817->hp_work,
++				      msecs_to_jiffies(RK817_HP_DEBOUNCE_MS));
++	}
++
+ 	return 0;
+ }
+ 
+@@ -452,8 +596,8 @@ static const struct snd_soc_component_driver soc_codec_dev_rk817 = {
+ 	.set_pll = rk817_set_component_pll,
+ };
+ 
+-static void rk817_codec_parse_dt_property(struct device *dev,
+-					 struct rk817_codec_priv *rk817)
++static int rk817_codec_parse_dt_property(struct device *dev,
++					struct rk817_codec_priv *rk817)
+ {
+ 	struct device_node *node;
+ 
+@@ -461,12 +605,34 @@ static void rk817_codec_parse_dt_property(struct device *dev,
+ 	if (!node) {
+ 		dev_dbg(dev, "%s() Can not get child: codec\n",
+ 			__func__);
++		return 0;
+ 	}
+ 
+ 	rk817->mic_in_differential =
+ 			of_property_read_bool(node, "rockchip,mic-in-differential");
+ 
++	rk817->spk_ctl_gpio =
++		devm_fwnode_gpiod_get(dev, of_fwnode_handle(node),
++				      "spk-ctl", GPIOD_OUT_LOW, NULL);
++	if (IS_ERR(rk817->spk_ctl_gpio))
++		goto err;
++
++	rk817->hp_det_gpio =
++		devm_fwnode_gpiod_get(dev, of_fwnode_handle(node),
++				      "hp-det", GPIOD_IN, NULL);
++	if (IS_ERR(rk817->hp_det_gpio))
++		goto err;
++
+ 	of_node_put(node);
++
++	return 0;
++
++err:
++	dev_err_probe(dev, PTR_ERR(rk817->hp_det_gpio) ?: -EINVAL,
++		      "cannot get the codec GPIOs\n");
++	of_node_put(node);
++
++	return -EINVAL;
+ }
+ 
+ static int rk817_platform_probe(struct platform_device *pdev)
+@@ -484,8 +650,24 @@ static int rk817_platform_probe(struct platform_device *pdev)
+ 	platform_set_drvdata(pdev, rk817_codec_data);
+ 
+ 	rk817_codec_data->rk808 = rk808;
++	rk817_codec_data->hp_inserted = -1;
++
++	ret = rk817_codec_parse_dt_property(&pdev->dev, rk817_codec_data);
++	if (ret)
++		goto err_;
+ 
+-	rk817_codec_parse_dt_property(&pdev->dev, rk817_codec_data);
++	mutex_init(&rk817_codec_data->hp_lock);
++	INIT_DELAYED_WORK(&rk817_codec_data->hp_work, rk817_hp_work);
++
++	if (rk817_codec_data->hp_det_gpio) {
++		rk817_codec_data->hp_irq =
++			gpiod_to_irq(rk817_codec_data->hp_det_gpio);
++		if (rk817_codec_data->hp_irq < 0) {
++			ret = rk817_codec_data->hp_irq;
++			dev_err_probe(&pdev->dev, ret, "cannot get hp-det irq\n");
++			goto err_;
++		}
++	}
+ 
+ 	rk817_codec_data->mclk = devm_clk_get(pdev->dev.parent, "mclk");
+ 	if (IS_ERR(rk817_codec_data->mclk)) {
+@@ -521,6 +703,10 @@ static void rk817_platform_remove(struct platform_device *pdev)
+ {
+ 	struct rk817_codec_priv *rk817 = platform_get_drvdata(pdev);
+ 
++	if (rk817->hp_det_gpio) {
++		disable_irq(rk817->hp_irq);
++		cancel_delayed_work_sync(&rk817->hp_work);
++	}
+ 	clk_disable_unprepare(rk817->mclk);
+ }
+ 
+-- 
+2.53.0
+

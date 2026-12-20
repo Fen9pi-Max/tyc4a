@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * TYC4A as a USB device only.
+ *
+ * Some controlled hosts only enable their USB host port once they
+ * receive VBUS, which needs this side to take the source power role.
+ * The Type-C spec then hands the host data role to the source side, so
+ * the role of the USB controller is pinned to peripheral here to keep
+ * HID and mass storage gadgets enumerated. Power negotiation, and with
+ * it PD charging, is unaffected.
+ */
+
+/dts-v1/;
+
+#include "rk3566-tyc4a.dts"
+
+/ {
+	model = "Sunniwell TYC4A RK3566 Laptop (USB device only)";
+};
+
+&usb_host0_xhci {
+	dr_mode = "peripheral";
+	/delete-property/ usb-role-switch;
+	/delete-node/ port;
+};
+
+&usb_con {
+	/delete-node/ ports;
+};

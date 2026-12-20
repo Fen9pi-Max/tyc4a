@@ -1,0 +1,41 @@
+# TYC4A board options on top of the Sunniwell Z96A image config
+# (7.3.0-rc6-edge-z96a, see configs/README.md).
+CONFIG_LOCALVERSION="-tyc4a"
+# CONFIG_LOCALVERSION_AUTO is not set
+
+# SC8886 charger, driven by the mainline bq257xx drivers. The board has
+# a CW2015 fuel gauge of its own, so the fuel gauge of the charger stays off:
+# two batteries would show up otherwise.
+CONFIG_MFD_BQ257XX=y
+CONFIG_CHARGER_BQ257XX=y
+CONFIG_REGULATOR_BQ257XX=y
+# CONFIG_FUEL_GAUGE_BQ257XX is not set
+CONFIG_BATTERY_CW2015=y
+
+# The USB 3 port runs over the naneng combo PHY
+CONFIG_PHY_ROCKCHIP_NANENG_COMBO_PHY=y
+
+# Built in, not as modules, so that a system without the module tree
+# still comes up far enough to be looked at: the watchdog, the console
+# log kept over a warm reset (readable by the 5.10 kernel, which keeps its
+# ramoops at the same place), and the display.
+CONFIG_PSTORE_RAM=y
+CONFIG_PSTORE_CONSOLE=y
+CONFIG_DRM_PANFROST=y
+CONFIG_DRM_PANEL_EDP=y
+CONFIG_SND_SIMPLE_CARD=y
+CONFIG_SND_SOC_RK817=y
+
+# The boot partition is FAT. Its default character set must be built in:
+# the first-boot guard mounts the partition before any module can be
+# loaded, and the boot files have ASCII names only.
+CONFIG_FAT_DEFAULT_IOCHARSET="ascii"
+CONFIG_NLS_CODEPAGE_437=y
+
+# Build faster and smaller: no debug info (the choice of DEBUG_INFO_NONE
+# is what turns DEBUG_INFO off). The module version magic depends on the
+# compiler either way, so the modules only go with this very kernel image.
+CONFIG_DEBUG_INFO_NONE=y
+# CONFIG_DEBUG_INFO_BTF is not set
+# CONFIG_DEBUG_INFO_BTF_MODULES is not set
+# CONFIG_GDB_SCRIPTS is not set

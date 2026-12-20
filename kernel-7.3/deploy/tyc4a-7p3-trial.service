@@ -1,0 +1,14 @@
+[Unit]
+Description=TYC4A first-boot guard of the Linux 7.3 kernel
+# Starts the timer of the trial before anything that can hang the boot:
+# no dependencies of its own, only before udev starts loading modules.
+DefaultDependencies=no
+Before=sysinit.target systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/tyc4a-7p3/trial-guard.sh arm
+Environment=TRIAL_MINUTES=20
+
+[Install]
+WantedBy=sysinit.target

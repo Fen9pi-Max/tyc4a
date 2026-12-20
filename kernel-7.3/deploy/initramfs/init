@@ -1,0 +1,232 @@
+#!/bin/sh
+# Initramfs of the Linux 7.3 kernel for the TYC4A, and first-boot guard.
+#
+# Derived from the initramfs the 5.10 kernel boots with (v4: finds the
+# root by mounting candidates and looking for /sbin/init; there is no
+# blkid in the busybox). Differences:
+#
+#   - The first thing it does is count the boot for the first-boot guard
+#     (see below). A trial of the new kernel that fails anywhere from
+#     here on, root or no root, goes back to the previous kernel by
+#     itself after three boots.
+#   - It gives up: the v4 init kept looking for the root forever and
+#     left shells on the consoles. Without a serial console on this
+#     board nobody can use those shells, so after ROOT_WAIT_SECONDS
+#     without a root this reboots, which the guard counts.
+#   - The eMMC "heal" loop of v4 is gone: it rebinds a driver that is
+#     named after the 5.10 device tree and needed root causes that the
+#     7.3 kernel does not have.
+#   - No SSH key is injected, no getty on ttyFIQ0: there is no FIQ
+#     debugger in this kernel. The consoles are tty1 and, with the
+#     -ser device tree, ttyS2.
+#
+# Everything needed to reach the root is built into the kernel: eMMC
+# and SD card, USB storage, ext4 and vfat. No modules are loaded here.
+#
+# Kernel command line:
+#   root=PARTUUID=...  tried first, then eMMC p2, then anything with /sbin/init
+#   rootwait_sec=N     give up after N seconds without a root (default 180)
+#   bootdev=<device>   the boot partition, if it is not one of the usual ones
+#   diag=1             shells on the consoles, and no reboot when no root is found
+
+export PATH=/bin:/usr/bin:/usr/sbin
+
+ROOT_WAIT_SECONDS=${ROOT_WAIT_SECONDS:-180}
+MARKER=7P3-TRIAL			# on the boot partition: "<release> <count>"
+
+log() {
+	echo "$@" > /dev/tty1 2>/dev/null
+	echo "$@" > /dev/ttyS2 2>/dev/null
+	echo "$@"
+}
+
+mkdir -p /proc /sys /dev /mnt /newroot /tryroot /bootmnt
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+
+log "[init] tyc4a initramfs for Linux 7.3"
+
+ROOT=""; DIAG=0
+for x in $(cat /proc/cmdline); do
+	case "$x" in
+		root=*)         ROOT="${x#root=}" ;;
+		rootwait_sec=*) ROOT_WAIT_SECONDS="${x#rootwait_sec=}" ;;
+		bootdev=*)      BOOT_DEV="${x#bootdev=}" ;;
+		diag=1)         DIAG=1 ;;
+	esac
+done
+
+# ---- first-boot guard ------------------------------------------------------
+# install-kernel.sh --set-default puts the marker on the boot partition
+# before the new kernel is made the default. While the marker is there,
+# every start of this init counts as a boot of the new kernel; the third
+# one without a "confirm" makes the previous kernel the default again
+# and reboots. This runs before anything else, so it covers a kernel
+# that starts but cannot find or mount the root. A kernel that does not
+# get this far is not covered: nothing can count then.
+
+CONF=
+
+mount_boot() {
+	local dev mnt
+	# BOOT_DEV is for trying this script out elsewhere.
+	for dev in ${BOOT_DEV:-} /dev/mmcblk0p1 /dev/mmcblk1p1 /dev/sda1; do
+		[ -b "$dev" ] || continue
+		# ASCII only: the other character sets of the FAT driver are
+		# modules, and the boot partition has ASCII names anyway.
+		mnt=$(mktemp -d /bootmnt/XXXXXX)
+		if mount -t vfat -o utf8=0,iocharset=ascii "$dev" "$mnt" &&
+		   [ -f "$mnt/extlinux/extlinux.conf" ]; then
+			BOOT_DEV=$dev
+			CONF=$mnt/extlinux/extlinux.conf
+			MNT=$mnt
+			return 0
+		fi
+		umount "$mnt" 2>/dev/null
+		rmdir "$mnt"
+	done
+	return 1
+}
+
+unmount_boot() {
+	[ -n "${MNT:-}" ] || return 0
+	umount "$MNT" 2>/dev/null
+	rmdir "$MNT" 2>/dev/null
+	MNT=
+}
+
+RELEASE=$(uname -r)
+
+# set_default <label>: the default line of extlinux.conf. grep and sed
+# only: the busybox of the board may not have awk, and this has to work
+# on the third start, when nothing else is there to help.
+set_default() {
+	if grep -q '^[[:space:]]*default[[:space:]]' "$CONF"; then
+		sed -i 's|^[[:space:]]*default[[:space:]].*|default '"$1"'|' "$CONF"
+	else
+		echo "default $1" >> "$CONF"
+	fi
+}
+
+guard() {
+	local previous release count
+	mount_boot || { log "[init] guard: no boot partition found, nothing to count"; return 0; }
+	[ -f "$MNT/$MARKER" ] || { unmount_boot; return 0; }
+
+	read -r release count _ < "$MNT/$MARKER"
+	case "$count" in ''|*[!0-9]*) count=0 ;; esac
+	if [ "$release" != "$RELEASE" ]; then
+		# Another kernel is running: the board was brought back some
+		# other way, or this initramfs is used without a trial.
+		unmount_boot
+		return 0
+	fi
+	count=$((count + 1))
+	if [ "$count" -ge 3 ]; then
+		previous=$(grep -m1 '^# previous default: ' "$CONF" | sed 's/^# previous default: //')
+		# Without the record (install-kernel.sh writes it next to the
+		# entry): the first entry that is not the one of this kernel.
+		[ -n "$previous" ] || previous=$(grep -E '^[[:space:]]*label[[:space:]]' "$CONF" |
+			sed 's/^[[:space:]]*label[[:space:]]*//' | grep -v "^linux-$RELEASE\$" | head -n 1)
+		if [ -n "$previous" ]; then
+			set_default "$previous"
+			log "[init] guard: third boot of $RELEASE without a root system that confirmed it"
+			log "[init] guard: going back to $previous"
+		else
+			log "[init] guard: third boot, but no previous default is recorded"
+		fi
+		rm -f "$MNT/$MARKER"
+		sync
+		unmount_boot
+		reboot -f
+		while :; do sleep 1; done
+	fi
+	echo "$release $count" > "$MNT/$MARKER"
+	sync
+	unmount_boot
+	log "[init] guard: boot $count of $RELEASE (the third one goes back to the previous kernel)"
+}
+
+[ "$DIAG" = 1 ] || guard
+
+# ---- root ----------------------------------------------------------------
+# Can it be mounted, and does it hold a real init? The root= of the
+# command line first (findfs knows UUID= and LABEL=, and PARTUUID= on
+# this busybox), then the second eMMC partition, then the second
+# partition of any disk, then any partition at all.
+find_root_dev() {
+	local d b
+	if [ -n "$ROOT" ]; then
+		d=$(busybox findfs "$ROOT" 2>/dev/null)
+		if [ -b "$d" ]; then echo "$d"; return 0; fi
+	fi
+	for b in /dev/mmcblk0p2 /dev/mmcblk1p2 /dev/nvme0n1p2 /dev/sda2 /dev/sdb2 \
+		 /dev/mmcblk?p? /dev/sda? /dev/sdb?; do
+		[ -b "$b" ] || continue
+		if mount -o ro "$b" /tryroot 2>/dev/null; then
+			if [ -x /tryroot/sbin/init ]; then
+				umount /tryroot
+				echo "$b"
+				return 0
+			fi
+			umount /tryroot 2>/dev/null
+		fi
+	done
+	return 1
+}
+
+report() {
+	log ""
+	log "===== tyc4a diag (Linux $RELEASE) ====="
+	log "cmdline: $(cat /proc/cmdline)"
+	log "blocks: $(ls /sys/block/ 2>/dev/null | grep -v loop | tr '\n' ' ')"
+	log "parts:  $(tail -n +3 /proc/partitions | tr '\n' ';')"
+	log "mmc hosts: $(ls /sys/class/mmc_host/ 2>/dev/null | tr '\n' ' ')"
+	log "pstore: $(ls /sys/fs/pstore 2>/dev/null | tr '\n' ' ')"
+	log "======================================"
+}
+
+SHELL_PIDS=""
+spawn_shells() {
+	setsid sh -c 'exec sh </dev/tty1 >/dev/tty1 2>&1' &
+	SHELL_PIDS="$SHELL_PIDS $!"
+	setsid sh -c 'exec sh </dev/console >/dev/console 2>&1' &
+	SHELL_PIDS="$SHELL_PIDS $!"
+	setsid sh -c 'exec sh </dev/ttyS2 >/dev/ttyS2 2>&1' &
+	SHELL_PIDS="$SHELL_PIDS $!"
+}
+
+if [ "$DIAG" = 1 ]; then
+	report
+	spawn_shells
+fi
+
+waited=0
+while :; do
+	dev=$(find_root_dev)
+	if [ -n "$dev" ]; then
+		log "[init] root found: $dev"
+		if mount -o rw "$dev" /newroot || mount -o ro "$dev" /newroot; then
+			log "[init] switching to the real root in 3s"
+			[ -n "$SHELL_PIDS" ] && kill $SHELL_PIDS 2>/dev/null
+			sleep 3
+			exec switch_root /newroot /sbin/init
+		fi
+		log "[init] cannot mount $dev"
+		umount /newroot 2>/dev/null
+	fi
+	if [ "$waited" -ge "$ROOT_WAIT_SECONDS" ]; then
+		report
+		if [ "$DIAG" = 1 ]; then
+			log "[init] diag mode: no root after ${waited}s, staying here"
+			while :; do sleep 3600; done
+		fi
+		log "[init] no root after ${waited}s, rebooting (the guard counts it)"
+		sync
+		reboot -f
+	fi
+	sleep 2
+	waited=$((waited + 2))
+	[ $((waited % 60)) -eq 0 ] && log "[init] still no root after ${waited}s"
+done
