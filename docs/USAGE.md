@@ -219,6 +219,25 @@ rkdeveloptool reset
 - 新内核起不来：插救援卡启动，进系统后执行上一条。安装前的启动菜单备份在
   `extlinux/extlinux.conf.before-6x`。
 
+## 路线四：主线 7.3 系统（对标 Z96A，进行中）
+
+状态、差距和每一步的证据都在 [`ADAPTATION.md`](ADAPTATION.md)，这里只列命令。**新内核还没有在设备上启动过。**
+
+```sh
+# 内核（Linux 7.3）和部署包
+cd kernel-7.3 && scripts/prepare-tree.sh && scripts/make-config.sh && JOBS=8 scripts/build.sh stage
+# U-Boot 2026.07 + TF-A 2.14 的 FIT（写到 eMMC 的 LBA 0x4000，先别写）
+cd ../u-boot-mainline && scripts/prepare-tree.sh && JOBS=8 scripts/build.sh
+# 桌面适配包
+cd ../desktop/tyc4a-tuning && ./build.sh
+# 整个镜像（XFCE）
+cd ../.. && ./build-mainline.sh --loader <原厂 loader@0x40.bin> --tarball <rootfs.tar.gz>
+```
+
+在设备上试新内核的顺序：先 `./install-kernel.sh`（只加条目），确认无误后 `./install-kernel.sh --set-default && reboot`，
+起来后 `./install-kernel.sh --confirm`。守卫的规则见 [`kernel-7.3/README.md`](../kernel-7.3/README.md)。
+救援卡：`kernel-7.3/deploy/make-rescue-sd.sh <设备启动分区的副本>`，做完 `dd` 到 SD 卡上，插卡开机就起 5.10。
+
 ## 救砖
 
 MaskRom 是芯片固化的能力，清空 eMMC 头部之后设备会自动回到 MaskRom，所以**清头不砖**。

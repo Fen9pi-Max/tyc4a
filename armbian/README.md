@@ -20,6 +20,7 @@ initramfs/init                自诊断 init（v4）
 build/build-sd.sh             可刷镜像的装配
 build/build-desktop-img.sh    在 build-sd.sh 的基础上装 KDE Plasma 6（X11）
 build/extract-rootfs.sh       从 Armbian Rock 5B 镜像里把根分区打包成 tar.gz
+build/build-mainline-img.sh   主线系统的镜像：Linux 7.3 + XFCE + 桌面适配包，两个分区（入口是仓库根目录的 build-mainline.sh）
 ```
 
 把这几步串起来、连内核一起从源码构建的入口是仓库根目录的

@@ -50,7 +50,7 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 
 ```sh
 apt install adbd                       # 可选，ADB 用
-dpkg -i tyc4a-tuning_1.0_all.deb
+dpkg -i --force-confnew tyc4a-tuning_1.0_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
 systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio
 ```
 

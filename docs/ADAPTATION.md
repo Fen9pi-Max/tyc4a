@@ -1,13 +1,16 @@
 # 全面对标 Z96A：内核、U-Boot、桌面
 
-记录时间 2026-12-20；作者 ZCode（GLM），执行端 user。
+记录时间 2026-12-20，2026-12-21 更新；作者 ZCode（GLM），执行端 user。
 
 目标：以 Z96A 镜像的发布说明为标准，把 TYC4A 的内核、U-Boot、桌面系统做到同一水平。
 设备地址 192.168.68.77。每完成一个小任务就推送代码并更新本文末尾的进度。
 
 证据等级和 [`STATUS.md`](STATUS.md) 一样分三档：**实测**（有设备上的记录）、**产物**（只有代码或
-构建出的文件）、**未知**。本文里凡是写“Z96A 的做法”的，都是直接从 Z96A 镜像文件里读出来的，
+构建出的文件）、**未知**。本文里凡是写"Z96A 的做法"的，都是直接从 Z96A 镜像文件里读出来的，
 不是转述发布说明。
+
+**2026-12-21 的状态一句话：内核、U-Boot、桌面三样的代码和构建都做完了；7.3 内核的启动条目已经装到设备上，
+但默认启动项没改，新内核一次都还没有在设备上启动过。** 把默认项切过去之前要人确认，见 4.5 节。
 
 ## 一、依据：发布说明逐条
 
@@ -15,7 +18,7 @@
 | --- | --- |
 | 基线 | Armbian 主线 26.11.0-edge；U-Boot 主线 2026.07；内核 主线 7.3.0-rc6；开源 ATF 主线 2.14 |
 | 1005 | 1 U-Boot 增加屏幕显示、键盘驱动、加载 U 盘文件系统启动；2 CPU 最高频率 1.992G → 2.208G；3 GPU 最高频率 800M → 1G；4 U-Boot 阶段频率 816M → 1.4G；5 修好 Chromium 网络视频硬解；6 砍掉根文件系统里的 snap |
-| 1007 | 1 优化电池电量计算；2 修复 HDMI 显示；3 修复“设置-声音-测试”；4 修复 USB 3.0 接口速度；5 加入 CPU/GPU 温度控制服务；6 修复桌面自动时区 |
+| 1007 | 1 优化电池电量计算；2 修复 HDMI 显示；3 修复"设置-声音-测试"；4 修复 USB 3.0 接口速度；5 加入 CPU/GPU 温度控制服务；6 修复桌面自动时区 |
 | 1008 | 1 内核升级到 7.3.0-rc6；2 U-Boot 增加 loader 命令 |
 | 1011 | 1 修复 loader/maskrom 命令，无损进入/退出刷机模式；2 修复蓝牙；3 流畅度：启动服务顺序、多 app 缓存改到 DDR、加快网页视频加载；4 CPU 默认性能模式，GPU 最低频率 400M；5 修复摄像头；6 开机默认开启 adb |
 | 1013 | 增加 XFCE 镜像 |
@@ -28,10 +31,11 @@
 | 项 | 结论 | 证据 |
 | --- | --- | --- |
 | 镜像里的内核 | `7.3.0-rc6-edge-z96a`，设备树是 DC 供电版的 `rk3568-z96a.dtb`（RK817），不是 Type-C 版 | 实测：读镜像 `/boot` |
-| 超频频点 | 设备树里 CPU 加了 2088 MHz@1.225 V、2208 MHz@1.3 V；GPU 加了 900 MHz@1.05 V、1000 MHz@1.1 V。默认可用，靠 `cpufrequtils` 的 `MAX_SPEED` 限频来“不超频” | 实测：反编译镜像的 dtb |
+| 超频频点 | 设备树里 CPU 加了 2088 MHz@1.225 V、2208 MHz@1.3 V；GPU 加了 900 MHz@1.05 V、1000 MHz@1.1 V。默认可用，靠 `/etc/default/cpufrequtils` 的 `MAX_SPEED` 限频来"不超频" | 实测：反编译镜像的 dtb |
 | 公开的源码 | `yjun123/linux` 的分支 `add_sunniwell_z96a_typec_sc8886s_v7.3.y`，提交 `f08fe8e48f83797085d44bae4c80682e846181b4`。内容是上游 v7.3.7（`c75c928bb4af`）加 30 个文件的补丁 | 实测：逐文件比对 |
 | 那 30 个文件是什么 | RK3568 的 eDP 支持和 naneng eDP PHY（上游预计 7.5 合入）、ES7202 音频 ADC、SC8886S 充电芯片和电量计（在主线 bq257xx 驱动上扩展）、Z96A Type-C 设备树、设备树绑定 | 实测 |
 | 镜像那一版内核的源码 | 没有公开。镜像记录的构建仓库 `Evaneee/armbian-rp2` 的 `main`、`rp3576-work` 分支里都没有 Z96A 的板级文件，提交号带着 `-dirty` | 实测 |
+| 镜像内核里的厂商驱动 | 模块目录里有 `drivers/video/rockchip/mpp`：所谓"主线 7.3"之外，另编了 Rockchip 厂商的 MPP 视频解码驱动 | 实测：列镜像的 `/lib/modules` |
 
 ### 2.2 U-Boot 和 ATF
 
@@ -39,12 +43,12 @@
 | --- | --- | --- |
 | 来源 | 主线 v2026.07（`ece349ade2`）加一个**没有公开**的板级补丁目录 `v2026.07/board_z96a-rk3568-laptop` | 实测：镜像里的 `u-boot-metadata.sh` |
 | ATF | 主线 2.14，版本串 `v2.14.0(release):armbian` | 实测：拆开 FIT 读 `bl31` |
-| DDR 初始化 | rkbin 的 `rk3568_ddr_1560MHz_v1.13_maskrom.bin`，加厂商的 Boot1（SPL） | 实测：`u-boot-rockchip.bin` 里的字符串 |
+| DDR 初始化 | rkbin 的 `rk3568_ddr_1560MHz_v1.13_maskrom.bin`，SPL 是主线的 | 实测：`u-boot-rockchip.bin` 里的字符串 |
 | 配置要点 | 环境变量不保存（`ENV_IS_NOWHERE`）；`bootcmd=bootflow scan -lb`，先 `usb start`；启动顺序 `mmc0 usb`，**不含 SD 卡**；开了 USB 键盘、显示（`DRM_ROCKCHIP`、eDP PHY、HDMI）；内置 `bootflow` 菜单 | 实测：`u-boot-config-target-1` |
-| 屏幕和键盘 | 控制设备树由内核设备树加 U-Boot 覆盖层编出，带 eDP 面板、背光、HDMI、USB 键盘供电 | 实测：反编译 FIT 里的 dtb |
-| loader / maskrom 命令 | 自定义命令：往启动模式寄存器写 `BOOT_LOADER` / `BOOT_BROM_DOWNLOAD`，再走 PSCI 复位。下一次启动由 Boot1 接管进入刷机模式。补丁没有公开，二进制里的帮助文本是 `Write BOOT_LOADER and PSCI reset; SPL starts the vendor …` | 实测：二进制字符串 |
-| U-Boot 阶段 1.4G | 补丁没有公开，实现位置待在主线源码里定位 | 未知 |
-| 固件包布局 | `u-boot-rockchip.bin`：LBA 64 起 idbloader，LBA 16384 起 FIT（头部 2560 字节 + 载荷 1289712 字节，共 2524 个扇区） | 实测 |
+| 屏幕显示 | 用的是 Rockchip **厂商 U-Boot 的 `drivers/video/drm/` 驱动栈**（二进制里有 `rockchip_display_helper.c`、`analogix_dp`、`rockchip_edp_phy`），主线 2026.07 里没有。控制设备树由内核设备树加 U-Boot 覆盖层编出 | 实测：二进制字符串、反编译 FIT 里的 dtb |
+| loader / maskrom 命令 | 自定义命令：往启动模式寄存器写 `BOOT_LOADER` / `BOOT_BROM_DOWNLOAD`，再走 PSCI 复位。下一次启动由 Boot1 接管进入刷机模式。补丁没有公开 | 实测：二进制里的帮助文本 |
+| U-Boot 阶段 1.4G | 主线的时钟驱动在 U-Boot 本体里把主频设成 `APLL_HZ`（816 MHz）；补丁应该改的是这个值，没有公开 | 推测 |
+| TYC4A 原厂 FIT 的样子 | binman 默认布局（头部 0xe00，载荷紧跟其后），U-Boot 载荷地址 0x800000，厂商 bl31 共 6 段，config 的 compatible 是 `sunniwell,z96a-rk3568-laptop-v2` | 实测：拆开 `production-fit-0x4000.itb`（2026-10-20 从设备 eMMC 转储的） |
 
 ### 2.3 桌面
 
@@ -52,26 +56,40 @@
 
 | 功能 | 文件 |
 | --- | --- |
-| CPU 性能模式、不超频 | `/etc/default/cpufrequtils`（`GOVERNOR=performance`，`MIN_SPEED=408000`，`MAX_SPEED=2208000`） |
-| 温度控制 | `/usr/local/bin/z96a-thermal-guard`、`z96a-thermal-guard.service`、`/etc/default/z96a-thermal-guard`（降频 82 °C，热限 86.5 °C，硬限 88 °C） |
+| CPU 性能模式、不超频 | `/etc/default/cpufrequtils`（`GOVERNOR=performance`，`MIN_SPEED=408000`，`MAX_SPEED=2208000`）。镜像里没有装 `cpufrequtils` 包，是 Armbian 的 `armbian-hardware-optimization` 读它 |
+| 温度控制 | `/usr/local/bin/z96a-thermal-guard`、`z96a-thermal-guard.service`、`/etc/default/z96a-thermal-guard`（86.5 °C 降频，88 °C 硬限，82 °C 以下恢复） |
 | GPU 最低频率 400M | `/etc/udev/rules.d/90-z96a-gpu-minfreq.rules` |
 | 合盖息屏 | `z96a-lid-blank` 及其服务、`/etc/systemd/logind.conf.d/10-z96a-lid.conf` |
-| 默认 adb | `z96a-adb`、`z96a-adb.service` |
-| 自动时区 | `z96a-geoip-timezone` |
+| 默认 adb | `z96a-adb`、`z96a-adb.service`，adbd 是自带的二进制 `/usr/local/bin/adbd` |
+| 自动时区 | `z96a-geoip-timezone`，挂在 GNOME 的定位开关上 |
 | 声音测试 | `z96a-ensound`、`z96a-set-pipewire-sink`、`speaker-route.service`、wireplumber 的 lua 脚本 |
-| 蓝牙 | `z96a-bt-fw-link`、`z96a-bt-post`、`z96a-bt-ready.service`、`z96a-bt-fw-link.service`、`bluetooth-rtl8821cs.service` |
-| Chromium 硬解 | `/etc/chromium.d/zz-z96a-perf`、`/usr/local/bin/create-chromium-vda-vea-devices.sh` |
+| 蓝牙 | `z96a-bt-fw-link`、`/etc/z96a/z96a-bt`（RTL8821CS 关掉 Secure Connections 的绕法）、`z96a-bt-ready.service` |
+| Chromium 硬解 | 一条链：厂商 MPP 内核驱动 + `librockchip-mpp`、`libv4l-rkmpp`（Ubuntu PPA 的 noble 包）+ 打了 `+rkmpp` 补丁的 Chromium 132 |
 | app 缓存放内存 | `/usr/lib/systemd/user-environment-generators/90-z96a-xdg-cache` |
-| 摄像头 | `z96a-rkmpp-v4l-nodes.service` |
 
-### 2.4 TYC4A 和 Z96A 的关系
+### 2.5 设备上读到的事实（2026-12-21）
+
+设备凌晨回到局域网，下面的都是只读取证，等级实测。
+
+| 项 | 结果 |
+| --- | --- |
+| 引导链 | LBA 64–32767（loader 加 FIT）转储后和 10 月的转储逐字节一致：loader 就是 `production-loader-0x40.bin`，FIT 就是原厂那份。loader 镜像到 LBA 456 结束，之后到 LBA 16384 全是零，U-Boot 没往 eMMC 上存环境变量 |
+| 启动分区 | 512 MB，用了 33 MB；`extlinux.conf` 的默认项是 `serial-v6`，旧条目里的 `root=PARTUUID` 是过期的（它的 initramfs 靠逐个挂载找根），eMMC 根分区的真实 PARTUUID 是 `aadfed43-83a7-49b5-9f96-e667753181f0` |
+| 充电芯片 | SC8886 的寄存器表和主线驱动的 "BQ25703A" 一致（最高充电电压在 0x04），和 Z96A 的 SC8886S 不同。细节在 [`kernel-7.3/README.md`](../kernel-7.3/README.md) |
+| 固件 | WiFi 要的 `rtw88/rtw8822c_fw.bin`、蓝牙要的 `rtl_bt/rtl8822cs_*` 设备上都有 |
+| 现有系统 | Armbian 26.8.3 trixie，XFCE 4.20 + lightdm，NetworkManager，PipeWire 1.4，chromium 156。没有 `adbd`、`cpufrequtils`、`firmware-realtek` 这三个包；`/etc/default/cpufrequtils` 在，`ENABLE=false` |
+| 5.10 专用服务 | `audio-fix-boot`、`audio-guard-resume`、`lid-suspend`、`charge-led`、`typec-rebind`、`usb-vbus-fix`、`wifi-guard` 七个，都是给厂商内核擦屁股的，7.3 上不该跑 |
+| initramfs | 设备现有的是静态 busybox 1.37（Ubuntu 的包），awk、mktemp、findfs、sed、grep 都有 |
+| 看门狗 | DW 看门狗注册了但没人喂（systemd 的 `RuntimeWatchdogSec` 没开） |
+
+### 2.6 TYC4A 和 Z96A 的关系
 
 Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是它的后续产品。两块板子很像，
 所以 Z96A 的主线移植是 TYC4A 最合适的起点，差别只在下面这些地方：
 
 | | Z96A Type-C 版 | TYC4A |
 | --- | --- | --- |
-| SoC | RK3568 | RK3566（单簇 A55，没有 NPU 之外的区别） |
+| SoC | RK3568 | RK3566 |
 | 内存 | LPDDR4X | DDR3L |
 | PMIC | RK809-5 | RK809 |
 | CPU 供电 | TCS4525（`tcs,tcs4525`） | SYR827（`silergy,syr827`） |
@@ -83,46 +101,46 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | 显示 | eDP 14"、HDMI | eDP 1920x1080、HDMI |
 | 语音 | ES7202 ×3 | RK809 自带 codec |
 | 调试串口 | UART2，板上留了座 | UART2 引到 SD 卡焊盘，没有座 |
+| 引导链 | 自己编的 `u-boot-rockchip.bin` | 原厂 MiniLoader（LBA 0x40）+ FIT（LBA 0x4000） |
 
 ## 三、差距矩阵
 
-“现状”一栏是 TYC4A 在 2026-12-20 的状态，等级是实测（那天在线时读的）；“计划”一栏全部是**产物**或
-**未开始**，在设备上验证过之前不算完成。
+"Z96A 的做法"都是实测。"TYC4A 这边"一栏是 2026-12-21 的状态：写**产物**的，代码已构建、未上机；写**未开始**的还没有。
 
-| # | 条目 | Z96A 的做法 | TYC4A 现状 | 计划 | 状态 |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 主线内核 | 7.3 + eDP/ES7202/SC8886S 补丁 | 5.10.160 BSP；6.18 移植启动失败 | 以 Z96A 的 7.3 分支为基底，加 TYC4A 设备树 | 未开始 |
-| 2 | CPU 2.208G | 设备树加 2088/2208 频点 | 最高 1.992G | 同样加频点；TYC4A 是 DDR3L，能不能稳要上机压测后才能下结论 | 未开始 |
-| 3 | GPU 1G / 最低 400M | 设备树加 900/1000 频点 + udev 规则 | 最高 800M | 同样加频点 + udev 规则 | 未开始 |
-| 4 | 温度控制服务 | `z96a-thermal-guard` | 没有 | 移植成 `tyc4a-thermal-guard` | 未开始 |
-| 5 | 电池电量 | 充电芯片电量计 + 电量曲线 | CW2015，5.10 上正常 | 主线 `cw2015` 驱动 + 核对电量显示 | 未开始 |
-| 6 | HDMI | 主线 VOP2 + DW HDMI | 5.10 上正常 | 主线设备树 + 上机验证 | 未开始 |
-| 7 | 内屏 eDP | 主线 eDP + 面板 | 5.10 上正常 | 同上 | 未开始 |
-| 8 | 声音 | RK809 codec，wireplumber 路由 | 5.10 上正常 | 主线 `rk817-codec` + 路由脚本 | 未开始 |
-| 9 | USB 3.0 速度 | combphy + dwc3 | 5.10 上正常 | 主线设备树 + 上机测速 | 未开始 |
-| 10 | 摄像头 | UVC | 5.10 上正常 | 主线 `uvcvideo` + 上机验证 | 未开始 |
-| 11 | 蓝牙 | `rtl8822cs-bt` + 固件链接服务 | 5.10 上正常 | 同上 | 未开始 |
-| 12 | Chromium 硬解 | chromium 启动参数 + V4L2 节点 | 没有 | 等内核的解码器在设备上跑通后再做 | 未开始 |
-| 13 | 去掉 snap | 镜像里没有 snapd | 设备上没有 snapd；镜像构建也不装 | 构建时显式排除并检查 | 未开始 |
-| 14 | 自动时区 | `z96a-geoip-timezone` | 没有 | 移植 | 未开始 |
-| 15 | U-Boot 屏幕、键盘、U 盘启动 | 主线 2026.07 + USB 键盘 + 显示 | 原厂 2026.01，没有显示和键盘，不读 SD | 主线 2026.07 + TYC4A 覆盖层 | 未开始 |
-| 16 | U-Boot 1.4G | 补丁，未公开 | 816M | 自己实现 | 未开始 |
-| 17 | loader / maskrom 命令 | 自定义命令 | 没有 | 自己实现（写启动模式寄存器 + PSCI 复位） | 未开始 |
-| 18 | ATF 2.14 | 主线 | 原厂 FIT 里的厂商 ATF | 从主线源码编 `bl31.elf` | 未开始 |
-| 19 | 默认 adb | USB gadget + adbd | 设备上没有；仓库里有 5.10 用的 gadget 脚本 | 移植 | 未开始 |
-| 20 | 流畅度 | 服务顺序、缓存放内存 | 没有 | 移植 | 未开始 |
-| 21 | XFCE / GNOME 镜像 | 两种 | 设备上是 XFCE；仓库构建的是 KDE | 镜像构建加 XFCE 桌面 | 未开始 |
-| 22 | 不超频开关 | `MAX_SPEED=1992000` | — | 同样两个配置文件 | 未开始 |
+| # | 条目 | Z96A 的做法 | TYC4A 这边 | 位置 |
+| --- | --- | --- | --- | --- |
+| 1 | 主线内核 | 7.3 + eDP/ES7202/SC8886S 补丁 | **产物**：7.3.7，编译通过，QEMU 冒烟测试过；启动条目已装到设备，还没启动 | [`kernel-7.3/`](../kernel-7.3/README.md) |
+| 2 | CPU 2.208G | 设备树加 2088/2208 频点 | **产物**：覆盖层 `rk3566-tyc4a-overclock`，默认不带。TYC4A 是 DDR3L，稳不稳要上机压测 | 同上 |
+| 3 | GPU 1G / 最低 400M | 设备树加 900/1000 频点 + udev 规则 | **产物**：覆盖层 + `90-tyc4a-gpu-minfreq.rules` | `kernel-7.3/`、`desktop/tyc4a-tuning/` |
+| 4 | 温度控制服务 | `z96a-thermal-guard` | **产物**：`tyc4a-thermal-guard`，阈值照抄 | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
+| 5 | 电池电量 | 充电芯片电量计 + 电量曲线 | **产物**：主线 cw2015 驱动 + 原厂电池曲线。充电芯片的寄存器表在设备上核对过。电池温度读不到 | `dts-7.3-linux/` |
+| 6 | HDMI | 主线 VOP2 + DW HDMI，`vop` 节点里设时钟父节点 | **产物**：设备树照 Z96A 的写法 | `dts-7.3-linux/` |
+| 7 | 内屏 eDP | 主线 eDP + 面板 | **产物**：同上，RK3566 上没跑过 | 同上 |
+| 8 | 声音 | RK809 耳机输出 + `simple-audio-amplifier`；wireplumber 强制立体声 | **产物**：扬声器走 SPK 输出（和 Z96A 不同，5.10 上听出来的），codec 补丁管功放和耳机切换；wireplumber 规则照搬机制 | `kernel-7.3/patches/0001`、`desktop/tyc4a-tuning/` |
+| 9 | USB 3.0 速度 | combphy + dwc3 | **产物**：设备树里 `usb_host1_xhci` 接 `combphy1` | `dts-7.3-linux/` |
+| 10 | 摄像头 | UVC | **产物**：内核里有 `uvcvideo` 模块，没有单独的适配 | — |
+| 11 | 蓝牙 | `rtl8821cs-bt` + 一组绕固件毛病的脚本 | **产物**：设备树里 `rtl8822cs-bt`。Z96A 那组脚本针对 8821CS 的固件，8822CS 要不要，上机才知道 | `dts-7.3-linux/` |
+| 12 | Chromium 硬解 | 厂商 MPP 驱动 + rkmpp 包 + 特制 Chromium | **未开始**：三样 TYC4A 都没有，见 4.3 | — |
+| 13 | 去掉 snap | 镜像里没有 snapd | 设备上没有 snapd；镜像构建时显式排除 | — |
+| 14 | 自动时区 | GNOME 定位开关 | **产物**：开机联网后设一次 | `desktop/tyc4a-tuning/` |
+| 15 | U-Boot 屏幕、键盘、U 盘启动 | 主线 2026.07 + USB 键盘 + 厂商 DRM 驱动栈 | **部分**：FIT 已能编（2026.07 + ATF 2.14，开机先起 USB，SD/eMMC/USB 的启动顺序）。屏幕显示**未开始**（厂商驱动栈要移植），没有屏幕键盘暂时用不上 | [`u-boot-mainline/`](../u-boot-mainline/README.md) |
+| 16 | U-Boot 1.4G | 改 `APLL_HZ` | **产物**：选项 `ROCKCHIP_RK3568_CPU_BOOST`，先升压再升频，默认关 | `u-boot-mainline/patches/0002` |
+| 17 | loader / maskrom 命令 | 自定义命令 | **产物**：主线里本来就有启动模式框架，补了两个命令 | `u-boot-mainline/patches/0001` |
+| 18 | ATF 2.14 | 主线 | **产物**：主线 v2.14，`PLAT=rk3568`，编进 FIT | `u-boot-mainline/` |
+| 19 | 默认 adb | USB gadget + 自带的 adbd | **产物**：用 Debian 仓库的 `adbd` 包 | `desktop/tyc4a-tuning/` |
+| 20 | 流畅度 | 服务顺序、缓存放内存、Chromium 参数 | **产物**：缓存放内存、`/run/user` 1 GB、Chromium 缓存在内存。启动服务顺序没有对应的改动（XFCE 下没发现问题） | `desktop/tyc4a-tuning/` |
+| 21 | XFCE 镜像 | 两种镜像 | **产物**：`build-mainline.sh` 一条命令出 XFCE 镜像（7.3 内核、新 FIT、桌面适配包） | [`build-mainline.sh`](../build-mainline.sh) |
+| 22 | 不超频开关 | `MAX_SPEED=1992000` | **产物**：同一个文件 | `desktop/tyc4a-tuning/` |
 
 ## 四、方案
 
 ### 4.1 内核：`kernel-7.3/`
 
 基线取 `yjun123/linux` 的 `add_sunniwell_z96a_typec_sc8886s_v7.3.y`（7.3.7 + Z96A 的 30 个文件），
-做法和 `kernel-5.10/` 一样：公开基线加一个本仓库的补丁。选它而不是继续 6.18 线的理由：
+做法和 `kernel-5.10/` 一样：公开基线加本仓库的补丁。选它而不是继续 6.18 线的理由：
 
 - Z96A 发布说明用的就是 7.3，基底一致，对标才有意义。
-- RK3568 的 eDP、ES7202、SC8886 系充电芯片这些“纯主线没有”的东西，这个分支已经有，而且是和
+- RK3568 的 eDP、ES7202、SC8886 系充电芯片这些"纯主线没有"的东西，这个分支已经有，而且是和
   TYC4A 同一家的板子上验证过的；6.18 线是把这些驱动移植过去的第二手代码。
 - RK809 + RTL8822CS + HUSB311 + 同款键盘，和 TYC4A 的组合一致，设备树大部分可以对照着写。
 
@@ -133,27 +151,33 @@ TYC4A 的设备树以 Z96A Type-C 的设备树为骨架，换成本板的引脚�
 ### 4.2 U-Boot：`u-boot-mainline/`
 
 设备上现在的引导链是 BootROM → 原厂 MiniLoader（LBA 0x40）→ FIT（LBA 0x4000）→ GPT。
-之前在这台设备上的实测记录（[`u-boot/BOOT-ASSETS.md`](../u-boot/BOOT-ASSETS.md)、
-[`docs/UBOOT-DESIGN.md`](UBOOT-DESIGN.md)）有三条约束，这次沿用，不重新试：
+BootROM 只认原厂 MiniLoader，这是之前在这台设备上试出来的；所以 MiniLoader 不动，**只替换 LBA 0x4000 的 FIT**。
 
-1. LBA 0x40 的原厂 MiniLoader 不动，BootROM 只认它；**只替换 LBA 0x4000 的 FIT**。
-2. FIT 的 config 要带原厂指纹 `sunniwell,z96a-rk3568-laptop-v2`，Boot1 按它挑配置。
-3. 用 `mkimage -E -p 0x1000` 紧密打包。
+同一份记录里还有"要紧密打包"和"U-Boot 必须落在 0xa00000"两条。这次把原厂 FIT 的转储拆开对了一遍：它自己就是
+binman 的布局、载荷地址 0x800000，所以这两条以原厂 FIT 为准，不做特殊处理。只有 config 的 compatible 用原厂指纹
+这一条照办。新 FIT 的结构已经和原厂 FIT 逐项对齐（见 [`u-boot-mainline/README.md`](../u-boot-mainline/README.md)），
+差别只在 ATF 段：原厂是厂商 bl31，这里是主线 2.14。
 
-所以 TYC4A 的 U-Boot = 主线 v2026.07 + 本仓库的补丁（设备树、defconfig、`loader`/`maskrom` 命令、
-1.4G），配主线 ATF 2.14 编出的 `bl31.elf`，装进 FIT，写到 LBA 0x4000。屏幕显示、USB 键盘、
-U 盘启动都是主线现成的功能，靠 defconfig 和 U-Boot 覆盖层打开。
+屏幕显示需要把 Rockchip 厂商 U-Boot 的 DRM 驱动栈（68 个文件、四万多行）搬到主线上，Z96A 那份补丁没有公开。
+排在内核和桌面在设备上跑通之后。
 
-`loader`/`maskrom` 依赖 Boot1 识别启动模式标志位。TYC4A 的 Boot1 是同一家的，但有没有编进这个
-识别逻辑，**未知**，上机才能验证。
+### 4.3 桌面：`desktop/tyc4a-tuning/`
 
-### 4.3 桌面：`desktop/`
-
-把 2.3 节的文件逐个移植，名字改成 `tyc4a-*`，引脚、设备和阈值按本板改；叠到镜像的根文件系统上。
+把 2.3 节的文件按同样的机制重写成 `tyc4a-*`，打成一个 deb。Chromium 硬解不在这里：它要厂商 MPP 内核驱动、
+Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核和 Debian trixie 上一样都没有。
 
 ### 4.4 镜像
 
-`build-desktop.sh` 增加一条路线：7.3 内核 + 自编 FIT + 桌面适配，出 XFCE 镜像。5.10 的 KDE 路线保留。
+新增 `build-mainline.sh`，和 `build-desktop.sh` 并列：
+
+```sh
+./build-mainline.sh --loader <原厂 loader@0x40.bin> [--fit <u-boot.itb>] [--tarball <rootfs.tar.gz>] [--image <Armbian Rock 5B 镜像>]
+```
+
+7.3 内核 + FIT（默认用 `u-boot-mainline/` 编的那份，`--fit` 可以指原厂的）+ XFCE 桌面 + `tyc4a-tuning` 包，
+网络交给 NetworkManager，新建用户 `tyc4a` 并自动登录，根文件系统还是 Armbian 26.8.3 trixie 的底子。
+分区是两个：启动分区（`TYC4ABOOT`，extlinux）和根分区；没有 5.10 的 sdlog 分区。5.10 的 KDE 路线（`build-desktop.sh`）保留。
+镜像**没有在设备上启动过**，刷进去会连 LBA 0x4000 的 FIT 一起覆盖。
 
 ### 4.5 上机顺序和回退
 
@@ -161,15 +185,37 @@ U 盘启动都是主线现成的功能，靠 defconfig 和 U-Boot 覆盖层打�
 
 | 步骤 | 做法 | 失败时怎么回来 |
 | --- | --- | --- |
-| 试启动新内核 | 在 `extlinux.conf` 里加一项并设为默认；initramfs 里的守卫在没看到“确认”标记时把默认项改回去再重启；内核开硬件看门狗 | 内核走到 initramfs 之后失败的，自动回到旧内核。initramfs 之前就挂的，要人在机器前操作（按键进菜单或断电重启后选旧项） |
-| 写入 FIT | 先把 LBA 0x4000 起的内容转储出来存好，写入后逐字节回读比对 | 用转储写回；写不回去就进 Maskrom，需要拆机 |
+| 试启动新内核 | `install-kernel.sh --set-default`；initramfs 的 init 先数启动次数，第三次没被确认就改回旧条目并重启；真实根里 20 分钟计时器；期间 systemd 喂硬件看门狗 | 内核走到 initramfs 之后失败的，自动回到 5.10。initramfs 之前就挂的（最早的驱动崩了、卡住），什么都数不了：要人在机器前。**不拆机的退路是救援卡**：原厂 U-Boot 先看 SD 卡，插上用设备自己的 5.10 内核做的卡就起来了。卡插反了顺序也不会更糟 |
+| 写入 FIT | `install-fit.sh`：先把 LBA 0x4000 起 8 MiB 转储存好，写入后逐字节回读比对 | 用转储写回；写不回去就进 Maskrom，需要拆机 |
 | 全盘刷镜像 | 用之前 Z96A 那套自刷流程（只动分区，不动引导区） | 同上 |
 
-前两条约束来自之前的实测记录；这一轮在设备上验证之前，等级都是“产物”。
+"试启动新内核"的守卫在 [`kernel-7.3/deploy/`](../kernel-7.3/README.md)：initramfs 数启动次数（第三次没被确认就回退，在挂载根之前就跑），
+真实根里再计 20 分钟。安装脚本、拼出来的 initramfs 和守卫在构建机上用 QEMU 启动真内核走过三遍，**没有在设备上跑过**。
+
+2026-12-21 在设备上做到的：引导区转储（和 10 月的一致）；7.3 内核的条目装好了，**默认项没改**；
+救援卡镜像做好了（`kernel-7.3/out/tyc4a-rescue-sd.img`，64 MB，用设备自己的 5.10 内核，没在设备上试过）。
+
+**切换默认项之前停下来问人**，因为 [`STATUS.md`](STATUS.md) 里给 6.18 线写着"不要在没有救援卡的情况下往设备上装"，
+这条对 7.3 一样成立。切换就一条命令：
+
+```sh
+# 设备上，/root/tyc4a-7p3 里
+./install-kernel.sh --set-default && reboot
+# 起来之后（SSH 能进，20 分钟内）
+./install-kernel.sh --confirm
+./check-kernel.sh
+```
 
 ## 五、进度
 
 | 日期 | 任务 | 结果 |
 | --- | --- | --- |
-| 2026-12-20 | 调研 | 读完 Z96A 镜像的内核配置、设备树、U-Boot 配置和固件包，找到公开的内核分支；定下 4.1–4.5 的方案。设备当天 22:50 起不在线 |
+| 2026-12-20 | 调研 | 读完 Z96A 镜像的内核配置、设备树、U-Boot 配置和固件包、桌面文件，找到公开的内核分支；定下 4.1–4.5 的方案。设备当天 22:50 起不在线 |
 | 2026-12-20 | S1 本文档 | 建立差距矩阵 |
+| 2026-12-21 | S2 主线内核 | `kernel-7.3/`：基线钉到提交 `f08fe8e4`（源码包解出来的树对象和提交一致），TYC4A 设备树四个变体加超频覆盖层，RK817 codec 补丁，配置两层合成，构建脚本。**编译通过**，等级产物 |
+| 2026-12-21 | S3 U-Boot | `u-boot-mainline/`：主线 v2026.07 上的三个补丁（`loader`/`maskrom` 命令、可选的 1.416 GHz、TYC4A 板级文件），主线 ATF 2.14，构建脚本，FIT 的检查和写入脚本。**FIT 编译通过**，结构和原厂 FIT 对齐，等级产物。屏幕显示未做 |
+| 2026-12-21 | S4 桌面 | `desktop/tyc4a-tuning/`：温度守卫、性能策略、GPU 最低频、合盖息屏、adb、时区、声音、Chromium 参数，打成 deb。**构建通过**，等级产物。Chromium 硬解未做 |
+| 2026-12-21 | S2 验证 | 设备树绑定校验（四个变体各 4 条已知告警）；引脚和 GPIO 对照 5.10；QEMU 冒烟测试：真实的安装脚本装到假启动分区，真内核启动三次，守卫数到第三次回退。源码包加补丁重建的树和开发用的树一致 |
+| 2026-12-21 | S5 镜像 | `build-mainline.sh` 和 `armbian/build/build-mainline-img.sh`：7.3 内核 + FIT + XFCE + 桌面适配包。**构建通过**，等级产物 |
+| 2026-12-21 | 上机准备 | 设备回到局域网。引导区转储备份（和 10 月一致）；只读取证（充电芯片寄存器、固件、现有服务）；7.3 内核的条目装到设备，默认项没改；救援卡镜像 `tyc4a-rescue-sd.img` |
+| 2026-12-21 | 停在这里 | 切换默认启动项要人确认：initramfs 之前就挂的话，不拆机的退路是救援卡 |

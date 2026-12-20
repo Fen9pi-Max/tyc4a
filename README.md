@@ -2,9 +2,9 @@
 
 [English version](README.en.md)
 
-本仓库保存 TYC4A 云笔电的 Linux 板级移植成果：Rockchip 5.10.160 BSP 和 Linux 6.18 两套内核的
-板级设备树与代码、U-Boot 的板级文件、根文件系统定制层，以及排障记录。
-硬件事实以设备自带 Android 固件里的 dtb 为准，按两套内核分别维护。
+本仓库保存 TYC4A 云笔电的 Linux 板级移植成果：三套内核（Rockchip 5.10.160 BSP、Linux 6.18、
+Linux 7.3 主线）的板级设备树与代码、两套 U-Boot 的板级文件、根文件系统定制层，以及排障记录。
+硬件事实以设备自带 Android 固件里的 dtb 为准，按内核分别维护。正在进行的方向是 7.3 主线这一条。
 
 - 怎么用这个仓库：[docs/USAGE.md](docs/USAGE.md)
 - 现在做到哪一步：[docs/STATUS.md](docs/STATUS.md)
@@ -20,12 +20,16 @@
 | `dts-6.18-linux/` | Linux 6.18 的板级设备树，四个变体 |
 | `kernel-5.10/` | 5.10 内核里的板级代码：`sdlog` 驱动、dwc3 修复、内核配置 |
 | `kernel-6.18/` | 6.18 的全部移植：基线补丁、11 个移植补丁、配置、构建和部署脚本、诊断 initramfs |
+| `dts-7.3-linux/` | Linux 7.3 的板级设备树，四个变体和超频覆盖层 |
+| `kernel-7.3/` | 7.3 主线内核的移植：两个补丁、两层配置、构建脚本。对标 Z96A 的主线方向 |
+| `u-boot-mainline/` | 主线 U-Boot 2026.07 和 TF-A 2.14，装进 TYC4A FIT 的补丁、构建脚本、写入脚本 |
 | `u-boot/` | FriendlyElec v2017.09 上的板级移植：两份设备树、两个 defconfig、`ublog` 命令、FIT 骨架 |
 | `armbian/` | 根文件系统定制层、自诊断 initramfs、镜像装配脚本 |
-| `desktop/` | XFCE 桌面包的源码 |
+| `desktop/` | XFCE 桌面包的源码；`desktop/tyc4a-tuning/` 是对标 Z96A 的桌面适配包（温度守卫、性能、合盖、adb、时区、声音） |
 | `vpu/` | RKVDEC 硬件视频解码的 GStreamer 插件（只适用于 5.10） |
 | `scripts/ch9329-hid/` | CH9329 串口转键鼠线的测试脚本 |
-| `build-desktop.sh` | 一条命令从源码构建带 KDE Plasma 6 桌面的镜像 |
+| `build-desktop.sh` | 一条命令从源码构建带 KDE Plasma 6 桌面的镜像（5.10 内核） |
+| `build-mainline.sh` | 一条命令构建主线系统的 XFCE 镜像：Linux 7.3、U-Boot 2026.07、桌面适配包 |
 | `docs/` | 使用说明、当前进展、移植全记录、刷机教程、U-Boot 设计文档 |
 | `reports/` | 带日期的排障记录和从设备上取的快照 |
 
@@ -80,7 +84,9 @@ p3 是 `armbian/build/build-sd.sh` 在镜像末尾留出来的，给 5.10 上的
 - 想把机器用起来：用 `./build-desktop.sh` 从源码构建一个带桌面的镜像，再按 [docs/flash-guide.md](docs/flash-guide.md) 刷进去。
   镜像不随仓库分发；你只需要提供设备出厂自带的那一套引导链。
 - 想继续做移植：先读 [docs/STATUS.md](docs/STATUS.md)。正在进行的对标 Z96A 的适配见
-  [docs/ADAPTATION.md](docs/ADAPTATION.md)；6.18 那条线按 [`kernel-6.18/README.md`](kernel-6.18/README.md)
+  [docs/ADAPTATION.md](docs/ADAPTATION.md)，代码在 [`kernel-7.3/`](kernel-7.3/README.md)、
+  [`u-boot-mainline/`](u-boot-mainline/README.md)、[`desktop/tyc4a-tuning/`](desktop/tyc4a-tuning/README.md)，
+  这三样都还没有上机。6.18 那条线按 [`kernel-6.18/README.md`](kernel-6.18/README.md)
   准备救援卡。6.18 那条线现在还起不来，不要在没有救援卡的情况下往设备上装。
 
 ## 不在本仓库里的

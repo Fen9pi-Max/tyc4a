@@ -3,13 +3,15 @@
 [中文版本](README.md)
 
 This repository holds the Linux board-level port of the TYC4A cloud laptop: the board device trees
-and code for two kernels, the Rockchip 5.10.160 BSP and Linux 6.18; the board files for U-Boot;
-the root filesystem customisation layer; and the troubleshooting records. Hardware facts are taken
-from the dtb in the device's own Android firmware and are kept separately for each kernel.
+and code for three kernels, the Rockchip 5.10.160 BSP, Linux 6.18 and the mainline Linux 7.3; the
+board files for two U-Boots; the root filesystem customisation layer; and the troubleshooting
+records. Hardware facts are taken from the dtb in the device's own Android firmware and are kept
+separately for each kernel. The mainline 7.3 line is the one being worked on.
 
 - How to use this repository: [docs/USAGE.md](docs/USAGE.md) (Chinese)
 - Where things stand: [docs/STATUS.md](docs/STATUS.md) (Chinese)
 - The full troubleshooting history: [docs/PORTING-HISTORY.md](docs/PORTING-HISTORY.md) (Chinese)
+- The adaptation to the level of the Sunniwell Z96A (mainline 7.3 kernel, U-Boot 2026.07, desktop): [docs/ADAPTATION.md](docs/ADAPTATION.md) (Chinese)
 - How this repository was put together: [docs/CURATION.md](docs/CURATION.md) (Chinese)
 
 The documents beyond this overview are written in Chinese.
@@ -22,9 +24,13 @@ The documents beyond this overview are written in Chinese.
 | `dts-6.18-linux/` | Board device trees for Linux 6.18, four variants |
 | `kernel-5.10/` | Board code inside the 5.10 kernel: the `sdlog` driver, the dwc3 fix, the kernel configuration |
 | `kernel-6.18/` | The complete 6.18 port: the baseline patch, 11 port patches, configuration, build and deploy scripts, the diagnostic initramfs |
+| `dts-7.3-linux/` | Board device trees for Linux 7.3, four variants and an overclock overlay |
+| `kernel-7.3/` | The mainline 7.3 port: two patches, a two-layer configuration, build scripts |
+| `u-boot-mainline/` | Mainline U-Boot 2026.07 and TF-A 2.14 for the FIT of the TYC4A: patches, build scripts, the script that puts the FIT on the eMMC |
+| `build-mainline.sh` | Builds the XFCE image of the mainline system in one command: Linux 7.3, U-Boot 2026.07, the desktop tuning package |
 | `u-boot/` | The board port on FriendlyElec v2017.09: two device trees, two defconfigs, the `ublog` command, FIT skeletons |
 | `armbian/` | Root filesystem customisation layer, self-diagnosing initramfs, image assembly scripts |
-| `desktop/` | Sources of the XFCE desktop package |
+| `desktop/` | Sources of the XFCE desktop package; `desktop/tyc4a-tuning/` is the desktop tuning package modelled on the Z96A (thermal guard, performance, lid, adb, time zone, audio) |
 | `vpu/` | GStreamer plugin for RKVDEC hardware video decoding (5.10 only) |
 | `scripts/ch9329-hid/` | Test scripts for the CH9329 serial-to-HID cable |
 | `build-desktop.sh` | Builds the image with the KDE Plasma 6 desktop from source in one command |
@@ -56,6 +62,7 @@ of the SD card slot.
 | --- | --- |
 | 5.10.160 BSP | In daily use. Nearly every peripheral passed the full hardware review of 2026-10-20, and this is what the device runs |
 | Linux 6.18 | Port complete, offline checks pass. **The first boot on the device on 2026-12-01 failed and the cause is not known** |
+| Linux 7.3 (mainline) | Built on 2026-12-21; the boot entry of the kernel is on the device with the boot default unchanged, and **the kernel has not been started on the device yet**. The U-Boot FIT and the desktop tuning package are build output only. See [docs/ADAPTATION.md](docs/ADAPTATION.md) |
 | Desktop image from source | Works with one command. Built on 2026-12-20 on the build host and the image contents were checked; not boot-tested on a device |
 
 Per-item status, the evidence behind it and the next steps are in [docs/STATUS.md](docs/STATUS.md).
@@ -81,9 +88,12 @@ Where they come from and how to extract them is in [`u-boot/BOOT-ASSETS.md`](u-b
 - To use the machine: build an image with the desktop from source with `./build-desktop.sh`, then flash it
   as described in [docs/flash-guide.md](docs/flash-guide.md) (Chinese). Images are not distributed;
   the only thing you have to supply is the boot chain the device ships with.
-- To continue the port: read [docs/STATUS.md](docs/STATUS.md) first, then prepare a rescue card as
-  described in [`kernel-6.18/README.md`](kernel-6.18/README.md). The 6.18 kernel does not boot at the
-  moment; do not install it on a device without a rescue card at hand.
+- To continue the port: read [docs/STATUS.md](docs/STATUS.md) first. The work in progress is the
+  adaptation to the Z96A, see [docs/ADAPTATION.md](docs/ADAPTATION.md); its code is in
+  [`kernel-7.3/`](kernel-7.3/README.md), [`u-boot-mainline/`](u-boot-mainline/README.md) and
+  [`desktop/tyc4a-tuning/`](desktop/tyc4a-tuning/README.md), none of it tried on a device yet.
+  The 6.18 line is kept as a record ([`kernel-6.18/README.md`](kernel-6.18/README.md)); that kernel
+  does not boot, do not install it on a device without a rescue card at hand.
 
 ## Not in this repository
 
