@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * U-Boot additions for the Sunniwell TYC4A. The control device tree of
+ * U-Boot is the kernel one, rk3566-tyc4a.dts, with this on top.
+ */
+
+/*
+ * The kernel device tree of 7.3 labels its eFuse node "otp", and
+ * rk356x-u-boot.dtsi below defines another node with that label. Drop
+ * the kernel node; the U-Boot one takes its place.
+ */
+/delete-node/ &otp;
+
+#include "rk356x-u-boot.dtsi"
+
+/ {
+	/*
+	 * The loader at LBA 0x40 of the board is the stock one and stays
+	 * there. It picks the FIT configuration whose compatible equals the
+	 * one of its own device tree, so U-Boot carries the identity of the
+	 * stock device tree. Only the configuration node of the FIT sees it.
+	 */
+	compatible = "sunniwell,z96a-rk3568-laptop-v2", "rockchip,rk3568";
+};
+
+/*
+ * The boot order stays the one of include/configs/rockchip-common.h:
+ * the SD card before the eMMC, so a card with a boot partition of its
+ * own brings the board up when the eMMC cannot, then USB disks and the
+ * rest. It lives in the default environment, which wins over a
+ * bootdev-order property here.
+ */

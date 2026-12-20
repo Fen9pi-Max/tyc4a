@@ -1,0 +1,148 @@
+From fd2307e8cbbcdb0829a425fdfb43b733f0995d6f Mon Sep 17 00:00:00 2001
+From: tyc4a-build <tyc4a-build@localhost>
+Date: Sun, 20 Dec 2026 23:51:35 +0800
+Subject: [PATCH 2/3] rockchip: rk3568: option to run U-Boot proper at 1.416
+ GHz
+
+U-Boot proper runs at the 816 MHz that the first stage loader leaves
+the core clock at. ROCKCHIP_RK3568_CPU_BOOST raises the core supply
+named by cpu-supply of the first CPU to 1.1 V and then the core clock
+to 1.416 GHz, late in the start of U-Boot, which makes loading the
+kernel faster. The kernel sets its own voltage and frequency afterwards.
+
+The option is off by default. Nothing changes when the supply is not
+in the device tree or cannot be driven, so the board has to bring a
+regulator driver for it.
+---
+ arch/arm/mach-rockchip/Kconfig         | 15 +++++++
+ arch/arm/mach-rockchip/boot_mode.c     |  4 +-
+ arch/arm/mach-rockchip/rk3568/rk3568.c | 56 ++++++++++++++++++++++++++
+ 3 files changed, 73 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm/mach-rockchip/Kconfig b/arch/arm/mach-rockchip/Kconfig
+index fc661c9d..53fc9563 100644
+--- a/arch/arm/mach-rockchip/Kconfig
++++ b/arch/arm/mach-rockchip/Kconfig
+@@ -658,6 +658,21 @@ config ROCKCHIP_BOOT_MODE_REG
+ 	  The Soc will enter to different boot mode(defined in asm/arch-rockchip/boot_mode.h)
+ 	  according to the value from this register.
+ 
++config ROCKCHIP_RK3568_CPU_BOOST
++	bool "Run U-Boot proper at 1.416 GHz on RK3568"
++	depends on ROCKCHIP_RK3568 && DM_REGULATOR && CLK
++	default n
++	help
++	  U-Boot proper runs at the 816 MHz that the first stage loader
++	  leaves the core clock at, which is safe at any core voltage. With
++	  this option the core supply named by cpu-supply of the first CPU in
++	  the device tree is raised to 1.1 V and the core clock to 1.416 GHz
++	  late in the start of U-Boot, which makes loading the kernel faster.
++	  The kernel sets its own voltage and frequency afterwards. Nothing
++	  changes when the supply cannot be found or driven, so the board has
++	  to bring a regulator driver for it (DM_REGULATOR_FAN53555 for the
++	  SYR827 and TCS4525 bucks of these boards).
++
+ config CMD_LOADER
+ 	bool "loader - reboot into the Rockchip Loader mode (usbplug)"
+ 	depends on ROCKCHIP_BOOT_MODE_REG != 0
+diff --git a/arch/arm/mach-rockchip/boot_mode.c b/arch/arm/mach-rockchip/boot_mode.c
+index 879820af..946c4ec7 100644
+--- a/arch/arm/mach-rockchip/boot_mode.c
++++ b/arch/arm/mach-rockchip/boot_mode.c
+@@ -133,7 +133,7 @@ static int do_loader(struct cmd_tbl *cmdtp, int flag, int argc,
+ U_BOOT_CMD(loader, 1, 0, do_loader,
+ 	   "reboot to vendor Rockchip Loader mode (usbplug)",
+ 	   "Write BOOT_LOADER and PSCI reset; the first stage loader of the\n"
+-	   "board starts the vendor usbplug on the USB OTG port.")
++	   "board starts the vendor usbplug on the USB OTG port.");
+ #endif
+ 
+ #ifdef CONFIG_CMD_MASKROM
+@@ -146,7 +146,7 @@ static int do_maskrom(struct cmd_tbl *cmdtp, int flag, int argc,
+ U_BOOT_CMD(maskrom, 1, 0, do_maskrom,
+ 	   "reboot to BootROM Maskrom (factory download key)",
+ 	   "Write BOOT_BROM_DOWNLOAD and PSCI reset; the DDR initialization\n"
+-	   "code hands control back to the BootROM.")
++	   "code hands control back to the BootROM.");
+ #endif
+ 
+ #endif
+diff --git a/arch/arm/mach-rockchip/rk3568/rk3568.c b/arch/arm/mach-rockchip/rk3568/rk3568.c
+index 2b1eafee..439d0500 100644
+--- a/arch/arm/mach-rockchip/rk3568/rk3568.c
++++ b/arch/arm/mach-rockchip/rk3568/rk3568.c
+@@ -5,8 +5,11 @@
+ 
+ #define LOG_CATEGORY LOGC_ARCH
+ 
++#include <clk.h>
+ #include <dm.h>
++#include <linux/delay.h>
+ #include <misc.h>
++#include <power/regulator.h>
+ #include <asm/armv8/mmu.h>
+ #include <asm/arch-rockchip/bootrom.h>
+ #include <asm/arch-rockchip/grf_rk3568.h>
+@@ -153,6 +156,59 @@ int arch_cpu_init(void)
+ #define RK3568_OTP_SPECIFICATION_OFFSET		0x07
+ #define RK3568_OTP_PERFORMANCE_OFFSET		0x22
+ 
++#if IS_ENABLED(CONFIG_ROCKCHIP_RK3568_CPU_BOOST)
++#define RK3568_CPU_BOOST_HZ	1416000000
++#define RK3568_CPU_BOOST_UV	1100000
++
++int rk_board_late_init(void)
++{
++	struct udevice *dev;
++	struct clk clk;
++	ofnode node;
++	int ret;
++
++	/* Raise the core supply first: 1.416 GHz needs 1.025 V, and the
++	 * first stage loader may have left the supply lower for 816 MHz.
++	 */
++	node = ofnode_path("/cpus/cpu@0");
++	if (ofnode_valid(node))
++		node = ofnode_parse_phandle(node, "cpu-supply", 0);
++	if (!ofnode_valid(node)) {
++		log_debug("no cpu-supply, CPU clock left alone\n");
++		return 0;
++	}
++	ret = uclass_get_device_by_ofnode(UCLASS_REGULATOR, node, &dev);
++	if (ret) {
++		log_debug("cannot probe the cpu supply, ret=%d\n", ret);
++		return 0;
++	}
++	ret = regulator_set_value(dev, RK3568_CPU_BOOST_UV);
++	if (ret) {
++		log_debug("cannot raise the cpu supply, ret=%d\n", ret);
++		return 0;
++	}
++	mdelay(1);
++
++	node = ofnode_path("/clock-controller@fdd20000");
++	if (!ofnode_valid(node))
++		return 0;
++	ret = uclass_get_device_by_ofnode(UCLASS_CLK, node, &clk.dev);
++	if (ret) {
++		log_debug("cannot probe the cru, ret=%d\n", ret);
++		return 0;
++	}
++	clk.id = ARMCLK;
++	ret = clk_set_rate(&clk, RK3568_CPU_BOOST_HZ);
++	if (ret < 0) {
++		log_debug("cannot set the cpu clock, ret=%d\n", ret);
++		return 0;
++	}
++	printf("CPU:   %lu MHz\n", RK3568_CPU_BOOST_HZ / MHz);
++
++	return 0;
++}
++#endif
++
+ int checkboard(void)
+ {
+ 	u8 cpu_code[2], specification, package, performance;
+-- 
+2.53.0
+
