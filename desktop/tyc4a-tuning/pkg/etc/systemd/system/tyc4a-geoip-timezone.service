@@ -1,0 +1,11 @@
+[Unit]
+Description=Time zone of the TYC4A from its public IP address
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/tyc4a-geoip-timezone
+
+[Install]
+WantedBy=multi-user.target

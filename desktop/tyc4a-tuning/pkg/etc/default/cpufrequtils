@@ -1,0 +1,10 @@
+# CPU policy of the TYC4A. Armbian applies it at boot through
+# armbian-hardware-optimize.service; the cpufrequtils package reads it too. The
+# governor stays on performance; the thermal guard (tyc4a-thermal-guard) caps the
+# frequency when the SoC gets hot.
+#
+# Leave out the overclock of the device tree with MAX_SPEED=1992000.
+ENABLE=true
+GOVERNOR=performance
+MIN_SPEED=408000
+MAX_SPEED=2208000

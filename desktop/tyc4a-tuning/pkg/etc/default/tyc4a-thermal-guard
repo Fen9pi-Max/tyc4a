@@ -1,0 +1,32 @@
+# TYC4A thermal frequency guard. Temperatures in millidegrees Celsius,
+# CPU limits in kHz (as cpufreq shows them), GPU limits in Hz (devfreq).
+#
+# Three levels: at HOT the CPU and GPU are capped at once, at HARD
+# harder; back to no cap only when both zones are below COOL.
+# The Z96A image found that its board hard-reboots near 90 C, hence the
+# narrow band above 86 C.
+HOT_MC=86500
+HARD_MC=88000
+COOL_MC=82000
+
+# Poll faster while either zone is above WARM_MC
+WARM_MC=82000
+POLL_HOT_MS=500
+POLL_COOL_MS=2000
+
+# No cap when cool: empty means "whatever the kernel offers"
+# (1.992 GHz with the stock device tree, 2.208 GHz with the overclock
+# overlay). To leave the overclock out while the overlay is loaded, put
+# the stock maximum here, as the Z96A image does: CPU_MAX_COOL=1992000
+CPU_MAX_COOL=
+GPU_MAX_COOL=
+
+# Caps at HOT and at HARD
+CPU_MAX_HOT=1416000
+GPU_MAX_HOT=400000000
+CPU_MAX_HARD=816000
+GPU_MAX_HARD=400000000
+
+# Thermal zones: 0 is the SoC (CPU) sensor, 1 the GPU
+CPU_ZONE=/sys/class/thermal/thermal_zone0/temp
+GPU_ZONE=/sys/class/thermal/thermal_zone1/temp

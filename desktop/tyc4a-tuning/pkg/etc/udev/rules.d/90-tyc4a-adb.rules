@@ -1,0 +1,4 @@
+# The USB device controller of the Type-C port comes and goes with the
+# cable and the role of the port: start and stop ADB with it.
+ACTION=="add", SUBSYSTEM=="udc", TAG+="systemd", ENV{SYSTEMD_WANTS}+="tyc4a-adb.service"
+ACTION=="remove", SUBSYSTEM=="udc", TAG+="systemd", ENV{SYSTEMD_STOP}+="tyc4a-adb.service"

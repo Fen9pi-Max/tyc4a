@@ -1,0 +1,44 @@
+#!/bin/bash
+# Set the time zone of the TYC4A from where its public IP address is.
+# The Z96A image does this for GNOME through its location services
+# switch; XFCE has no such switch, so this runs once after boot, when
+# the network is up.
+#
+#   tyc4a-geoip-timezone            set the time zone, if it differs
+#
+# The lookups go to ipinfo.io and ipwhois.app. To keep the laptop from
+# telling them where it is, put TYC4A_GEOIP=off in /etc/default/tyc4a-tuning.
+set -u
+
+# shellcheck source=/dev/null
+[ -r /etc/default/tyc4a-tuning ] && . /etc/default/tyc4a-tuning
+[ "${TYC4A_GEOIP:-on}" = off ] && exit 0
+
+log() { logger -t tyc4a-geoip-timezone -- "$*"; }
+
+fetch() { curl -fsS --connect-timeout 5 --max-time 10 "$1" 2>/dev/null; }
+
+timezone_of() {
+	local ip json zone
+	ip=$(fetch https://ipinfo.io/ip) || return 1
+	json=$(fetch "https://ipinfo.io/$ip/json")
+	zone=$(printf '%s' "$json" | jq -r '.timezone // empty' 2>/dev/null)
+	if [ -z "$zone" ]; then
+		zone=$(fetch "http://ipwhois.app/json/$ip" | jq -r '.timezone // empty' 2>/dev/null)
+	fi
+	[ -n "$zone" ] && printf '%s\n' "$zone"
+}
+
+zone=
+for _ in 1 2 3 4 5 6; do
+	zone=$(timezone_of) && break
+	sleep 10
+done
+[ -n "$zone" ] || { log "could not look up the time zone"; exit 1; }
+if ! timedatectl list-timezones | grep -qxF "$zone"; then
+	log "unknown time zone from the lookup: $zone"
+	exit 1
+fi
+current=$(timedatectl show -p Timezone --value 2>/dev/null)
+[ "$current" = "$zone" ] && exit 0
+timedatectl set-timezone "$zone" && log "time zone $current -> $zone"

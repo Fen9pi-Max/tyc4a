@@ -1,0 +1,33 @@
+#!/bin/bash
+# Point plain ALSA at the analog outputs of the RK809 codec, so that
+# programs which do not go through PipeWire (speaker-test, games) use
+# the speakers and headphones rather than the first HDMI output.
+# PipeWire is configured in etc/wireplumber/main.lua.d/51-tyc4a-rk809-stereo.lua.
+set -u
+
+card=
+for _ in $(seq 1 20); do
+	for c in /proc/asound/card[0-9]*; do
+		[ -d "$c" ] || continue
+		if amixer -c "${c##*card}" scontrols 2>/dev/null | grep -q "'Playback Mux'"; then
+			card=${c##*card}
+			break
+		fi
+	done
+	[ -n "$card" ] && break
+	sleep 1
+done
+[ -n "$card" ] || { echo "tyc4a-audio: no card with the RK809 codec" >&2; exit 1; }
+
+cat > /etc/asound.conf <<CONF
+# Written by tyc4a-audio: the default ALSA device is the RK809 codec.
+pcm.!default {
+	type plug
+	slave.pcm "hw:$card"
+}
+ctl.!default {
+	type hw
+	card $card
+}
+CONF
+echo "tyc4a-audio: ALSA default is card $card ($(cat /proc/asound/card$card/id 2>/dev/null))"

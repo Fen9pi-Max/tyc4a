@@ -1,0 +1,94 @@
+#!/bin/bash
+# USB ADB on the Type-C port of the TYC4A: a configfs gadget with one
+# FunctionFS instance and adbd (the package "adbd") on it. Plug the port
+# into a PC and "adb shell" gets a shell on the laptop.
+#
+#   tyc4a-adb start | stop | restart | status
+#
+# The port is USB 2 only, so the gadget is kept at high speed. adbd is
+# started before the gadget is bound to the controller: the endpoints
+# have to exist before the host sees the device.
+set -euo pipefail
+
+GADGET=${GADGET_NAME:-tyc4a-adb}
+DIR=/sys/kernel/config/usb_gadget/$GADGET
+FFS=/dev/usb-ffs/adb
+ADBD=${ADBD_BIN:-/usr/bin/adbd}
+
+say() { echo "tyc4a-adb: $*"; }
+die() { echo "tyc4a-adb: $*" >&2; exit 1; }
+
+udc() { ls /sys/class/udc 2>/dev/null | head -n 1; }
+
+bound() { [ -s "$DIR/UDC" ] && [ -n "$(cat "$DIR/UDC")" ] && pgrep -x adbd >/dev/null; }
+
+start() {
+	[ "$(id -u)" = 0 ] || die "run as root"
+	[ -x "$ADBD" ] || die "no $ADBD: apt install adbd"
+	modprobe libcomposite 2>/dev/null || true
+	modprobe usb_f_fs 2>/dev/null || true
+	[ -d /sys/kernel/config/usb_gadget ] || mount -t configfs none /sys/kernel/config || die "no configfs"
+	local dev
+	dev=$(udc)
+	[ -n "$dev" ] || die "no USB device controller: the port is in host mode, or nothing is plugged in"
+	bound && { say "already running on $dev"; return; }
+
+	[ -d "$DIR" ] && stop || true
+	mkdir -p "$DIR"
+	cd "$DIR"
+	echo 0x0200 > bcdUSB			# USB 2, so that ep0 stays at 64 bytes
+	echo 0x0100 > bcdDevice
+	echo 64 > bMaxPacketSize0
+	[ -e max_speed ] && echo high-speed > max_speed
+	echo 0x18d1 > idVendor			# Google, as ADB devices have
+	echo 0x4ee7 > idProduct
+	mkdir -p strings/0x409 configs/c.1/strings/0x409
+	echo "TYC4A" > strings/0x409/product
+	echo "Sunniwell" > strings/0x409/manufacturer
+	echo "adb" > configs/c.1/strings/0x409/configuration
+	echo 250 > configs/c.1/MaxPower
+
+	mkdir -p functions/ffs.adb "$FFS"
+	ln -sfn functions/ffs.adb configs/c.1/
+	mountpoint -q "$FFS" || mount -t functionfs adb "$FFS"
+
+	# Take the device role if the port is switching roles
+	for r in /sys/class/usb_role/*/role; do
+		[ -e "$r" ] && echo device >"$r" 2>/dev/null || true
+	done
+
+	pgrep -x adbd >/dev/null || { setsid "$ADBD" >/dev/null 2>&1 & }
+	for _ in $(seq 1 20); do [ -e "$FFS/ep2" ] && break; sleep 0.25; done
+	[ -e "$FFS/ep2" ] || { stop; die "adbd did not open the endpoints"; }
+
+	echo "$dev" > UDC
+	say "running on $dev"
+}
+
+stop() {
+	if [ -d "$DIR" ]; then
+		[ -s "$DIR/UDC" ] && timeout 5 sh -c "echo '' > '$DIR/UDC'" 2>/dev/null || true
+		rm -f "$DIR"/configs/c.1/ffs.adb
+		rmdir "$DIR"/functions/ffs.adb "$DIR"/configs/c.1/strings/0x409 "$DIR"/configs/c.1 "$DIR"/strings/0x409 "$DIR" 2>/dev/null || true
+	fi
+	pkill -x adbd 2>/dev/null || true
+	mountpoint -q "$FFS" && umount "$FFS" 2>/dev/null || true
+	say "stopped"
+}
+
+status() {
+	if bound; then
+		echo "running on $(cat "$DIR/UDC"), speed $(cat "/sys/class/udc/$(cat "$DIR/UDC")/current_speed" 2>/dev/null)"
+	else
+		echo "not running; controllers: $(udc || echo none)"
+		[ -x "$ADBD" ] || echo "no $ADBD"
+	fi
+}
+
+case "${1:-}" in
+	start) start ;;
+	stop) stop ;;
+	restart) stop || true; start ;;
+	status) status ;;
+	*) echo "usage: $0 start|stop|restart|status" >&2; exit 2 ;;
+esac

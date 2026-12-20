@@ -1,0 +1,4 @@
+/etc/default/cpufrequtils
+/etc/default/tyc4a-thermal-guard
+/etc/default/tyc4a-lid-blank
+/etc/default/tyc4a-tuning

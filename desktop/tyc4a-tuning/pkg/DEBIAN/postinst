@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+# The desktop package of the 5.10 kernel (tyc4a-desktop) installed a
+# thermal guard of its own, with the same unit name and the same
+# configuration file. Both are replaced here; its script goes.
+rm -f /usr/local/bin/tyc4a-thermal-guard.sh
+
+systemctl daemon-reload
+systemctl enable tyc4a-thermal-guard.service tyc4a-lid-blank.service \
+	tyc4a-adb.service tyc4a-geoip-timezone.service tyc4a-audio.service >/dev/null 2>&1 || true
+udevadm control --reload 2>/dev/null || true
+
+echo "tyc4a-tuning: the services start at the next boot, or with:"
+echo "  systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio"
+echo "  systemctl restart tyc4a-adb        # needs adbd: apt install adbd"
+echo "The CPU governor is set at boot by armbian-hardware-optimize from"
+echo "/etc/default/cpufrequtils."

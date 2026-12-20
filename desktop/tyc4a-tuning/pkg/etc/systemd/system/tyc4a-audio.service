@@ -1,0 +1,12 @@
+[Unit]
+Description=ALSA default device of the TYC4A
+After=sound.target
+Wants=sound.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/tyc4a-audio
+
+[Install]
+WantedBy=sound.target

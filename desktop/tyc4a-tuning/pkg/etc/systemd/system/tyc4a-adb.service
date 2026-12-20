@@ -1,0 +1,15 @@
+[Unit]
+Description=ADB on the USB Type-C port of the TYC4A
+After=local-fs.target sys-kernel-config.mount
+Wants=sys-kernel-config.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/tyc4a-adb start
+ExecStop=/usr/local/bin/tyc4a-adb stop
+TimeoutStartSec=45
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,4 @@
+# Options of the TYC4A desktop tuning.
+#
+# Time zone from the public IP address (tyc4a-geoip-timezone): on or off.
+TYC4A_GEOIP=on

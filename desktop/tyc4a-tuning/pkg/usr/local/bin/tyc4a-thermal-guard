@@ -1,0 +1,113 @@
+#!/bin/bash
+# Thermal guard of the TYC4A.
+#
+# Watches the SoC (CPU) and the GPU temperature and caps both frequencies
+# when they get high: above HOT, harder above HARD. The caps come off
+# when both sensors are below COOL. Between the levels nothing changes
+# (hysteresis). Modelled on the guard of the Sunniwell Z96A image, whose
+# board hard-rebooted near 90 C.
+#
+#   tyc4a-thermal-guard              run, as a systemd service
+#   tyc4a-thermal-guard --test       print the level for the temperatures
+#                                    given in CPU_T and GPU_T (millidegrees)
+set -u
+
+CONF=/etc/default/tyc4a-thermal-guard
+# shellcheck source=/dev/null
+[ -r "$CONF" ] && . "$CONF"
+
+HOT_MC=${HOT_MC:-86500}
+HARD_MC=${HARD_MC:-88000}
+COOL_MC=${COOL_MC:-82000}
+WARM_MC=${WARM_MC:-82000}
+POLL_HOT_MS=${POLL_HOT_MS:-500}
+POLL_COOL_MS=${POLL_COOL_MS:-2000}
+CPU_MAX_COOL=${CPU_MAX_COOL-}
+GPU_MAX_COOL=${GPU_MAX_COOL-}
+CPU_MAX_HOT=${CPU_MAX_HOT:-1416000}
+GPU_MAX_HOT=${GPU_MAX_HOT:-400000000}
+CPU_MAX_HARD=${CPU_MAX_HARD:-816000}
+GPU_MAX_HARD=${GPU_MAX_HARD:-400000000}
+CPU_ZONE=${CPU_ZONE:-/sys/class/thermal/thermal_zone0/temp}
+GPU_ZONE=${GPU_ZONE:-/sys/class/thermal/thermal_zone1/temp}
+
+CPU_POLICY=/sys/devices/system/cpu/cpufreq/policy0
+GPU_DEVFREQ=/sys/class/devfreq/fde60000.gpu
+
+# level <cpu milli-degrees> <gpu milli-degrees>: cool, hot, hard, or
+# "keep" for the band between hot and cool.
+level() {
+	local peak=$1
+	[ "$2" -gt "$peak" ] && peak=$2
+	if [ "$peak" -ge "$HARD_MC" ]; then
+		echo hard
+	elif [ "$peak" -ge "$HOT_MC" ]; then
+		echo hot
+	elif [ "$1" -lt "$COOL_MC" ] && [ "$2" -lt "$COOL_MC" ]; then
+		echo cool
+	else
+		echo keep
+	fi
+}
+
+# max_of <list with spaces>: the largest number
+max_of() { local n m=0; for n in $1; do [ "$n" -gt "$m" ] && m=$n; done; echo "$m"; }
+
+# The limits of a level. An empty "cool" limit means the top of what the
+# kernel offers, so that the stock device tree and the overclock overlay
+# both work without configuring anything.
+limits() {
+	case $1 in
+	hard) echo "$CPU_MAX_HARD $GPU_MAX_HARD" ;;
+	hot)  echo "$CPU_MAX_HOT $GPU_MAX_HOT" ;;
+	cool) echo "${CPU_MAX_COOL:-$(max_of "$(cat "$CPU_POLICY/scaling_available_frequencies" 2>/dev/null)")} ${GPU_MAX_COOL:-$(max_of "$(cat "$GPU_DEVFREQ/available_frequencies" 2>/dev/null)")}" ;;
+	*)    echo "" ;;
+	esac
+}
+
+set_cpu_max() { [ -w "$CPU_POLICY/scaling_max_freq" ] && echo "$1" >"$CPU_POLICY/scaling_max_freq" 2>/dev/null; }
+set_gpu_max() { [ -w "$GPU_DEVFREQ/max_freq" ] && echo "$1" >"$GPU_DEVFREQ/max_freq" 2>/dev/null; }
+
+temperature() { local v; v=$(cat "$1" 2>/dev/null); case $v in ''|*[!0-9]*) echo 0 ;; *) echo "$v" ;; esac; }
+
+log() { logger -t tyc4a-thermal-guard -- "$*"; }
+
+if [ "${1:-}" = --test ]; then
+	l=$(level "${CPU_T:?set CPU_T}" "${GPU_T:?set GPU_T}")
+	echo "level=$l limits=$(limits "$l")"
+	exit 0
+fi
+
+state=keep
+[ -r "$CPU_ZONE" ] || log "warning: $CPU_ZONE is missing"
+[ -r "$GPU_ZONE" ] || log "warning: $GPU_ZONE is missing"
+log "started: HOT=$HOT_MC HARD=$HARD_MC COOL=$COOL_MC, cool limits: $(limits cool)"
+
+# sleep_ms <milliseconds>
+sleep_ms() { sleep "$(printf '%d.%03d' $(($1 / 1000)) $(($1 % 1000)))"; }
+
+while true; do
+	cpu_t=$(temperature "$CPU_ZONE")
+	gpu_t=$(temperature "$GPU_ZONE")
+	peak=$cpu_t
+	[ "$gpu_t" -gt "$peak" ] && peak=$gpu_t
+
+	next=$(level "$cpu_t" "$gpu_t")
+	if [ "$next" != keep ]; then
+		# shellcheck disable=SC2046
+		set -- $(limits "$next")
+		# 0 or empty means "not known": better no cap than the lowest one
+		[ "${1:-0}" -gt 0 ] 2>/dev/null && set_cpu_max "$1"
+		[ "${2:-0}" -gt 0 ] 2>/dev/null && set_gpu_max "$2"
+		if [ "$next" != "$state" ]; then
+			log "level=$next cpu_max=$1 gpu_max=$2 cpu=${cpu_t}mC gpu=${gpu_t}mC"
+			state=$next
+		fi
+	fi
+
+	if [ "$peak" -gt "$WARM_MC" ]; then
+		sleep_ms "$POLL_HOT_MS"
+	else
+		sleep_ms "$POLL_COOL_MS"
+	fi
+done

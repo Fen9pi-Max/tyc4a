@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Blank the backlight of the TYC4A while the lid is closed.
+
+The kernel has no system suspend for this SoC, so closing the lid does
+not put the laptop to sleep. systemd-logind is told to ignore the lid
+(etc/systemd/logind.conf.d/10-tyc4a-lid.conf) and this does the next
+sensible thing: turn the backlight off when the lid closes and back on
+when it opens. The brightness it had is restored.
+
+The lid is the switch reported by gpio-keys (SW_LID) on GPIO1_A1. Its
+polarity can be inverted with TYC4A_LID_INVERT=1 in
+/etc/default/tyc4a-lid-blank if the screen blanks while the lid is open.
+"""
+import fcntl
+import glob
+import os
+import select
+import struct
+import time
+
+EVENT_FMT = "llHHi"
+EVENT_SIZE = struct.calcsize(EVENT_FMT)
+EV_SW, SW_LID = 0x05, 0x00
+EVIOCGSW = 0x80000000 | (0x45 << 16) | (0x1B << 8) | 4   # _IOC(READ, 'E', 0x1b, 4)
+INVERT = os.environ.get("TYC4A_LID_INVERT", "0") in ("1", "true", "yes")
+
+
+def backlight():
+    """The sysfs directory of the first backlight device, if there is one."""
+    for d in sorted(glob.glob("/sys/class/backlight/*")):
+        if os.path.isfile(f"{d}/brightness") and os.path.isfile(f"{d}/max_brightness"):
+            return d
+    return None
+
+
+def lid_device():
+    """A device node that reports SW_LID, by what it can do, not by name."""
+    for node in sorted(glob.glob("/dev/input/event*")):
+        try:
+            with open(node, "rb", buffering=0) as f:
+                bits = bytearray(4)
+                fcntl.ioctl(f, EVIOCGSW, bits)
+                if bits[0] & (1 << SW_LID):
+                    return node
+        except OSError:
+            continue
+    return None
+
+
+def lid_closed(fd):
+    bits = bytearray(4)
+    fcntl.ioctl(fd, EVIOCGSW, bits)
+    closed = bool(bits[0] & (1 << SW_LID))
+    return not closed if INVERT else closed
+
+
+def set_brightness(directory, value):
+    try:
+        with open(f"{directory}/brightness", "w") as f:
+            f.write(f"{value}\n")
+    except OSError as e:
+        print(f"tyc4a-lid-blank: cannot set brightness: {e}", flush=True)
+
+
+def main():
+    bl = backlight()
+    if not bl:
+        print("tyc4a-lid-blank: no backlight device, nothing to do", flush=True)
+        return 1
+
+    node = None
+    while node is None:
+        node = lid_device()
+        if node is None:
+            time.sleep(5)
+
+    with open(node, "rb", buffering=0) as fd:
+        try:
+            with open(f"{bl}/brightness") as f:
+                saved = f.read().strip()
+        except OSError:
+            saved = ""
+        blanked = False
+        print(f"tyc4a-lid-blank: watching {node}, backlight {bl}", flush=True)
+
+        def apply(closed):
+            nonlocal blanked, saved
+            if closed and not blanked:
+                try:
+                    with open(f"{bl}/brightness") as f:
+                        current = f.read().strip()
+                    if current not in ("", "0"):
+                        saved = current
+                except OSError:
+                    pass
+                set_brightness(bl, 0)
+                blanked = True
+                print("tyc4a-lid-blank: lid closed, backlight off", flush=True)
+            elif not closed and blanked:
+                try:
+                    with open(f"{bl}/max_brightness") as f:
+                        maximum = f.read().strip()
+                except OSError:
+                    maximum = "255"
+                set_brightness(bl, saved if saved else maximum)
+                blanked = False
+                print("tyc4a-lid-blank: lid open, backlight on", flush=True)
+
+        apply(lid_closed(fd))
+        while True:
+            ready, _, _ = select.select([fd], [], [], 3600)
+            if not ready:
+                continue
+            data = fd.read(EVENT_SIZE)
+            if len(data) != EVENT_SIZE:
+                time.sleep(1)
+                continue
+            _, _, kind, code, value = struct.unpack(EVENT_FMT, data)
+            if kind == EV_SW and code == SW_LID:
+                apply(not value if INVERT else bool(value))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

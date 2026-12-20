@@ -24,6 +24,21 @@ __pycache__/
 /kernel-5.10/src/
 /kernel-5.10/.prepare-*/
 
+# 7.3 内核的构建目录、基线包和产物
+/kernel-7.3/linux/
+/kernel-7.3/build/
+/kernel-7.3/out/
+/kernel-7.3/src/
+/kernel-7.3/.prepare-*/
+
+# U-Boot 和 ATF 的源码树与产物
+/u-boot-mainline/src/
+/u-boot-mainline/build/
+/u-boot-mainline/out/
+
+# 桌面适配包的产物
+/desktop/tyc4a-tuning/out/
+
 # 一键构建的缓存和产物
 /cache/
 /out/

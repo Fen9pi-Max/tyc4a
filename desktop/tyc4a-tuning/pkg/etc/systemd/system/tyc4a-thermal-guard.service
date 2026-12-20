@@ -1,0 +1,13 @@
+[Unit]
+Description=TYC4A thermal frequency guard (hot at 86.5 C, hard at 88 C)
+After=multi-user.target armbian-hardware-optimize.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/tyc4a-thermal-guard
+Restart=always
+RestartSec=1
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+# Chromium on the TYC4A. Read last, hence the "zz".
+#
+# Debian's chromium.d/dev-shm adds --disable-dev-shm-usage when /dev/shm
+# is smaller than 3.8 GB. The laptop has 4 GB of memory, so /dev/shm is
+# about 2 GB and every launch would spill shared memory into /tmp on the
+# eMMC, which makes the interface lag. 2 GB is enough here.
+#
+# Then the HTTP cache goes to /run (memory) with a fixed size, so that
+# the eMMC is not written to while browsing.
+#
+# What is not here: hardware video decoding. The Chromium of the Z96A
+# image is a special build (+rkmpp) that goes through Rockchip's MPP,
+# and that needs the vendor MPP kernel driver; neither is available for
+# this kernel and this distribution. See README.md.
+
+CHROMIUM_FLAGS="$(printf '%s' "$CHROMIUM_FLAGS" | sed -e 's/[[:space:]]*--disable-dev-shm-usage//g')"
+
+_cache=${XDG_RUNTIME_DIR:-/run/user/0}
+mkdir -p "$_cache/chromium-cache" 2>/dev/null || _cache=/tmp
+
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --disk-cache-dir=$_cache/chromium-cache"
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --disk-cache-size=268435456"
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --num-raster-threads=4"
+
+unset _cache

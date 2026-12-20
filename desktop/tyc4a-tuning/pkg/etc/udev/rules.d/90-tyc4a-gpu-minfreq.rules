@@ -1,0 +1,3 @@
+# Keep the GPU at 400 MHz or more, as the Z96A image does: below that
+# the desktop stutters.
+ACTION=="add", SUBSYSTEM=="devfreq", KERNEL=="fde60000.gpu", ATTR{min_freq}="400000000"

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Keep the cache of the desktop session in memory (XDG_RUNTIME_DIR is a
+# tmpfs): it is lost at logout, and the eMMC is spared what the apps write
+# there. The Mesa shader cache stays on disk: rebuilding the shaders after
+# every boot costs more than the cache writes.
+[ -n "${XDG_RUNTIME_DIR:-}" ] || exit 0
+mkdir -p "${XDG_RUNTIME_DIR}/xdg-cache" 2>/dev/null || exit 0
+echo "XDG_CACHE_HOME=${XDG_RUNTIME_DIR}/xdg-cache"
+[ -n "${HOME:-}" ] && echo "MESA_SHADER_CACHE_DIR=${HOME}/.cache/mesa_shader_cache"
+exit 0

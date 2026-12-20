@@ -1,0 +1,13 @@
+[Unit]
+Description=Backlight off while the lid of the TYC4A is closed
+After=systemd-logind.service
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/default/tyc4a-lid-blank
+ExecStart=/usr/local/bin/tyc4a-lid-blank
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
