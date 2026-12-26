@@ -13,6 +13,13 @@
 # and that needs the vendor MPP kernel driver; neither is available for
 # this kernel and this distribution. See README.md.
 
+# ANGLE on top of OpenGL ES, straight away. Left to itself Chromium first
+# tries ANGLE on desktop GL, which fails here (Mesa's Panfrost gives 3.1,
+# that backend wants more), logs an error and then falls back to GLES. With
+# this it goes to the hardware on the first try. Measured on the board on
+# 2026-12-26: the GPU process holds card1 and renderD128 and maps Mesa.
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --use-angle=gles"
+
 CHROMIUM_FLAGS="$(printf '%s' "$CHROMIUM_FLAGS" | sed -e 's/[[:space:]]*--disable-dev-shm-usage//g')"
 
 _cache=${XDG_RUNTIME_DIR:-/run/user/0}

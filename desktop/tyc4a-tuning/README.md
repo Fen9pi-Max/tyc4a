@@ -44,12 +44,15 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 
 - **1.1**（2026-12-26）：五个服务加 `ConditionKernelVersion=>=7`，只在主线内核下运行。设备的 5.10 和 7.3 共用一个根文件系统，
   5.10 那边有自己的音频、合盖服务（`install-kernel.sh` 给它们加了 `<7` 的条件），两边各管各的。只给 7.3 镜像用的话这一条没有影响。
+- **1.2**（2026-12-26）：`zz-tyc4a-perf` 加 `--use-angle=gles`。Chromium 默认先试 ANGLE 的桌面 GL 后端，
+  在 Panfrost 上失败（Mesa 给的是 OpenGL 3.1，那个后端要更高）再退到 GLES，能用但多一次失败的尝试；
+  加了之后第一次就走硬件。设备上实测：GPU 进程打开 `card1`、`renderD128`，映射 Mesa，GL 初始化零报错。
 - 1.0（2026-12-21）：初版。
 
 ## 构建
 
 ```sh
-./build.sh                 # out/tyc4a-tuning_1.1_all.deb
+./build.sh                 # out/tyc4a-tuning_1.2_all.deb
 ```
 
 只有脚本和配置，任何 Debian/Ubuntu 机器上都能打包。打包前每个脚本都过一遍语法检查。
@@ -58,7 +61,7 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 
 ```sh
 apt install adbd                       # 可选，ADB 用
-dpkg -i --force-confnew tyc4a-tuning_1.1_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
+dpkg -i --force-confnew tyc4a-tuning_1.2_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
 systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio
 ```
 
@@ -79,11 +82,11 @@ systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio
 | 项目 | 状态 |
 | --- | --- |
 | CPU 策略 `performance` | **已上机**。切换后空闲 21 °C。对照实验（4 轮一致）：空闲后第一次启动比 ondemand 快 10–12%，起终端 117–119 ms 对 129–130 ms；连续负载只差 3% |
-| GPU 最低 400 MHz | **已上机**：`min_freq` 写进去了。GPU 的 devfreq 节点在这版内核里是 `fde60000.devfreq`，udev 规则匹配的是 `fde60000.gpu`——**规则本身有没有在开机时触发没验证**，这次是手写的 |
+| GPU 最低 400 MHz | **已上机**：`min_freq` 写进去了。`udevadm test` 显示规则命中（设备名 `fde60000.gpu`）；开机时实际触发**还没经历一次重启** |
 | `tyc4a-thermal-guard` | 在跑。温度阈值照抄 Z96A（86.5 °C / 88 °C），**没有触发过**，这台的散热曲线没看 |
 | `tyc4a-lid-blank` | 在跑；合盖的极性沿用 5.10 设备树，**没有合盖试过**；反了就设 `TYC4A_LID_INVERT=1` |
 | `tyc4a-audio` | 在跑，日志：`ALSA default is card 1 (rockchiprk809co)`。wireplumber 规则里的节点名（`alsa_output.platform-rk809-*`）**没有对过**；**没有试听**扬声器、耳机、麦克风 |
 | `tyc4a-geoip-timezone` | 执行过一次；时区对不对没看 |
 | `tyc4a-adb` | **失败**：系统里没有 `adbd`（`apt install adbd`）。板子当 KVM 用（HID gadget）和 ADB 抢同一个控制器，那套脚本启动前要先 `systemctl stop tyc4a-adb` |
-| Chromium 参数 | 装了 `zz-tyc4a-perf`；Chromium 的 GPU 进程有没有用上 Panfrost **没有看** |
+| Chromium 参数 | **已上机**（带窗口，桌面用户 `z`）：默认参数下 GPU 进程已经用的是硬件（打开 `card1`、`renderD128`，Mesa 的 `libgallium`），但要先失败一次再退到 GLES；加 `--use-angle=gles` 后零报错。`glxgears` 在桌面上 79.5 FPS。**网页视频解码仍是软件的** |
 | 5.10 下 | 五个服务带了 `>=7` 的条件，**没有回到 5.10 验证过它们确实没跑**。`/etc/default/cpufrequtils` 是共用的，5.10 下也会变成 performance；原文件备份在设备的 `/root/tyc4a-before-tuning-20261226/` |
