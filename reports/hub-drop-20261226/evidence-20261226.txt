@@ -1,0 +1,122 @@
+# Evidence for the hub drop, collected on the board 2026-12-26 22:22 .. 23:58 CST, Linux 7.3.7-tyc4a
+## 1. kernel trace of one panel enable with the HDMI output active: 2.5 ms before the hub interrupt, 0.3 ms after
+Traced with the function tracer (clock: mono). Times are relative to the first hub_irq after the xrandr call.
+
+### 1a. from the xrandr call to the interrupt: clocks, resets, PHY power, panel power, GPIO, AUX
+    +8.3390 ms cpu000 <idle>   clk_enable                             <- 
+    +8.3410 ms cpu000 <idle>   clk_enable                             <- 
+   +25.0020 ms cpu000 <idle>   clk_enable                             <- 
+   +25.0040 ms cpu000 <idle>   clk_enable                             <- 
+   +27.8760 ms cpu002 Xorg     vop2_crtc_atomic_enable                <- 
+   +27.8770 ms cpu002 Xorg     clk_prepare                            <- 
+   +27.8800 ms cpu002 Xorg     clk_enable                             <- 
+   +27.8980 ms cpu002 Xorg     clk_set_rate                           <- 
+   +28.1650 ms cpu002 Xorg     panel_edp_prepare                      <- 
+   +28.1760 ms cpu002 Xorg     clk_enable                             <- 
+   +28.1800 ms cpu002 Xorg     clk_enable                             <- 
+   +28.1830 ms cpu002 Xorg     clk_enable                             <- 
+   +28.1870 ms cpu002 Xorg     clk_prepare                            <- 
+   +28.1880 ms cpu002 Xorg     clk_enable                             <- 
+   +28.1890 ms cpu002 Xorg     rockchip_dp_poweron                    <- 
+   +28.1890 ms cpu002 Xorg     clk_prepare                            <- 
+   +28.1900 ms cpu002 Xorg     clk_enable                             <- 
+   +28.1910 ms cpu002 Xorg     reset_control_assert                   <- 
+   +28.2720 ms cpu002 Xorg     reset_control_deassert                 <- 
+   +28.2730 ms cpu002 Xorg     reset_control_assert                   <- 
+   +28.3080 ms cpu002 Xorg     reset_control_deassert                 <- 
+   +28.3110 ms cpu002 Xorg     phy_power_on                           <- 
+   +28.3120 ms cpu002 Xorg     rockchip_edp_phy_power_on              <- 
+   +28.3130 ms cpu002 Xorg     clk_prepare                            <- 
+   +28.3150 ms cpu002 Xorg     clk_enable                             <- 
+   +39.7820 ms cpu002 Xorg     panel_edp_resume                       <- 
+   +39.7850 ms cpu002 Xorg     regulator_enable                       <- 
+   +39.7930 ms cpu002 Xorg     gpiod_set_value_cansleep               <- 
+   +39.7980 ms cpu002 Xorg     drm_dp_dpcd_set_powered                <- 
+   +39.8080 ms cpu002 Xorg     rockchip_dp_drm_encoder_enable         <- 
+   +39.8090 ms cpu002 Xorg     clk_prepare                            <- 
+   +39.8100 ms cpu002 Xorg     clk_enable                             <- 
+   +39.8360 ms cpu002 Xorg     analogix_dp_bridge_atomic_enable       <- 
+
+### 1b. every traced function in the last 2.5 ms before the interrupt
+   -0.2630 ms cpu002 Xorg     analogix_dp_reset                        <- 
+   -0.2050 ms cpu002 Xorg     analogix_dp_swreset                      <- 
+   -0.2040 ms cpu002 Xorg     analogix_dp_init_analog_param            <- 
+   -0.1970 ms cpu002 Xorg     analogix_dp_init_interrupt               <- 
+   -0.1900 ms cpu002 Xorg     analogix_dp_enable_sw_function           <- 
+   -0.1890 ms cpu002 Xorg     analogix_dp_config_interrupt             <- 
+   -0.1850 ms cpu002 Xorg     analogix_dp_init_hpd                     <- 
+   -0.1820 ms cpu002 Xorg     analogix_dp_init_aux                     <- 
+   -0.1810 ms cpu002 Xorg     analogix_dp_set_analog_power_down        <- 
+        ... x2
+   -0.1410 ms cpu002 Xorg     panel_edp_resume                         <- 
+   -0.1380 ms cpu002 Xorg     regulator_enable                         <- 
+   -0.1300 ms cpu002 Xorg     gpiod_set_value_cansleep                 <- 
+   -0.1300 ms cpu002 Xorg     gpiod_set_value_nocheck                  <- 
+   -0.1290 ms cpu002 Xorg     gpiod_set_raw_value_commit               <- 
+   -0.1270 ms cpu002 Xorg     rockchip_gpio_set                        <- 
+   -0.1250 ms cpu002 Xorg     drm_dp_dpcd_set_powered                  <- 
+   -0.1210 ms cpu002 Xorg     analogix_dp_bridge_atomic_pre_enable     <- 
+   -0.1180 ms cpu002 Xorg     drm_atomic_helper_commit_encoder_bridge_enable <- 
+   -0.1150 ms cpu002 Xorg     rockchip_dp_drm_encoder_enable           <- 
+   -0.1140 ms cpu002 Xorg     clk_prepare                              <- 
+   -0.1130 ms cpu002 Xorg     clk_enable                               <- 
+   -0.0880 ms cpu002 Xorg     drm_atomic_bridge_chain_enable           <- 
+   -0.0870 ms cpu002 Xorg     analogix_dp_bridge_atomic_enable         <- 
+   -0.0630 ms cpu002 Xorg     analogix_dp_init_analog_func             <- 
+   -0.0620 ms cpu002 Xorg     analogix_dp_set_analog_power_down        <- 
+   -0.0230 ms cpu000 <idle>   ehci_irq                                 <- 
+   -0.0050 ms cpu002 Xorg     analogix_dp_detect_hpd                   <- 
+   -0.0040 ms cpu002 Xorg     analogix_dp_get_plug_in_status           <- 
+   +0.0000 ms cpu000 <idle>   hub_irq                                  <- 
+   +0.0310 ms cpu000 kworker/0:1 hub_event                                <- 
+   +0.0350 ms cpu000 kworker/0:1 pm_runtime_barrier                       <- 
+   +0.0880 ms cpu000 kworker/0:1 phy_notify_disconnect                    <- 
+   +0.1100 ms cpu000 kworker/0:1 usb_disconnect                           <- 
+   +0.1660 ms cpu000 kworker/0:1 pm_runtime_barrier                       <- 
+   +0.1680 ms cpu000 kworker/0:1 usb_disconnect                           <- 
+   +0.1800 ms cpu000 kworker/0:1 pm_runtime_barrier                       <- 
+   +0.2590 ms cpu000 kworker/0:1 pm_runtime_remove                        <- 
+   +0.2630 ms cpu000 kworker/0:1 pm_runtime_reinit                        <- 
+
+## 2. three more panel enables: the interrupt against each step of the eDP power-up (ms)
+| step | round 1 | round 2 | round 3 |
+| --- | --- | --- | --- |
+| vop2_crtc_atomic_enable entered -> hub_irq | 11.970 | 12.016 | 12.096 |
+| rockchip_dp_poweron entered -> hub_irq | 11.665 | 11.709 | 11.703 |
+| phy_power_on (eDP PHY) -> hub_irq | 11.549 | 11.596 | 11.601 |
+| analogix_dp_reset -> hub_irq | 0.278 | 0.330 | 0.326 |
+| first analogix_dp_set_analog_power_down -> hub_irq | 0.194 | 0.248 | 0.244 |
+| last analogix_dp_set_analog_power_down -> hub_irq | 0.077 | 0.133 | 0.128 |
+| hub_irq after the xrandr call | 38.258 | 38.720 | 44.374 |
+
+## 3. the eDP device kept powered (power/control = on): the interrupt still comes, now before analogix_dp_init_analog_func
+   -0.4450 ms cpu000 Xorg     drm_atomic_bridge_chain_check            <- 
+   -0.4360 ms cpu000 Xorg     analogix_dp_bridge_atomic_check          <- 
+   -0.4340 ms cpu000 Xorg     rockchip_dp_drm_encoder_atomic_check     <- 
+   -0.4240 ms cpu000 Xorg     drm_atomic_helper_commit                 <- 
+   -0.4070 ms cpu000 Xorg     drm_atomic_helper_commit_tail_rpm        <- 
+   -0.4060 ms cpu000 Xorg     drm_atomic_helper_commit_encoder_bridge_disable <- 
+   -0.4060 ms cpu000 Xorg     drm_atomic_helper_commit_encoder_bridge_post_disable <- 
+   -0.4050 ms cpu000 Xorg     drm_atomic_helper_commit_crtc_disable    <- 
+   -0.4010 ms cpu000 Xorg     drm_atomic_helper_commit_crtc_set_mode   <- 
+   -0.4000 ms cpu000 Xorg     rockchip_dp_drm_encoder_mode_set         <- 
+   -0.3950 ms cpu000 Xorg     drm_atomic_helper_commit_crtc_enable     <- 
+   -0.3940 ms cpu000 Xorg     vop2_crtc_atomic_enable                  <- 
+   -0.3730 ms cpu000 Xorg     clk_set_rate                             <- 
+   -0.1150 ms cpu000 Xorg     drm_atomic_helper_commit_encoder_bridge_pre_enable <- 
+   -0.1130 ms cpu000 Xorg     drm_atomic_bridge_chain_pre_enable       <- 
+   -0.1120 ms cpu000 Xorg     panel_bridge_atomic_pre_enable           <- 
+   -0.1110 ms cpu000 Xorg     drm_panel_prepare                        <- 
+   -0.1100 ms cpu000 Xorg     panel_edp_prepare                        <- 
+   -0.1000 ms cpu000 Xorg     panel_edp_resume                         <- 
+   -0.0980 ms cpu000 Xorg     regulator_enable                         <- 
+   -0.0820 ms cpu000 Xorg     analogix_dp_bridge_atomic_pre_enable     <- 
+   -0.0810 ms cpu000 Xorg     drm_atomic_helper_commit_encoder_bridge_enable <- 
+   -0.0790 ms cpu000 Xorg     rockchip_dp_drm_encoder_enable           <- 
+   -0.0550 ms cpu000 Xorg     drm_atomic_bridge_chain_enable           <- 
+   -0.0540 ms cpu000 Xorg     analogix_dp_bridge_atomic_enable         <- 
+   -0.0260 ms cpu000 Xorg     ehci_irq                                 <- 
+   +0.0000 ms cpu000 Xorg     hub_irq                                  <- 
+   +0.0480 ms cpu000 Xorg     analogix_dp_init_analog_func             <- 
+   +0.0490 ms cpu000 Xorg     analogix_dp_set_analog_power_down        <- 
+   +0.1000 ms cpu000 kworker/0:2 hub_event                                <- 

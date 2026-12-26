@@ -1,7 +1,9 @@
 #!/bin/bash
-# Log what goes on around the USB hub of keyboard and touchpad dropping off
-# the bus (seen on the board 2026-12-26 22:22 .. 22:51, four times, cause not
-# known). Everything here only reads.
+# Log what goes on around a fault that comes and goes. Written for the USB hub
+# of keyboard and touchpad dropping off the bus (2026-12-26 22:22 .. 22:51,
+# four times); what it logged pointed at the screen waking up, and the cause
+# turned out to be the panel being powered on while the HDMI output is active
+# (reports/hub-drop-20261226/). Everything here only reads.
 #
 #   /root/tyc4a-hub-monitor.log
 #

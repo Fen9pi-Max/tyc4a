@@ -1,0 +1,16 @@
+## 4. the read-only monitor around the drop of 23:05:46 (the screen was off from idle; the lid was opened by an injected switch event and the desktop woke the screen)
+    -0.64 s  23:05:45.538 switch event0 gpio-key-lid: code 0 -> 1
+    +0.00 s  23:05:46.180 switch event0 gpio-key-lid: code 0 -> 0
+## 5. kernel messages of the four spontaneous drops of that evening
+[    0.773252] usb 4-1: new high-speed USB device number 2 using ehci-platform
+[    8.357967] usb 4-1: USB disconnect, device number 2
+[    9.477212] usb 4-1: new high-speed USB device number 4 using ehci-platform
+[  589.279406] usb 4-1: USB disconnect, device number 4
+[  589.854960] usb 4-1: new high-speed USB device number 6 using ehci-platform
+[ 1387.975619] usb 4-1: USB disconnect, device number 6
+[ 1388.521042] usb 4-1: new high-speed USB device number 9 using ehci-platform
+[ 1702.036274] usb 4-1: USB disconnect, device number 9
+[ 1702.636104] usb 4-1: new high-speed USB device number 11 using ehci-platform
+[ 2549.507540] usb 4-1: USB disconnect, device number 11
+[ 2550.084425] usb 4-1: new high-speed USB device number 13 using ehci-platform
+[ 3147.178726] usb 4-1: USB disconnect, device number 13
