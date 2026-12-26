@@ -21,7 +21,13 @@ import time
 EVENT_FMT = "llHHi"
 EVENT_SIZE = struct.calcsize(EVENT_FMT)
 EV_SW, SW_LID = 0x05, 0x00
-EVIOCGSW = 0x80000000 | (0x45 << 16) | (0x1B << 8) | 4   # _IOC(READ, 'E', 0x1b, 4)
+# _IOC(dir, type, nr, size): dir | size << 16 | type << 8 | nr. Read the
+# bitmap of the switches a device has (EVIOCGBIT(EV_SW, 8)) and the state
+# they are in (EVIOCGSW(8)). With type and size in the other order every
+# ioctl fails with EINVAL, and no lid is ever found: that was the first
+# version, so this service never did anything.
+EVIOCGBIT_SW = 0x80000000 | (8 << 16) | (0x45 << 8) | 0x25
+EVIOCGSW = 0x80000000 | (8 << 16) | (0x45 << 8) | 0x1b
 INVERT = os.environ.get("TYC4A_LID_INVERT", "0") in ("1", "true", "yes")
 
 
@@ -34,12 +40,18 @@ def backlight():
 
 
 def lid_device():
-    """A device node that reports SW_LID, by what it can do, not by name."""
+    """A device node that reports SW_LID, by what it can do, not by name.
+
+    EVIOCGBIT(EV_SW) tells which switches a device has; EVIOCGSW tells which
+    are on. Looking for the lid in the state finds it only while it is closed
+    (the first version did, so the lid was never found while the laptop was
+    open, which is when this starts).
+    """
     for node in sorted(glob.glob("/dev/input/event*")):
         try:
             with open(node, "rb", buffering=0) as f:
-                bits = bytearray(4)
-                fcntl.ioctl(f, EVIOCGSW, bits)
+                bits = bytearray(8)
+                fcntl.ioctl(f, EVIOCGBIT_SW, bits)
                 if bits[0] & (1 << SW_LID):
                     return node
         except OSError:
@@ -48,7 +60,7 @@ def lid_device():
 
 
 def lid_closed(fd):
-    bits = bytearray(4)
+    bits = bytearray(8)
     fcntl.ioctl(fd, EVIOCGSW, bits)
     closed = bool(bits[0] & (1 << SW_LID))
     return not closed if INVERT else closed

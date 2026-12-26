@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Brightness keys of the TYC4A on the mainline kernel.
+
+The two ADC keys "light down" and "light up" report KEY_BRIGHTNESSDOWN and
+KEY_BRIGHTNESSUP. (Until 2026-12-26 the device tree had them as F10 and F11,
+and nothing ever changed the brightness.) xfce4-power-manager changes the
+brightness only through the BACKLIGHT property of an X output, which the
+modesetting driver does not provide on this system, so no program acted on
+the keys. This does: it watches the input devices that have the two keys
+and steps the brightness of the panel. It runs as a system service, so the
+keys work in the display manager and in any desktop.
+
+Step and floor, in percent of the range, in /etc/default/tyc4a-brightness-keys:
+  TYC4A_BRIGHTNESS_STEP=6   one step per press; holding the key repeats
+  TYC4A_BRIGHTNESS_MIN=6    the lowest level the keys go down to
+"""
+import errno
+import fcntl
+import glob
+import os
+import select
+import struct
+import time
+
+EVENT_FMT = "llHHi"            # struct input_event on a 64-bit userland
+EVENT_SIZE = struct.calcsize(EVENT_FMT)
+EV_KEY = 0x01
+# _IOC(dir, type, nr, size): dir | size << 16 | type << 8 | nr. Read the
+# bitmap of the keys a device has (EVIOCGBIT(EV_KEY, 96)). With type and
+# size in the other order every ioctl fails with EINVAL, and no device
+# is ever found (that was the first version).
+EVIOCGBIT_KEY = 0x80000000 | (96 << 16) | (0x45 << 8) | 0x21
+KEY_BRIGHTNESSDOWN, KEY_BRIGHTNESSUP = 224, 225
+REPEAT_MS = 100                # fastest one step per this while the key is held
+SCAN_INTERVAL = 5              # seconds between looks for devices that came or went
+
+STEP = int(os.environ.get("TYC4A_BRIGHTNESS_STEP", "6"), 0)
+FLOOR = int(os.environ.get("TYC4A_BRIGHTNESS_MIN", "6"), 0)
+
+
+def backlight():
+    """The sysfs directory of the first backlight device, if there is one."""
+    for d in sorted(glob.glob("/sys/class/backlight/*")):
+        if os.path.isfile(f"{d}/brightness") and os.path.isfile(f"{d}/max_brightness"):
+            return d
+    return None
+
+
+def read_int(path, default=0):
+    try:
+        with open(path) as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        return default
+
+
+def has_brightness_keys(fd):
+    bits = bytearray(96)
+    fcntl.ioctl(fd, EVIOCGBIT_KEY, bits)
+    return all(bits[c // 8] & (1 << (c % 8)) for c in (KEY_BRIGHTNESSDOWN, KEY_BRIGHTNESSUP))
+
+
+def key_devices():
+    """The devices that have both brightness keys, by what they can do, not by name."""
+    found = []
+    for node in sorted(glob.glob("/dev/input/event*")):
+        try:
+            fd = os.open(node, os.O_RDONLY | os.O_NONBLOCK)
+            if has_brightness_keys(fd):
+                found.append((node, fd))
+            else:
+                os.close(fd)
+        except OSError:
+            continue
+    return found
+
+
+def step(bl, up):
+    maximum = read_int(f"{bl}/max_brightness", 255)
+    current = read_int(f"{bl}/brightness")
+    by = max(1, round(maximum * STEP / 100))
+    floor = max(1, round(maximum * FLOOR / 100))
+    new = min(maximum, current + by) if up else max(floor, current - by)
+    if new == current:
+        return
+    try:
+        with open(f"{bl}/brightness", "w") as f:
+            f.write(f"{new}\n")
+    except OSError as e:
+        print(f"tyc4a-brightness-keys: cannot set brightness: {e}", flush=True)
+        return
+    print(f"tyc4a-brightness-keys: {'up' if up else 'down'}: {current} -> {new} of {maximum}", flush=True)
+
+
+def close(watched):
+    for _, fd in watched:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+
+def events(fd):
+    """The events waiting on a device, or None when the device is gone."""
+    try:
+        data = os.read(fd, EVENT_SIZE * 16)
+    except OSError as e:
+        if e.errno == errno.EAGAIN:
+            return []            # nothing waiting after all
+        return None              # ENODEV: the device was unplugged
+    return [struct.unpack(EVENT_FMT, data[off:off + EVENT_SIZE])
+            for off in range(0, len(data) - EVENT_SIZE + 1, EVENT_SIZE)]
+
+
+def main():
+    bl = backlight()
+    if not bl:
+        print("tyc4a-brightness-keys: no backlight device, nothing to do", flush=True)
+        return 1
+
+    print(f"tyc4a-brightness-keys: backlight {bl}, step {STEP}%, floor {FLOOR}%", flush=True)
+    watched = []                # [(node, fd)] of the devices being read
+    last_step = 0.0
+    while True:
+        # Keys come and go with the devices (USB, and the ADC keys at any
+        # time): look again every few seconds. A device that is gone reports
+        # an error forever, so it has to be dropped here, not skipped there:
+        # the first version kept it, read it, and read it, at 90% of a CPU.
+        fresh = key_devices()
+        if sorted(node for node, _ in fresh) != sorted(node for node, _ in watched):
+            close(watched)
+            watched = fresh
+            print("tyc4a-brightness-keys: watching " + (
+                ", ".join(sorted(node for node, _ in watched)) or "nothing yet: no device has the keys"), flush=True)
+        else:
+            close(fresh)
+        if not watched:
+            time.sleep(SCAN_INTERVAL)
+            continue
+        ready, _, _ = select.select([fd for _, fd in watched], [], [], SCAN_INTERVAL)
+        gone = False
+        for node, fd in watched:
+            if fd not in ready:
+                continue
+            packet = events(fd)
+            if packet is None:
+                gone = True          # dropped below, after the others are read
+                continue
+            for _, _, kind, code, value in packet:
+                if kind != EV_KEY or value not in (1, 2):
+                    continue
+                if code not in (KEY_BRIGHTNESSDOWN, KEY_BRIGHTNESSUP):
+                    continue
+                now = time.monotonic()
+                if value == 2 and (now - last_step) * 1000 < REPEAT_MS:
+                    continue
+                last_step = now
+                step(bl, code == KEY_BRIGHTNESSUP)
+        if gone:
+            # Start over with the devices there are now. What the others had
+            # queued is read above: closing an event device throws it away.
+            close(watched)
+            watched = []
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

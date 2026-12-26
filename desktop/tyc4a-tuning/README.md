@@ -3,8 +3,9 @@
 记录时间 2026-12-21，2026-12-26 更新；作者 ZCode（GLM），执行端 user。
 
 把 Z96A 镜像里那一组 `z96a-*` 桌面适配，按 TYC4A 的硬件和 XFCE 桌面重做成一个 deb 包。
-**2026-12-26 晚装到了设备上**（主线 7.3 内核，版本 1.1）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备都在跑，等级实测；
-没验证的列在下面"上机要确认的"。
+**2026-12-26 晚装到了设备上**（主线 7.3 内核，现在是版本 1.4）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备、亮度键在跑；
+等级实测的见下面"上机结果"，没验证的也列在那里。亮度键和合盖这一晚上查出来的问题、连同我自己的错，记在
+[`reports/brightness-7.3-20261226/`](../../reports/brightness-7.3-20261226/README.md)。
 
 和 [`desktop/`](../README.md) 那个 `tyc4a-desktop` 的关系：那个是 5.10 内核上的 XFCE 桌面包，它的温度守卫和 CPU 策略写死在安装脚本里。这一包只做"调优"，不装桌面，可以和它并
 存，同名的那份温度守卫被这一包接手。
@@ -32,6 +33,8 @@ Z96A 镜像里的做法都读过原件，下面的实现是照着同样的机制
   `/etc/default/cpufrequtils` 里写 `MAX_SPEED=1992000`，或者在 `/etc/default/tyc4a-thermal-guard` 里写 `CPU_MAX_COOL=1992000`。
 - **没有 `align_trips`**。Z96A 的守卫会去改内核的被动温控触发点，但它的内核配置没开可写触发点，写了也不生效。
 - **没有 `z96a-pwrkey-filter`**。那是给 RK817 机器"插直流电源时电源键抖动"准备的，这块板子有没有这个问题没有记录。
+- **多了亮度键服务**。Z96A 不需要：TYC4A 的两个亮度键是 ADC 按键，设备树里一直写成 F10/F11（内核补丁 `0006` 改成亮度键），
+  改对之后 xfce4-power-manager 在这台机器上也调不了背光，所以由系统级的 `tyc4a-brightness-keys` 来管。
 
 ### 没有做的：Chromium 硬解
 
@@ -42,17 +45,29 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 
 ## 版本
 
-- **1.1**（2026-12-26）：五个服务加 `ConditionKernelVersion=>=7`，只在主线内核下运行。设备的 5.10 和 7.3 共用一个根文件系统，
-  5.10 那边有自己的音频、合盖服务（`install-kernel.sh` 给它们加了 `<7` 的条件），两边各管各的。只给 7.3 镜像用的话这一条没有影响。
+- **1.4**（2026-12-26）：修 1.3 和更早的几个错，都是本包自己的。
+  - 两个 Python 脚本里 ioctl 请求号的编码写反了（`_IOC` 是 `dir | size << 16 | type << 8 | nr`），所有 ioctl 都返回 `EINVAL` 又被吞掉。
+    **`tyc4a-lid-blank` 从 12-21 起从来没找到过盖子**；它找设备还用错了 ioctl（开关的状态而不是能力），一并改了。
+  - `tyc4a-brightness-keys` 在被监视的键盘拔掉后空转，占一个核的 87%（键盘的 USB Hub 自己断开时暴露出来的）。
+    改成设备消失就重扫、每 5 秒补扫；真机上用 USB 的 `authorized` 开关做断开重连验证，测试在 `tests/brightness-keys-loop.py`。
+  - 背光的 udev 规则换成 `91-tyc4a-backlight.rules`（`video` 组可写）。1.3 那条 `uaccess` 只对 `/dev` 下的设备节点有用，
+    背光是 sysfs 属性，不起作用。
+- **1.3**（2026-12-26）：亮度键。`tyc4a-brightness-keys` 服务读 ADC 按键里的亮度键（`KEY_BRIGHTNESSDOWN/UP`），直接写面板背光；
+  配置 `/etc/default/tyc4a-brightness-keys`（步长 6%，最低 6%）。
+  起因：设备树里这两个键一直写成 F10/F11（内核补丁 `0006` 改成亮度键），而 xfce4-power-manager 只会经 X 输出的
+  `BACKLIGHT` 属性调背光，modesetting 驱动在这套系统上不提供这个属性，所以亮度键从来没人管。
 - **1.2**（2026-12-26）：`zz-tyc4a-perf` 加 `--use-angle=gles`。Chromium 默认先试 ANGLE 的桌面 GL 后端，
   在 Panfrost 上失败（Mesa 给的是 OpenGL 3.1，那个后端要更高）再退到 GLES，能用但多一次失败的尝试；
   加了之后第一次就走硬件。设备上实测：GPU 进程打开 `card1`、`renderD128`，映射 Mesa，GL 初始化零报错。
+- **1.1**（2026-12-26）：五个服务加 `ConditionKernelVersion=>=7`，只在主线内核下运行。设备的 5.10 和 7.3 共用一个根文件系统，
+  5.10 那边有自己的音频、合盖服务（`install-kernel.sh` 给它们加了 `<7` 的条件），两边各管各的。只给 7.3 镜像用的话这一条没有影响。
 - 1.0（2026-12-21）：初版。
 
 ## 构建
 
 ```sh
-./build.sh                 # out/tyc4a-tuning_1.2_all.deb
+./build.sh                 # out/tyc4a-tuning_1.4_all.deb
+python3 tests/brightness-keys-loop.py     # 不用设备：用假设备跑亮度键服务的主循环
 ```
 
 只有脚本和配置，任何 Debian/Ubuntu 机器上都能打包。打包前每个脚本都过一遍语法检查。
@@ -61,11 +76,13 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 
 ```sh
 apt install adbd                       # 可选，ADB 用
-dpkg -i --force-confnew tyc4a-tuning_1.2_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
-systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio
+dpkg -i --force-confnew tyc4a-tuning_1.4_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
+systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio tyc4a-brightness-keys
 ```
 
-五个服务开机自启：
+升级安装后已经起来的服务不会自己重启，要带上 `restart` 那一行（或重启）。
+
+六个服务开机自启：
 
 | 服务 | 作用 |
 | --- | --- |
@@ -74,6 +91,7 @@ systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio
 | `tyc4a-adb` | ADB gadget，USB 设备控制器出现时由 udev 拉起 |
 | `tyc4a-geoip-timezone` | 联网后按时区服务器设时区；`/etc/default/tyc4a-tuning` 里 `TYC4A_GEOIP=off` 关掉 |
 | `tyc4a-audio` | ALSA 默认设备指向 RK809 |
+| `tyc4a-brightness-keys` | 亮度键调面板背光（不依赖桌面） |
 
 ## 上机要确认的
 
@@ -84,9 +102,12 @@ systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio
 | CPU 策略 `performance` | **已上机**。切换后空闲 21 °C。对照实验（4 轮一致）：空闲后第一次启动比 ondemand 快 10–12%，起终端 117–119 ms 对 129–130 ms；连续负载只差 3% |
 | GPU 最低 400 MHz | **已上机**：`min_freq` 写进去了。`udevadm test` 显示规则命中（设备名 `fde60000.gpu`）；开机时实际触发**还没经历一次重启** |
 | `tyc4a-thermal-guard` | 在跑。温度阈值照抄 Z96A（86.5 °C / 88 °C），**没有触发过**，这台的散热曲线没看 |
-| `tyc4a-lid-blank` | 在跑；合盖的极性沿用 5.10 设备树，**没有合盖试过**；反了就设 `TYC4A_LID_INVERT=1` |
-| `tyc4a-audio` | 在跑，日志：`ALSA default is card 1 (rockchiprk809co)`。wireplumber 规则里的节点名（`alsa_output.platform-rk809-*`）**没有对过**；**没有试听**扬声器、耳机、麦克风 |
+| `tyc4a-lid-blank` | 在跑。1.4 之前它**从来没找到过盖子**（ioctl 编码和找设备的写法都错）。现在：开盖时读数 0（极性对）；注入合盖/开盖：亮度归零、恢复到合盖前的值，10 毫秒内动作。和桌面叠加也对：屏幕被桌面空闲关掉后开盖，桌面会叫醒屏幕，亮度回到原值。**真实合盖没试**；反了就设 `TYC4A_LID_INVERT=1` |
+| 亮度键 | 设备树里的键码改对了（补丁 `0006`），`adc-keys` 报 224/225。服务**注入验证通过**：按一下 ±15（255 级），下限停在 15、上限 255，按住每 100 毫秒一步；ADC 按键和键盘的 Consumer Control 两处都管；键盘拔掉后不空转、回来后 5 秒内重新盯上。**按真实按键的结果待用户确认**。背光底层实测正常：亮度 255 时 PWM 占空比 100%、120 时 47%、0 时关闭。屏幕在 5 分钟无操作后被桌面关掉（DPMS），不是故障；开盖会叫醒 |
+| 背光的权限 | **已上机**：`91-tyc4a-backlight.rules` 让 `brightness` 对 `video` 组可写（`-rw-rw-r-- root video`），桌面用户 `z` 在这个组里，写成功 |
+| 键盘的 USB Hub | 12-26 晚这个 Hub 30 分钟里自己断开四次（各约 1.5 秒），**原因未明**，和本包无关；见 [`reports/brightness-7.3-20261226/`](../../reports/brightness-7.3-20261226/README.md)，设备上挂着 [`tools/hub-monitor/`](../../tools/hub-monitor/README.md) 记录下一次 |
+| `tyc4a-audio` | 在跑，日志：`ALSA default is card 1 (rockchiprk809co)`。12-26 晚放了两段测试音（扬声器、耳机）并录了一段回放，**听到什么等用户说**；驱动的插孔开关报"没插耳机"；麦克风底噪正常，单麦在左声道。wireplumber 规则里的节点名（`alsa_output.platform-rk809-*`）没有单独对过 |
 | `tyc4a-geoip-timezone` | 执行过一次；时区对不对没看 |
 | `tyc4a-adb` | **失败**：系统里没有 `adbd`（`apt install adbd`）。板子当 KVM 用（HID gadget）和 ADB 抢同一个控制器，那套脚本启动前要先 `systemctl stop tyc4a-adb` |
 | Chromium 参数 | **已上机**（带窗口，桌面用户 `z`）：默认参数下 GPU 进程已经用的是硬件（打开 `card1`、`renderD128`，Mesa 的 `libgallium`），但要先失败一次再退到 GLES；加 `--use-angle=gles` 后零报错。`glxgears` 在桌面上 79.5 FPS。**网页视频解码仍是软件的** |
-| 5.10 下 | 五个服务带了 `>=7` 的条件，**没有回到 5.10 验证过它们确实没跑**。`/etc/default/cpufrequtils` 是共用的，5.10 下也会变成 performance；原文件备份在设备的 `/root/tyc4a-before-tuning-20261226/` |
+| 5.10 下 | 六个服务带了 `>=7` 的条件，**没有回到 5.10 验证过它们确实没跑**。`/etc/default/cpufrequtils` 是共用的，5.10 下也会变成 performance；原文件备份在设备的 `/root/tyc4a-before-tuning-20261226/` |

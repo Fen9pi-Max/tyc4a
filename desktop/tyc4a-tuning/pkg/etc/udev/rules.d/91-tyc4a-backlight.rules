@@ -1,0 +1,7 @@
+# Let the tools of the desktop change the panel brightness too (the user of
+# the desktop is in the group video): sysfs attributes take a group and a
+# mode from udev. logind gives the user of the local session access to the
+# devices tagged uaccess, but that is for the device nodes under /dev, and
+# the brightness is not one of them: the first version of this rule tagged
+# it, and nothing happened.
+ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="backlight-*", RUN+="/usr/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/usr/bin/chmod g+w /sys/class/backlight/%k/brightness"

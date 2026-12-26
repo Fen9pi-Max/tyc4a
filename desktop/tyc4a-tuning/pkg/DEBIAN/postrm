@@ -3,7 +3,7 @@ set -e
 case "$1" in
 remove|purge)
 	systemctl disable tyc4a-thermal-guard.service tyc4a-lid-blank.service \
-		tyc4a-adb.service tyc4a-geoip-timezone.service tyc4a-audio.service >/dev/null 2>&1 || true
+		tyc4a-adb.service tyc4a-geoip-timezone.service tyc4a-audio.service tyc4a-brightness-keys.service >/dev/null 2>&1 || true
 	rm -f /etc/asound.conf
 	systemctl daemon-reload || true
 	;;

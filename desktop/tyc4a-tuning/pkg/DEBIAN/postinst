@@ -5,14 +5,19 @@ set -e
 # thermal guard of its own, with the same unit name and the same
 # configuration file. Both are replaced here; its script goes.
 rm -f /usr/local/bin/tyc4a-thermal-guard.sh
+# Up to 1.4 the backlight rule tagged the backlight uaccess, which does
+# nothing for a sysfs attribute. The rule has another name now.
+rm -f /etc/udev/rules.d/91-tyc4a-backlight-uaccess.rules
 
 systemctl daemon-reload
 systemctl enable tyc4a-thermal-guard.service tyc4a-lid-blank.service \
-	tyc4a-adb.service tyc4a-geoip-timezone.service tyc4a-audio.service >/dev/null 2>&1 || true
+	tyc4a-adb.service tyc4a-geoip-timezone.service tyc4a-audio.service tyc4a-brightness-keys.service >/dev/null 2>&1 || true
 udevadm control --reload 2>/dev/null || true
+# The backlight that is there already gets the rule at boot; give it the rule now too.
+udevadm trigger --action=add --subsystem-match=backlight 2>/dev/null || true
 
 echo "tyc4a-tuning: the services start at the next boot, or with:"
-echo "  systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio"
+echo "  systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio tyc4a-brightness-keys"
 echo "  systemctl restart tyc4a-adb        # needs adbd: apt install adbd"
 echo "The CPU governor is set at boot by armbian-hardware-optimize from"
 echo "/etc/default/cpufrequtils."

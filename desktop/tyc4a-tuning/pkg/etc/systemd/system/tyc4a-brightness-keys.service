@@ -1,0 +1,15 @@
+[Unit]
+Description=Brightness keys of the TYC4A (the ADC keys step the panel brightness)
+# The mainline kernel only: on the same root filesystem the 5.10 system
+# has its own services for these (install-kernel.sh gives them <7).
+ConditionKernelVersion=>=7
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/default/tyc4a-brightness-keys
+ExecStart=/usr/local/bin/tyc4a-brightness-keys
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

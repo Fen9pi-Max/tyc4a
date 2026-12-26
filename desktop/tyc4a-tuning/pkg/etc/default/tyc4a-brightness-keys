@@ -1,0 +1,6 @@
+# Brightness keys of the TYC4A (tyc4a-brightness-keys.service).
+# Percent of the backlight's range.
+# One step per press; holding the key repeats.
+TYC4A_BRIGHTNESS_STEP=6
+# The lowest level the keys go down to.
+TYC4A_BRIGHTNESS_MIN=6
