@@ -1,8 +1,9 @@
 # kernel-5.10：Rockchip 5.10.160 内核的板级移植
 
-记录时间 2026-12-20；作者 ZCode（GLM），执行端 user。
+记录时间 2026-12-20，2026-12-26 更正；作者 ZCode（GLM），执行端 user。
 
-设备上在跑的内核就是这一套（`5.10.160 #3`）。它可以从公开的源码完整重建：公开的 unifreq
+设备上跑的内核出自这一套源码树，但和这里编出来的不是同一个内核，差别在配置，见下面"和设备的差别"。
+它可以从公开的源码完整重建：公开的 unifreq
 内核树，加上本目录的一个补丁和一份配置。引导加载器和 FIT 不在这里，见 [`u-boot/BOOT-ASSETS.md`](../u-boot/BOOT-ASSETS.md)。
 
 ## 从源码重建
@@ -39,6 +40,25 @@ SHA256: 08a1bade346c89c85b8768d0af1365c3c6e38243b3c64aa77ac624ab2854510c
 - 2026-12-20 用这两个脚本从基线出发实际构建了一遍：4 个编译进程并行，约 21 分钟，产出内核和 882 个模块。
   新编出的 `rk3566-tyc4a-ser.dtb` 与设备上正在用的那份校验值相同；内核的大小与设备上那份一样。
   内核里有构建时间，两次构建不会逐字节相同。
+
+## 和设备的差别（2026-12-26 复查）
+
+上面"dtb 与设备上正在用的那份校验值相同"这句，对启动分区里实际在用的那份不成立。复查的结果：
+
+| | 设备上在跑的 | 这里编出来的 |
+| --- | --- | --- |
+| 内核 | `5.10.160+`，10 月 20 日编的排障内核，30861824 字节，sha256 `7e578819…` | `Image-5.10.160`，30865920 字节，sha256 `6e0e65ec…` |
+| 配置 | **没有** `CONFIG_DRM_PANFROST`（连带没有 `DRM_GEM_SHMEM_HELPER`、`DRM_SCHED`），也没有 `USB_MASS_STORAGE`；多一个 `BPFILTER_UMH=m` | 有 `CONFIG_DRM_PANFROST=y` 和 `USB_MASS_STORAGE=m`，没有 `BPFILTER_UMH`。两份配置其余的差别是编译器探测出来的那几十行 |
+| 默认项用的 dtb | `rk3566-tyc4a-ser.dtb`，10 月 20 日，175495 字节，sha256 `5b090679…` | `out/5.10.160/dtb/` 和 [`dts-5.10-bsp/`](../dts-5.10-bsp/) 里是同一份，175291 字节，sha256 `66e33031…` |
+
+两份 dtb 反编译后比，差别在 OTG 控制器：设备上那份是 `dr_mode = "otg"` 加 `usb-role-switch`，
+仓库现行的 ser 变体是 `peripheral`（给 KVM 用的，见 [`dts-5.10-bsp/FIXES.md`](../dts-5.10-bsp/FIXES.md)）。
+设备上那份对应的源码版本是哪一个，没有查清。
+
+后果：设备上的 GPU 现在是关着的。原厂驱动 `MALI_BIFROST` 探测时匹配不上按 panfrost 写的设备树，
+日志里是 `IRQ JOB not found`、`Register map failed error = -5`。用这里编的内核，GPU 能起来
+（10 月用带 panfrost 的内核实测过 OpenGL 3.1）。往设备上试的时候 **dtb 沿用设备上那份，只换内核**。
+见 [`docs/ADAPTATION.md`](../docs/ADAPTATION.md) 2.7 和 4.6。
 
 ## 补丁里有什么
 

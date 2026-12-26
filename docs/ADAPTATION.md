@@ -103,6 +103,32 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | 调试串口 | UART2，板上留了座 | UART2 引到 SD 卡焊盘，没有座 |
 | 引导链 | 自己编的 `u-boot-rockchip.bin` | 原厂 MiniLoader（LBA 0x40）+ FIT（LBA 0x4000） |
 
+### 2.7 性能实测：哪些硬件没在干活（2026-12-26）
+
+想弄清 TYC4A 的硬件性能有多少没用上，在设备上量了一遍。设备上跑的还是 5.10（`5.10.160+`，10 月 20 日编的排障内核）
+加 Armbian trixie 桌面。数都是在这台设备上量的。"原因"一栏写**实测**的有内核日志或对照实验撑着，
+写**猜测**的还没做判别实验。
+
+| 单元 | 现状 | 原因 | 等级 |
+| --- | --- | --- | --- |
+| CPU 4×A55 | 408 MHz–1.992 GHz，调度策略 ondemand；sha256 单核 752–797 MB/s，四核同时各约 770 MB/s | 在用。内核没开 KASAN、lockdep 这类拖速度的选项 | 实测 |
+| GPU Mali-G52 | **没用上**。X 服务器日志 `Refusing to try glamor on llvmpipe`，Chromium 的 GPU 进程没打开任何渲染节点 | 设备上跑的这个内核没编 `CONFIG_DRM_PANFROST`，只编了原厂的 `MALI_BIFROST`；设备树是按 panfrost 写的（中断名小写），原厂驱动探测时 `IRQ JOB not found`、`Register map failed error = -5`，GPU 整个掉线。仓库的配置里有 `CONFIG_DRM_PANFROST=y`，和设备在跑的配置 GPU 相关只差这一条 | 实测（内核日志、两份配置对照） |
+| 视频引擎（解码、编码） | **没用上**。`/dev/mpp_service`、`/dev/rga` 都在，系统里没有 gstreamer、ffmpeg、mpv、vlc 任何一个 | 10 月装的 `librockchip-mpp` 和 GStreamer 插件是装在后来被重装的系统里的，现在的桌面里没有 | 实测 |
+| 内存 3.83 GB | 用 1.1 GB，没有交换分区，zram0 的节点在但没配；DDR 时钟 592 MHz，即 1184 MT/s；memset 2.2 GB/s，写 tmpfs 482 MB/s | 内存频率定在 1184 MT/s。能不能提上去没有证据：要改 loader 里闭源的 DDR 初始化程序，转储里也没找到可改的参数块 | 频率和带宽实测；能否提速未知 |
+| eMMC | HS200，直读 178 MB/s；根分区 `relatime`、`commit=120` | 在用，是这个接口的正常水平 | 实测 |
+| WiFi | 5 GHz，−50 dBm，发 585 / 收 173 Mbit/s | 到硬件上限了：SDIO 走不了 1.8 V（原厂设计如此，见 [`dts-5.10-bsp/FIXES.md`](../dts-5.10-bsp/FIXES.md)），高速模式 4 位 × 50 MHz 理论上 200 Mbit/s | 实测 |
+| NPU | 设备树里 `status=disabled` | RK3566 没有这颗硅片，10 月开着它启动就 panic | 实测（10 月的隔离实验） |
+| 启动 | 登录界面 16.4 s 出来。`graphical.target` 记在 1 分 31 秒，是 `typec-rebind.service`（98 秒起跑、跑 48 秒）这类后台单元拖的尾巴 | 开机不慢，不用动 | 实测 |
+| 温度 | 空闲 soc 20–25 °C，GPU 23 °C；降频阈值 75 / 85 °C | 余量很大 | 实测 |
+
+调度策略做了对照实验（只改这一个变量，测完恢复成 ondemand，两种策略交替各测两轮）：
+连续负载下没有差别，起 python 82 对 79 ms；**空闲之后的第一次启动** performance 快 11–12%
+（起终端 115 对 129 ms，起 python 79 对 90 ms），空闲温度高 1 °C。这台的 ondemand 采样间隔是 200 ms，
+几十毫秒的短任务在第一次采样之前一直跑在低频上。
+
+和 10 月的记录对不上的地方：[`STATUS.md`](STATUS.md) 里"GPU OpenGL 3.1 可用""RKVDEC 硬解"是 10 月带 panfrost 的内核
+加当时装的 GStreamer 插件测的。现在设备上跑的内核和装的桌面都不是那一套。
+
 ## 三、差距矩阵
 
 "Z96A 的做法"都是实测。"TYC4A 这边"一栏是 2026-12-21 的状态：写**产物**的，代码已构建、未上机；写**未开始**的还没有。
@@ -120,7 +146,7 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | 9 | USB 3.0 速度 | combphy + dwc3 | **产物**：设备树里 `usb_host1_xhci` 接 `combphy1` | `dts-7.3-linux/` |
 | 10 | 摄像头 | UVC | **产物**：内核里有 `uvcvideo` 模块，没有单独的适配 | — |
 | 11 | 蓝牙 | `rtl8821cs-bt` + 一组绕固件毛病的脚本 | **产物**：设备树里 `rtl8822cs-bt`。Z96A 那组脚本针对 8821CS 的固件，8822CS 要不要，上机才知道 | `dts-7.3-linux/` |
-| 12 | Chromium 硬解 | 厂商 MPP 驱动 + rkmpp 包 + 特制 Chromium | **未开始**：三样 TYC4A 都没有，见 4.3 | — |
+| 12 | Chromium 硬解 | 厂商 MPP 驱动 + rkmpp 包 + 特制 Chromium | **未开始**：三样 TYC4A 都没有，见 4.3、4.6 | — |
 | 13 | 去掉 snap | 镜像里没有 snapd | 设备上没有 snapd；镜像构建时显式排除 | — |
 | 14 | 自动时区 | GNOME 定位开关 | **产物**：开机联网后设一次 | `desktop/tyc4a-tuning/` |
 | 15 | U-Boot 屏幕、键盘、U 盘启动 | 主线 2026.07 + USB 键盘 + 厂商 DRM 驱动栈 | **部分**：FIT 已能编（2026.07 + ATF 2.14，开机先起 USB，SD/eMMC/USB 的启动顺序）。屏幕显示**未开始**（厂商驱动栈要移植），没有屏幕键盘暂时用不上 | [`u-boot-mainline/`](../u-boot-mainline/README.md) |
@@ -206,6 +232,30 @@ Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核�
 ./check-kernel.sh
 ```
 
+### 4.6 把没用上的硬件用起来
+
+依据是 2.7 的实测。分两条线，先易后难，每一步只改一个变量，改完先量再往下。
+
+**一、现有的 5.10 系统上**（不用换系统，每一步都能退）
+
+| 顺序 | 做什么 | 怎么做 | 预期 | 状态 |
+| --- | --- | --- | --- | --- |
+| 1 | 点亮 GPU | 启动分区里加一个条目，用 [`kernel-5.10/`](../kernel-5.10/README.md) 12-20 编的 `Image-5.10.160`（配置里有 `CONFIG_DRM_PANFROST=y`）。**dtb 沿用设备上现在那份**，它和仓库现行的 ser 变体在 OTG 节点上不一样。initramfs 用 7.3 条目那套带启动计数守卫的拼法 | X 服务器、桌面合成、Chromium 的 GPU 进程从 CPU 挪到 GPU。网页光栅化能不能全交给 GPU 不确定：10 月记录 BSP 5.10 的 EGL 没有 ES3 配置，要上机看 | 等确认，见 4.5：要改默认启动项 |
+| 2 | 视频硬解 | `librockchip-mpp` + GStreamer `rockchipmpp` 插件（[`vpu/`](../vpu/README.md)）+ GStreamer 插件集 + 播放器 | H.264 / H.265 / MPEG4 / VP8 解码不占 CPU，4K 能放 | 未开始 |
+| 3 | CPU 策略 | `/etc/default/cpufrequtils` 改成 `ENABLE=true`、`GOVERNOR=performance`，`armbian-hardware-optimization` 开机读它 | 空闲后第一次点击快 11–12% | 未开始（收益已实测） |
+| 4 | zram | `systemd-zram-generator`，一半内存，zstd | Chromium 一个就占 2.2 GB，多 1.9 GB 压缩交换，少触发内存不足杀进程 | 未开始 |
+| 5 | Chromium 硬解 | 带 `+rkmpp` 补丁的 Chromium。trixie 上没有现成的包：要么自己编（全量编译很慢，在这台构建机上没试过，要多久不知道），要么用第三方的构建，依赖不一定对得上 | 网页视频不走 CPU 解码 | 未开始，最重的一项，放最后 |
+
+**二、主线 7.3 系统上**（对标 Z96A 的最终形态）
+
+GPU、视频解码、2D 加速在 `kernel-7.3/` 里都编成了模块（`DRM_PANFROST`、`VIDEO_ROCKCHIP_VDEC`、`VIDEO_HANTRO`、`VIDEO_ROCKCHIP_RGA`）。
+主线 Panfrost 没有 5.10 那个 EGL 限制，Mesa 自带的 `panfrost_dri` 直接能用；超频频点在 `rk3566-tyc4a-overclock` 覆盖层里，默认不带；
+CPU 策略、GPU 最低频、zram 都在 `tyc4a-tuning` 包和镜像构建里做了。前提是 7.3 在设备上启动过一次，见 4.5。
+Chromium 硬解在这条线上更难：Z96A 的做法是往主线内核里另编厂商 MPP 驱动（2.1），TYC4A 还没做。
+
+**不建议动的：DDR 提频**（1184 → 1560 或 1866 MT/s，带宽最多提三到五成）。它要改 loader 里闭源的 DDR 初始化程序，
+失败后设备连 U-Boot 都进不去，进 Maskrom 要拆机；没有证据说明这批颗粒能上。
+
 ## 五、进度
 
 | 日期 | 任务 | 结果 |
@@ -220,3 +270,4 @@ Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核�
 | 2026-12-21 | 上机准备 | 设备回到局域网。引导区转储备份（和 10 月一致）；只读取证（充电芯片寄存器、固件、现有服务）；7.3 内核的条目装到设备，默认项没改；救援卡镜像 `tyc4a-rescue-sd.img` |
 | 2026-12-21 | 停在这里 | 切换默认启动项要人确认：initramfs 之前就挂的话，不拆机的退路是救援卡 |
 | 2026-12-26 | 从零重编验证 | 构建机重启后把三样从头编了一遍：U-Boot 和 ATF 清掉构建目录 49 秒，三个产物和 12-21 的逐字节相同；内核删掉构建目录全量编 23 分 47 秒（12 路并行），模块数、Image 大小、dtb 校验值都一样，Image 因编译时间不同而不同；新内核的 QEMU 冒烟测试通过；XFCE 镜像重装 6 分钟（`out/tyc4a-mainline-xfce-20261226.img`）。重编揪出一个 bug：`build-mainline.sh` 等三个脚本用 `grep -v tar` 找内核暂存目录，`out/` 里有了救援卡镜像之后就找错了，改成找含 `VERSION` 的目录 |
+| 2026-12-26 | 性能体检 | 在设备上量了各项硬件的利用情况（2.7）：**GPU 和视频引擎完全没用上**，都是软件原因。GPU 是在跑的内核没编 panfrost，原厂驱动匹配不上设备树；仓库 12-20 编的 5.10 内核有 panfrost，可以拿来做第一步。CPU 调度策略做了对照实验：连续负载无差别，空闲后第一次启动快 11–12%。内存 1184 MT/s、WiFi、没有 NPU 是硬件这边的限制。释放路线写在 4.6。顺带更正了 [`kernel-5.10/README.md`](../kernel-5.10/README.md) 和 [`STATUS.md`](STATUS.md) 里和现状对不上的记录 |

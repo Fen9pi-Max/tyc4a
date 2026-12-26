@@ -56,6 +56,10 @@
 | 视频编码（RKVENC） | 没有移植 | 未知 |
 | 2D 加速（RGA） | 没有暴露给用户态 | 未知 |
 
+2026-12-26 复查：上面两行"实测"是 10 月的内核加 10 月装的桌面。设备**现在**跑的内核没编 panfrost，GPU 是关着的
+（内核日志 `mali: probe of fde60000.gpu failed with error -5`）；现在装的 Armbian 桌面里没有 `librockchip-mpp`
+和 GStreamer 插件，视频硬解没有用户态。怎么恢复见 [`ADAPTATION.md`](ADAPTATION.md) 4.6。
+
 ### 2026-10-20 之后做的事
 
 | 日期 | 事项 | 等级 |
