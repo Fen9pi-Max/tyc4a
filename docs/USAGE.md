@@ -221,7 +221,9 @@ rkdeveloptool reset
 
 ## 路线四：主线 7.3 系统（对标 Z96A，进行中）
 
-状态、差距和每一步的证据都在 [`ADAPTATION.md`](ADAPTATION.md)，这里只列命令。**新内核还没有在设备上启动过。**
+状态、差距和每一步的证据都在 [`ADAPTATION.md`](ADAPTATION.md)，这里只列命令。**新内核还没有在设备上启动成功过**：
+2026-12-26 把 eMMC 的默认启动项切到 7.3 重启，设备没有回到网络，要靠救援卡救回来。原因和嫌疑见
+[`kernel-7.3/README.md`](../kernel-7.3/README.md) 的"上机结果"。
 
 ```sh
 # 内核（Linux 7.3）和部署包
@@ -234,9 +236,23 @@ cd ../desktop/tyc4a-tuning && ./build.sh
 cd ../.. && ./build-mainline.sh --loader <原厂 loader@0x40.bin> --tarball <rootfs.tar.gz>
 ```
 
-在设备上试新内核的顺序：先 `./install-kernel.sh`（只加条目），确认无误后 `./install-kernel.sh --set-default && reboot`，
-起来后 `./install-kernel.sh --confirm`。守卫的规则见 [`kernel-7.3/README.md`](../kernel-7.3/README.md)。
-救援卡：`kernel-7.3/deploy/make-rescue-sd.sh <设备启动分区的副本>`，做完 `dd` 到 SD 卡上，插卡开机就起 5.10。
+**在设备上试新内核，只从 TF 卡启动，不要动 eMMC 的默认启动项。** 12-01（6.18）和 12-26（7.3）两次都是把 eMMC 的默认项切过去试的，
+新内核下 eMMC 不工作时标记文件和根分区都读不到，守卫数不了，设备就回不来了。原厂 U-Boot 优先从 TF 卡启动：卡插着轮不到 eMMC，卡拔了 eMMC 还是 5.10。
+
+```sh
+# 构建机上：救援卡镜像，写到 TF 卡上（dd if=... of=/dev/sdX bs=4M conv=fsync），插进卡槽开机就是 5.10
+kernel-7.3/deploy/make-rescue-sd.sh <设备启动分区的副本>
+
+# 设备上，5.10 系统里，卡留在卡槽，在解开部署包的目录里：
+./make-test-sd.sh /dev/mmcblk1                        # 救援卡改成试启动卡：还是 5.10 的救援条目，留出放新内核的地方
+./install-kernel.sh --boot /dev/mmcblk1p1 --set-default   # 新内核装到卡上并设为卡上的默认项；eMMC 不动
+reboot
+# 起来了：./install-kernel.sh --confirm；没起来：卡上的守卫第三次启动自动回到救援条目，之后看它写下的日志
+mount /dev/mmcblk1p1 /mnt && less /mnt/7P3-boot.log
+```
+
+守卫的规则见 [`kernel-7.3/README.md`](../kernel-7.3/README.md)。新内核确认能启动之后，才用 `./install-kernel.sh --set-default`（不带 `--boot`）
+把 eMMC 的默认项切过去。
 
 ## 救砖
 

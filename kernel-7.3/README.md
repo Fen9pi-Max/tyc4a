@@ -23,12 +23,13 @@ Type-C 控制器、键盘都一样，这块板子上"纯主线没有"的东西�
 
 ## 补丁
 
-`patches/` 里是基线之上的两个提交：
+`patches/` 里是基线之上的三个提交：
 
 | 补丁 | 内容 |
 | --- | --- |
 | `0001` | RK817 codec：`spk-ctl-gpios` 跟随扬声器 DAC 通断功放；`hp-det-gpios` 检测耳机插入，自动在耳机和扬声器之间切换播放通路，并上报 ALSA jack |
 | `0002` | TYC4A 设备树：基础版和 `-ser`、`-kvm`、`-kvm-ser` 三个变体，超频覆盖层 `rk3566-tyc4a-overclock`，dts Makefile，`rockchip.yaml` 里的板级条目 |
+| `0003` | eMMC 按 5.10 上能工作的写法来：设备树 `&sdhci` 不再声明 `vmmc`/`vqmmc`，加 `rockchip,skip-low-speed-dll`；驱动里这个属性的实现和绑定文档。**没有上机验证过**，来由见下面"上机结果" |
 
 设备树的可读副本在 [`dts-7.3-linux/`](../dts-7.3-linux/)，取舍记录在那一目录的 `FIXES.md`。`scripts/stage.sh` 会核对
 两处是否一致。
@@ -98,9 +99,11 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
 
 | 文件 | 作用 |
 | --- | --- |
-| `install-kernel.sh` | 在设备上运行：模块装到 `/lib/modules/<版本>/`，启动分区上加 `initrd-<版本>.gz`、dtb 和一个新条目；旧条目原样保留 |
-| `initramfs/init` | 新的 initramfs：在设备现有那份（带着 busybox）后面追加一个只含它的 cpio。第一件事就是数启动次数 |
+| `install-kernel.sh` | 在设备上运行：模块装到 `/lib/modules/<版本>/`，启动分区上加 `initrd-<版本>.gz`、dtb 和一个新条目；旧条目原样保留。带 `--boot <分区>` 时新内核装到那个分区上（TF 卡），守卫也到那里数次数 |
+| `initramfs/init` | 新的 initramfs：在设备现有那份（带着 busybox）后面追加一个只含它的 cpio。第一件事就是数启动次数；试启动期间把内核日志写到启动分区的 `7P3-boot.log` |
 | `trial-guard.sh`、`tyc4a-7p3-trial.service` | 真实根里的那一半：`--set-default` 之后开一个 20 分钟的计时器，不 `--confirm` 就回到旧内核 |
+| `make-test-sd.sh` | 在设备上运行：把卡槽里的救援卡改成试启动卡（5.10 的救援条目，留出放新内核的地方） |
+| `make-rescue-sd.sh` | 在构建机上运行：用设备启动分区的副本做救援卡镜像 |
 | `tyc4a-rtw88.conf` | WiFi 关掉深度省电（Z96A 也这么做） |
 | `usbdisk-gadget.sh` | U 盘 gadget，运行时找 USB 设备控制器（5.10 和这边的名字不同） |
 | `check-kernel.sh` | 上机之后的体检表：逐项报告外设在跑着的内核下的状态，只读 |
@@ -174,21 +177,26 @@ initramfs 相对 5.10 那份还改了两处：等 180 秒找不到根就重启�
 原因没有定位。手里有的：
 
 - **有证据的事实**：5.10 上 eMMC 能工作，靠的是 [`EMMC-FIX.md`](../reports/emmc-fix-20261020/EMMC-FIX.md) 那一轮修复。5.10 能工作的写法同 7.3 相比，
-  eMMC 这里有三处不同：
-  1. 驱动 `dwcmshc_rk3568_set_clock`：时钟 ≤ 52 MHz 时跳过 DLL 寄存器的操作。7.3 里是主线原样的那段，识别卡片的 375 kHz 就走这条路径。
-  2. 设备树 `&sdhci`：没有 `resets`，驱动不给控制器发复位。
-  3. 设备树 `&sdhci`：没有 `vmmc-supply` / `vqmmc-supply`，内核按 3.3 V 的 OCR 发 CMD1；7.3 里 vqmmc 是固定的 1.8 V，内核只按 1.8 V 发。
-- **猜测**：三者里有一个或几个让 eMMC 在主线内核下起不来。要注意 [`PORTING-HISTORY.md`](../docs/PORTING-HISTORY.md) 第 5 节写着，10 月 v7–v12 那轮驱动补丁"全部无效"，
-  最后是设备树解决的，所以第 1 条是嫌疑，不是结论。
+  eMMC 这里有两处不同（基线设备树本来就没有 `resets`，这一处两边一样）：
+  1. 设备树 `&sdhci`：5.10 不声明 `vmmc-supply` / `vqmmc-supply`，内核按 3.3 V 的 OCR 发 CMD1。7.3（和 6.18）把 `vqmmc` 指到固定的 1.8 V，
+     主线驱动据此去掉 3.3 V 信号方式、OCR 只剩 1.8 V，按"低压初始化"发 CMD1。这颗 eMMC 只在 3.3 V 的 OCR 下被见过应答（原厂 U-Boot、5.10）。
+  2. 驱动 `dwcmshc_rk3568_set_clock`：5.10 在时钟 ≤ 52 MHz 时跳过 DLL 寄存器的操作。7.3 里是主线原样的那段，识别卡片的 375 kHz 就走这条路径。
+- **猜测**：两者里有一个或两个让 eMMC 在主线内核下起不来。要注意 [`PORTING-HISTORY.md`](../docs/PORTING-HISTORY.md) 第 5 节写着，10 月 v7–v12 那轮驱动补丁"全部无效"，
+  最后是设备树解决的，所以第 2 条是嫌疑，不是结论。
 - 也可能是内核在更早的地方卡住，或者 U-Boot 没有启动这个条目。没有日志，分不清。
 
-下一步：
+下一步，以及 12-26 下午做到哪了：
 
-1. 插救援卡把设备救回来（原厂 U-Boot 先看 TF 卡）。
+1. 插救援卡把设备救回来（原厂 U-Boot 先看 TF 卡）。**还没做，要人在设备前。**
 2. 回来之后先 `install-kernel.sh --set-default=previous`，把 eMMC 的默认项改回 5.10。以后试新内核**只从 TF 卡启动**：
    卡插着轮不到 eMMC，卡拔了 eMMC 就是 5.10。
-3. 把上面三处差异改掉重编；initramfs 把内核日志写到 TF 卡上，失败了也能看到停在哪。
-4. 从 TF 卡试启动。
+3. 把上面两处差异改掉（补丁 `0003`：设备树去掉两个电源引用，驱动加 `rockchip,skip-low-speed-dll`）。**代码写完了，没有上机验证。**
+   12-26 14:45 全量重编完成，设备树校验只剩每个变体原有的 4 条已知告警；Image `062eb696…`，设备树 `0bc12383…`。
+4. 试启动改成从 TF 卡走，并且失败了也能看到停在哪。**代码写完了，QEMU 冒烟测试通过**：
+   - `deploy/make-test-sd.sh`：在设备上把救援卡改成试启动卡。
+   - `install-kernel.sh --boot /dev/mmcblk1p1 --set-default`：新内核装到卡上；内核参数带 `bootdev=`，守卫的两半都到卡上数次数。
+   - initramfs 每次启动把内核日志写到卡上的 `7P3-boot.log`。
+5. 从 TF 卡试启动。**还没做。**
 
 ## 还没有验证的
 
@@ -196,7 +204,7 @@ initramfs 相对 5.10 那份还改了两处：等 180 秒找不到根就重启�
 
 | 项目 | 为什么有风险 |
 | --- | --- |
-| 能不能启动 | 这块板子上主线内核一次都没起来过；6.18 那次失败原因没查出来 |
+| 能不能启动 | 这块板子上主线内核一次都没起来过：6.18 那次（12-01）和 7.3 那次（12-26）都设为 eMMC 的默认项后重启，设备没有回到网络。嫌疑在 eMMC 的初始化，补丁 `0003` 按 5.10 的写法改了两处，**等从 TF 卡再试** |
 | eDP 内屏 | RK3568 的 eDP 是 Z96A 的补丁，在 RK3566 上没有跑过 |
 | 充电芯片 | 寄存器表已经在设备上核对过（见上），`ti,bq25703a` 是对的；驱动本身还没有在设备上跑过。OTG 对外供电的电压范围按 TI 的算，可能不对 |
 | 功放和耳机 | 扬声器走 codec 的 SPK 输出、功放使能在 GPIO3_A2，这是 5.10 上听出来的；codec 的改动本身没跑过 |

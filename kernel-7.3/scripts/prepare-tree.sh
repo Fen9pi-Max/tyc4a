@@ -30,7 +30,10 @@ TARBALL=${1:-$TOP/src/yjun123-linux-$COMMIT.tar.gz}
 
 [ -e "$SRC" ] && { echo "$SRC already exists, move it away to rebuild" >&2; exit 1; }
 [ -s "$TARBALL" ] || { echo "source archive not found: $TARBALL" >&2; exit 1; }
-git config user.name >/dev/null || { echo "git needs user.name and user.email to commit" >&2; exit 1; }
+# The identity is read here, where the script is started from: the tree
+# it makes is a repository of its own and would have none.
+GIT_NAME=$(git config user.name) || { echo "git needs user.name and user.email to commit" >&2; exit 1; }
+GIT_EMAIL=$(git config user.email) || { echo "git needs user.name and user.email to commit" >&2; exit 1; }
 
 if echo "$SHA  $TARBALL" | sha256sum -c - >/dev/null 2>&1; then
 	echo "sha256 of the archive matches"
@@ -46,6 +49,8 @@ echo "unpacking $TARBALL"
 tar -xzf "$TARBALL" -C "$WORK"
 [ -d "$TREE" ] || { echo "the archive does not contain linux-$COMMIT" >&2; exit 1; }
 git -C "$TREE" init -q
+git -C "$TREE" config user.name "$GIT_NAME"
+git -C "$TREE" config user.email "$GIT_EMAIL"
 git -C "$TREE" config core.autocrlf false
 git -C "$TREE" config core.fileMode true
 

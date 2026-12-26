@@ -1,0 +1,110 @@
+From 695fdc593f20b9e51e59eb8d0bf9d0a7df9e0091 Mon Sep 17 00:00:00 2001
+From: tyc4a-build <tyc4a-build@localhost>
+Date: Sat, 26 Dec 2026 14:17:48 +0800
+Subject: [PATCH] mmc: sdhci-of-dwcmshc: bring up the eMMC of the Sunniwell
+ TYC4A as on 5.10
+
+Twice a mainline kernel did not bring the TYC4A back to its network
+(Linux 6.18 on 2026-12-01, 7.3 on 2026-12-26), while the stock loader
+and the 5.10 port read the same card on every start. The eMMC is where
+they differ, in two places:
+
+- The device tree named vqmmc, a rail that is fixed at 1.8 V. With that
+  the core drops 3.3 V signalling and initialises the card for 1.8 V
+  only. The card has only been seen answering the 3.3 V OCR, in the
+  loader and in 5.10, so the supplies are not named any more, as in the
+  5.10 port; the rails are fixed and always on.
+- At bus clocks up to 52 MHz the driver switches the DLL to bypass. The
+  5.10 port skips that on this board, with the comment that the card
+  stops responding, and the loader leaves the DLL alone below 100 MHz.
+  That is now a property of the controller node,
+  rockchip,skip-low-speed-dll, with its binding.
+
+None of this was verified on the board on its own: the history of the
+5.10 port says that the driver patches of that round did not help until
+the device tree was fixed. The next trial boots from the SD card, so a
+kernel that still does not bring up the eMMC comes back by itself.
+---
+ .../devicetree/bindings/mmc/snps,dwcmshc-sdhci.yaml  |  7 +++++++
+ arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts        |  9 +++++++--
+ drivers/mmc/host/sdhci-of-dwcmshc.c                  | 12 ++++++++++++
+ 3 files changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/mmc/snps,dwcmshc-sdhci.yaml b/Documentation/devicetree/bindings/mmc/snps,dwcmshc-sdhci.yaml
+index cd823a3ef..e059d14cc 100644
+--- a/Documentation/devicetree/bindings/mmc/snps,dwcmshc-sdhci.yaml
++++ b/Documentation/devicetree/bindings/mmc/snps,dwcmshc-sdhci.yaml
+@@ -69,6 +69,13 @@ properties:
+     description: Specify the number of delay for tx sampling.
+     $ref: /schemas/types.yaml#/definitions/uint8
+ 
++  rockchip,skip-low-speed-dll:
++    $ref: /schemas/types.yaml#/definitions/flag
++    description:
++      Do not program the DLL for bus clocks up to 52 MHz. For boards where
++      the card stops responding after that (Sunniwell TYC4A); the vendor
++      loader there leaves the DLL alone below 100 MHz too.
++
+   eswin,hsp-sp-csr:
+     $ref: /schemas/types.yaml#/definitions/phandle-array
+     items:
+diff --git a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+index 6958755e1..ecf3a24cc 100644
+--- a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+@@ -949,8 +949,13 @@ &sdhci {
+ 	no-sd;
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&emmc_bus8 &emmc_clk &emmc_cmd &emmc_datastrobe>;
+-	vmmc-supply = <&vcc_3v3>;
+-	vqmmc-supply = <&vcc_1v8>;
++	/*
++	 * No vmmc-supply and no vqmmc-supply, as on the 5.10 port where this
++	 * eMMC works: with a vqmmc that is fixed at 1.8 V the core drops 3.3 V
++	 * signalling and initialises the card for 1.8 V only, a way this card
++	 * has not been seen to answer. The rails are fixed and always on.
++	 */
++	rockchip,skip-low-speed-dll;
+ 	status = "okay";
+ };
+ 
+diff --git a/drivers/mmc/host/sdhci-of-dwcmshc.c b/drivers/mmc/host/sdhci-of-dwcmshc.c
+index 8cab80d68..1816535a6 100644
+--- a/drivers/mmc/host/sdhci-of-dwcmshc.c
++++ b/drivers/mmc/host/sdhci-of-dwcmshc.c
+@@ -282,6 +282,7 @@
+ struct rk35xx_priv {
+ 	struct reset_control *reset;
+ 	u8 txclk_tapnum;
++	bool skip_low_speed_dll;
+ };
+ 
+ struct eic7700_priv {
+@@ -795,6 +796,15 @@ static void dwcmshc_rk3568_set_clock(struct sdhci_host *host, unsigned int clock
+ 			goto enable_clk;
+ 		}
+ 
++		/*
++		 * Where rockchip,skip-low-speed-dll is set (Sunniwell TYC4A), the
++		 * card stops responding after the sequence below. Leave the DLL as
++		 * it is, as the loader of that board does, which reads the card on
++		 * every start.
++		 */
++		if (priv->skip_low_speed_dll)
++			goto enable_clk;
++
+ 		/*
+ 		 * Disable DLL and reset both of sample and drive clock.
+ 		 * The bypass bit and start bit need to be set if DLL is not locked.
+@@ -930,6 +940,8 @@ static int dwcmshc_rk35xx_init(struct device *dev, struct sdhci_host *host,
+ 	if (of_property_read_u8(mmc_dev(host->mmc)->of_node, "rockchip,txclk-tapnum",
+ 				&priv->txclk_tapnum))
+ 		priv->txclk_tapnum = DLL_TXCLK_TAPNUM_DEFAULT;
++	priv->skip_low_speed_dll =
++		of_property_read_bool(mmc_dev(host->mmc)->of_node, "rockchip,skip-low-speed-dll");
+ 
+ 	/* Disable cmd conflict check */
+ 	sdhci_writel(host, 0x0, dwc_priv->vendor_specific_area1 + DWCMSHC_HOST_CTRL3);
+-- 
+2.53.0
+

@@ -13,6 +13,10 @@
 #     left shells on the consoles. Without a serial console on this
 #     board nobody can use those shells, so after ROOT_WAIT_SECONDS
 #     without a root this reboots, which the guard counts.
+#   - While a trial runs, what the kernel has said is written to the
+#     boot partition (7P3-boot.log): the board has neither a serial
+#     console nor a network before its root is up, so when a trial
+#     fails that file is the only report.
 #   - The eMMC "heal" loop of v4 is gone: it rebinds a driver that is
 #     named after the 5.10 device tree and needed root causes that the
 #     7.3 kernel does not have.
@@ -109,6 +113,33 @@ set_default() {
 	fi
 }
 
+report() {
+	log ""
+	log "===== tyc4a diag (Linux $RELEASE) ====="
+	log "cmdline: $(cat /proc/cmdline)"
+	log "blocks: $(ls /sys/block/ 2>/dev/null | grep -v loop | tr '\n' ' ')"
+	log "parts:  $(tail -n +3 /proc/partitions | tr '\n' ';')"
+	log "mmc hosts: $(ls /sys/class/mmc_host/ 2>/dev/null | tr '\n' ' ')"
+	log "pstore: $(ls /sys/fs/pstore 2>/dev/null | tr '\n' ' ')"
+	log "======================================"
+}
+
+LOGFILE=7P3-boot.log
+
+# save_log <what>: the report and the last lines of the kernel log,
+# appended to the boot partition that is mounted. Best effort: nothing
+# in here is allowed to keep the guard from doing its work.
+save_log() {
+	[ -n "${MNT:-}" ] || return 0
+	{
+		echo "===== $1 ====="
+		report
+		echo "--- last 300 lines of the kernel log"
+		dmesg | tail -n 300
+	} >>"$MNT/$LOGFILE" 2>/dev/null
+	sync
+}
+
 guard() {
 	local previous release count
 	mount_boot || { log "[init] guard: no boot partition found, nothing to count"; return 0; }
@@ -136,6 +167,7 @@ guard() {
 		else
 			log "[init] guard: third boot, but no previous default is recorded"
 		fi
+		save_log "third start of $RELEASE, going back to ${previous:-nothing}"
 		rm -f "$MNT/$MARKER"
 		sync
 		unmount_boot
@@ -144,6 +176,7 @@ guard() {
 	fi
 	echo "$release $count" > "$MNT/$MARKER"
 	sync
+	save_log "start $count of $RELEASE"
 	unmount_boot
 	log "[init] guard: boot $count of $RELEASE (the third one goes back to the previous kernel)"
 }
@@ -174,17 +207,6 @@ find_root_dev() {
 		fi
 	done
 	return 1
-}
-
-report() {
-	log ""
-	log "===== tyc4a diag (Linux $RELEASE) ====="
-	log "cmdline: $(cat /proc/cmdline)"
-	log "blocks: $(ls /sys/block/ 2>/dev/null | grep -v loop | tr '\n' ' ')"
-	log "parts:  $(tail -n +3 /proc/partitions | tr '\n' ';')"
-	log "mmc hosts: $(ls /sys/class/mmc_host/ 2>/dev/null | tr '\n' ' ')"
-	log "pstore: $(ls /sys/fs/pstore 2>/dev/null | tr '\n' ' ')"
-	log "======================================"
 }
 
 SHELL_PIDS=""
@@ -223,10 +245,14 @@ while :; do
 			while :; do sleep 3600; done
 		fi
 		log "[init] no root after ${waited}s, rebooting (the guard counts it)"
+		if mount_boot; then save_log "no root after ${waited}s, rebooting"; unmount_boot; fi
 		sync
 		reboot -f
 	fi
 	sleep 2
 	waited=$((waited + 2))
-	[ $((waited % 60)) -eq 0 ] && log "[init] still no root after ${waited}s"
+	if [ $((waited % 60)) -eq 0 ]; then
+		log "[init] still no root after ${waited}s"
+		if mount_boot; then save_log "still no root after ${waited}s"; unmount_boot; fi
+	fi
 done

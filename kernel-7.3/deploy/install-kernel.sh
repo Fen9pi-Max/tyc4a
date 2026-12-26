@@ -13,7 +13,17 @@
 #   ./install-kernel.sh --confirm                keep the new kernel (ends the trial)
 #   ./install-kernel.sh --variant tyc4a-kvm      pick another device tree
 #   ./install-kernel.sh --boot /dev/mmcblk0p1    where extlinux.conf lives
+#   ./install-kernel.sh --boot /dev/mmcblk1p1 --set-default
+#                                                try the kernel from the SD card
 #   ./install-kernel.sh --root /mnt/rootfs       install into that root filesystem
+#
+# With --boot the trial runs from that medium: the kernel argument bootdev=
+# and BOOT_DEV= in the guard's unit send both halves of the guard to that
+# partition, not to the one they would find on their own. That is the way to
+# try a kernel that may not bring up the eMMC: the loader boots from the SD
+# card before the eMMC, so with the card in the slot the boot configuration
+# of the eMMC is not involved, and with the card pulled the board starts as
+# it did before. See make-test-sd.sh.
 #
 # Variants: tyc4a (everything, SD slot usable), tyc4a-ser (console on
 # UART2 over the SD card pads, SD slot off), tyc4a-kvm (USB port pinned to
@@ -54,7 +64,7 @@ while [ $# -gt 0 ]; do
 	--set-default)   DEFAULT=new; shift ;;
 	--set-default=*) DEFAULT=${1#*=}; shift ;;
 	--confirm)       CONFIRM=yes; shift ;;
-	--boot)          BOOT_DEV=$2; shift 2 ;;
+	--boot)          BOOT_DEV=$2; BOOT_GIVEN=yes; shift 2 ;;
 	--root)          ROOT=$2; shift 2 ;;
 	--root=*)        ROOT=${1#*=}; shift ;;
 	-h|--help)       usage; exit 0 ;;
@@ -182,6 +192,8 @@ case "$VARIANT" in *-ser) CONSOLE="ttyS2,1500000 $CONSOLE" ;; esac
 ARGS="$ROOTARG rootwait ${MOUNT_MODE:-rw} panic=15"
 for console in $CONSOLE; do ARGS="$ARGS console=$console"; done
 [ -n "$REST" ] && ARGS="$ARGS $REST"
+# A trial from another medium: the initramfs counts on that partition.
+if [ -n "${BOOT_GIVEN:-}" ]; then ARGS="$ARGS bootdev=$BOOT_DEV"; fi
 
 cp "$PKG/Image-$REL" "$MNT/Image-$REL"
 cp "$PKG/dtb/rockchip/rk3566-$VARIANT.dtb" "$MNT/rk3566-$VARIANT-$REL.dtb"
@@ -231,6 +243,12 @@ case "$DEFAULT" in
 new)
 	install -D -m 755 "$PKG/trial-guard.sh" "$ROOT$GUARD"
 	install -D -m 644 "$PKG/tyc4a-7p3-trial.service" "$ROOT/etc/systemd/system/$GUARD_SERVICE"
+	if [ -n "${BOOT_GIVEN:-}" ]; then
+		# The other half of the guard counts on the partition that was
+		# given, too.
+		sed -i "s|^ExecStart=|Environment=BOOT_DEV=$BOOT_DEV\nExecStart=|" \
+			"$ROOT/etc/systemd/system/$GUARD_SERVICE"
+	fi
 	mkdir -p "$GUARD_WANTS" "$ROOT$(dirname "$GUARD_DROPIN")"
 	ln -sfn "/etc/systemd/system/$GUARD_SERVICE" "$GUARD_WANTS/$GUARD_SERVICE"
 	# While the trial runs, systemd pets the hardware watchdog: a system

@@ -949,8 +949,13 @@
 	no-sd;
 	pinctrl-names = "default";
 	pinctrl-0 = <&emmc_bus8 &emmc_clk &emmc_cmd &emmc_datastrobe>;
-	vmmc-supply = <&vcc_3v3>;
-	vqmmc-supply = <&vcc_1v8>;
+	/*
+	 * No vmmc-supply and no vqmmc-supply, as on the 5.10 port where this
+	 * eMMC works: with a vqmmc that is fixed at 1.8 V the core drops 3.3 V
+	 * signalling and initialises the card for 1.8 V only, a way this card
+	 * has not been seen to answer. The rails are fixed and always on.
+	 */
+	rockchip,skip-low-speed-dll;
 	status = "okay";
 };
 

@@ -55,6 +55,12 @@ grep -E 'boot entry|boot default|kernel arguments|initramfs' "$WORK/install.log"
 mount "$LOOP" "$WORK/mnt"
 cp "$WORK/mnt/initrd-$REL.gz" "$WORK/mnt/extlinux/extlinux.conf" "$WORK/"
 umount "$WORK/mnt"
+# A trial from the medium given with --boot: both halves of the guard
+# count there, and the kernel is told so.
+grep -q '^Environment=BOOT_DEV=' "$WORK/root/etc/systemd/system/tyc4a-7p3-trial.service" ||
+	keep "the unit of the guard does not name the boot partition given with --boot"
+grep -q 'bootdev=' "$WORK/extlinux.conf" || keep "bootdev= is not in the kernel arguments"
+echo "  the guard counts on the partition given with --boot (bootdev= in the kernel arguments, BOOT_DEV= in its unit)"
 
 boot() {
 	# One start of the kernel in QEMU, with the kernel arguments of the
@@ -92,6 +98,14 @@ mount "$LOOP" "$WORK/mnt"
 default=$(awk '/^[[:space:]]*default[[:space:]]/ { print $2; exit }' "$WORK/mnt/extlinux/extlinux.conf")
 [ "$default" = serial-v6 ] || keep "default is '$default', not serial-v6"
 [ ! -e "$WORK/mnt/7P3-TRIAL" ] || keep "the marker is still there"
+# What the starts wrote to the boot partition, for the case that the
+# board has neither a console nor a network to report on.
+[ -s "$WORK/mnt/7P3-boot.log" ] || keep "the initramfs wrote no 7P3-boot.log to the boot partition"
+for text in "===== start 1 of $REL" "===== start 2 of $REL" "===== third start of $REL"; do
+	grep -qF -- "$text" "$WORK/mnt/7P3-boot.log" || keep "7P3-boot.log does not have: $text"
+done
+grep -q 'Linux version' "$WORK/mnt/7P3-boot.log" || keep "7P3-boot.log holds no kernel log"
+echo "  7P3-boot.log on the boot partition: $(wc -l <"$WORK/mnt/7P3-boot.log") lines, the three starts with their kernel log"
 umount "$WORK/mnt"
 echo "PASSED: the installer's entry brought the kernel up to its init three times, and the guard took it back"
 rm -rf "$WORK"; trap - EXIT
