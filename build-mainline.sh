@@ -103,7 +103,7 @@ if [ "$SKIP_KERNEL" != 1 ]; then
 	[ -d "$K/linux" ] || (cd "$K" && scripts/prepare-tree.sh)
 	(cd "$K" && JOBS=$JOBS scripts/build.sh stage)
 fi
-REL=$(ls "$K/out" | grep -v tar | sort -V | tail -1)
+REL=$(for d in "$K"/out/*/; do [ -f "$d/VERSION" ] && basename "$d"; done | sort -V | tail -1)
 STAGE=$K/out/$REL
 [ -f "$STAGE/Image-$REL" ] && [ -d "$STAGE/lib/modules/$REL" ] && [ -s "$STAGE/VERSION" ] || {
 	echo "no staged kernel in $K/out, run without --skip-kernel" >&2; exit 1; }

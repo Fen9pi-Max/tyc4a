@@ -13,7 +13,7 @@
 set -euo pipefail
 
 TOP=$(cd "$(dirname "$0")/.." && pwd)
-REL=${REL:-$(ls "$TOP/out" | grep -v tar | sort -V | tail -1)}
+REL=${REL:-$(for d in "$TOP"/out/*/; do [ -f "$d/VERSION" ] && basename "$d"; done | sort -V | tail -1)}
 STAGE=$TOP/out/$REL
 BUSYBOX=${BUSYBOX:-$(command -v busybox || true)}
 

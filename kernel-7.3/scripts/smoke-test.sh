@@ -15,7 +15,7 @@
 set -euo pipefail
 
 TOP=$(cd "$(dirname "$0")/.." && pwd)
-REL=${REL:-$(ls "$TOP/out" | grep -v tar | sort -V | tail -1)}
+REL=${REL:-$(for d in "$TOP"/out/*/; do [ -f "$d/VERSION" ] && basename "$d"; done | sort -V | tail -1)}
 STAGE=$TOP/out/$REL
 WORK=$(mktemp -d /tmp/tyc4a-smoke-XXXXXX)
 LOOP=
