@@ -68,20 +68,28 @@ U-Boot 的控制设备树就是内核那份 `rk3566-tyc4a.dts`，加上 `rk3566-
 没有 `CMD_ADC`，所以启动时不会去读 SARADC 通道 1 判断"下载键"。这块板子通道 1 上是什么不清楚，悬空读到低电平会让 U-Boot
 误以为按键按下、自己进刷机模式。
 
-### 串口控制台：三个阶段都在 UART2
+### 串口控制台：在 UART2 的 M0 引脚上，不在转接板那组线上
 
-2026-12-26 用户要求 U-Boot 必须带串口。这份 FIT 里的三段都打在同一根线上：板子上引出来的是 UART2（SD 卡槽的 DAT0/DAT1 焊盘），
-1500000 波特，和 7.3 内核的 `tyc4a-ser` 变体、[`tools/serialweb/`](../tools/serialweb/README.md) 用的是同一组线。
+2026-12-26 用户要求 U-Boot 必须带串口。这份 FIT 的三段都用 UART2 这个控制器、1500000 波特，和原厂 FIT 一样。
+但 UART2 有两组引脚，用的是 **M0 组**（GPIO0_D0、GPIO0_D1）：
 
-| 阶段 | 控制台由什么决定 | 值 |
+| 阶段 | 引脚组由什么决定 | 值 |
 | --- | --- | --- |
-| TPL/SPL、U-Boot 的早期输出 | `CONFIG_DEBUG_UART_BASE`、`CONFIG_BAUDRATE` | `0xFE660000`（UART2），1500000 |
+| SPL 和 U-Boot 的早期输出 | U-Boot 自己的 RK3568 移植代码 `board_debug_uart_init()` | 明确选 M0（`UART2_IO_SEL_M0`，PMU GPIO0_D0/D1 的复用） |
+| U-Boot 本体 | 控制设备树（内核的基础版 `rk3566-tyc4a.dts` 加本目录的 `rk3566-tyc4a-u-boot.dtsi`） | `stdout-path = "serial2:1500000n8"`，`&uart2` 用 `uart2m0_xfer`；U-Boot 的 `rk356x-u-boot.dtsi` 也只把 `uart2m0_xfer` 标成各阶段可用 |
 | ATF 2.14（BL31） | RK3568 平台的默认值（`rk3568_def.h`） | UART2，1500000，24 MHz 时钟 |
-| U-Boot 本体 | 控制设备树（就是内核的 `rk3566-tyc4a.dts`）的 `chosen` | `stdout-path = "serial2:1500000n8"`，`&uart2` 开着 |
 
-设备上现在刷着的**原厂**引导固件不在这根线上，所以现在串口上看不到 U-Boot 和 BL31 的输出，只能看到内核的。
-换上这份 FIT 之后才能看到整条引导链。**这一条还没有上机验证过**：这份 FIT 没有在设备上启动过，以上是从配置和设备树读出来的。
+板子上引出来的是 **M1 组**（SD 卡槽的 DAT0/DAT1 焊盘），内核的 `tyc4a-ser` 变体和 [`tools/serialweb/`](../tools/serialweb/README.md)
+用的是这一组。所以换上这份 FIT 之后，转接板上仍然**看不到 U-Boot**，和现在看到原厂 FIT 的情况一样。
 
+（这里原先写的是“三段都在转接板那组线上”，2026-12-26 核对编译产物和 U-Boot 源码后更正。）
+
+要让 U-Boot 的串口到 M1，得改两处：`board_debug_uart_init()` 改选 M1（`iofunc_sel3` 选 M1，GPIO1_D5/D6 的复用），
+控制设备树里 `&uart2` 改用 `uart2m1_xfer`。代价是 M1 和 SD 卡槽是同一组焊盘：这份 FIT 的启动顺序里 SD 卡最先，
+U-Boot 探测 SD 卡时会把这两根线切回 SD 功能，串口从那一刻起就断了。所以它只能做成一个不从 SD 启动的“调试版 FIT”。
+这是要用户定的事，没有做。
+
+以上都是从源码和编译产物里读出来的。**这份 FIT 没有在设备上启动过。**
 ## 构建
 
 ```sh
