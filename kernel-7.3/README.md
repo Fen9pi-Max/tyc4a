@@ -63,6 +63,7 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
 | `scripts/make-initrd.sh` | 用主机的静态 busybox 加上 `deploy/initramfs/init` 编一个完整的 initramfs。装到设备上用不到它（那里接着用设备现有的那份），镜像构建和冒烟测试用 |
 | `scripts/dt-check.sh` | 把四个变体的设备树对着内核里的绑定校验一遍 |
 | `scripts/smoke-test.sh` | 在 QEMU 里把安装脚本、内核、initramfs 和守卫从头走一遍，见下 |
+| `scripts/smoke-test-card.sh` | 同上，走的是从 TF 卡试启动那条路：救援卡改成试启动卡、新内核装到卡上、从带分区表的卡启动两次、再退回去 |
 | `deploy/make-rescue-sd.sh` | 用设备启动分区里的 5.10 内核做一张救援卡镜像：原厂 U-Boot 先看 SD 卡，插着卡就起 5.10 |
 
 不要绕过这些脚本直接在 `build/` 里跑 `make`：少了 `LOCALVERSION=`，内核版本串会多一个 `+`，编出来的模块就对不上目录名。
@@ -92,6 +93,10 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
   initramfs 在 QEMU 里启动真实的内核三次（virt 机型，没有根文件系统）。三次都走到 initramfs 的 init，守卫数到 1、2，
   第三次把默认项改回 `serial-v6`、删掉标记。这证明内核能起、两段归档拼起来的 initramfs 用的是新 init、守卫在真内核上管用；
   板子上的驱动它一点也没碰。
+- **从 TF 卡试启动的全程**（`smoke-test-card.sh`，2026-12-26）：eMMC 和 TF 卡都是回环设备。标签不对的卡被 `make-test-sd.sh` 拒绝；
+  救援卡（分区 63 MB、卡 256 MB）被重写成覆盖整卡的分区，上面的三个文件和 eMMC 的逐字节相同；`install-kernel.sh --boot <卡的分区>
+  --set-default` 把新内核装到卡上，守卫的单元指向卡的分区；真内核在 QEMU 里从这张带分区表的卡启动两次，守卫在卡上数到 2，
+  `7P3-boot.log` 写在卡上；`--set-default=previous` 把卡退回救援条目。同样没有碰板子上的驱动。
 
 ## 部署和试启动：`deploy/`
 
