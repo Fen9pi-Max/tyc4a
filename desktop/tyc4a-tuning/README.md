@@ -1,8 +1,10 @@
 # tyc4a-tuning：桌面适配包
 
-记录时间 2026-12-21；作者 ZCode（GLM），执行端 user。
+记录时间 2026-12-21，2026-12-26 更新；作者 ZCode（GLM），执行端 user。
 
-把 Z96A 镜像里那一组 `z96a-*` 桌面适配，按 TYC4A 的硬件和 XFCE 桌面重做成一个 deb 包。**只有构建产物，没有装到设备上过**，等级是产物。
+把 Z96A 镜像里那一组 `z96a-*` 桌面适配，按 TYC4A 的硬件和 XFCE 桌面重做成一个 deb 包。
+**2026-12-26 晚装到了设备上**（主线 7.3 内核，版本 1.1）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备都在跑，等级实测；
+没验证的列在下面"上机要确认的"。
 
 和 [`desktop/`](../README.md) 那个 `tyc4a-desktop` 的关系：那个是 5.10 内核上的 XFCE 桌面包，它的温度守卫和 CPU 策略写死在安装脚本里。这一包只做"调优"，不装桌面，可以和它并
 存，同名的那份温度守卫被这一包接手。
@@ -38,10 +40,16 @@ Z96A 镜像的硬件解码是这样一条链：内核里带着**厂商的 MPP �
 TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有那两个包，Chromium 也没有那个构建。
 要做的话得把厂商驱动移植到 7.3、自己编 Chromium，排在后面。
 
+## 版本
+
+- **1.1**（2026-12-26）：五个服务加 `ConditionKernelVersion=>=7`，只在主线内核下运行。设备的 5.10 和 7.3 共用一个根文件系统，
+  5.10 那边有自己的音频、合盖服务（`install-kernel.sh` 给它们加了 `<7` 的条件），两边各管各的。只给 7.3 镜像用的话这一条没有影响。
+- 1.0（2026-12-21）：初版。
+
 ## 构建
 
 ```sh
-./build.sh                 # out/tyc4a-tuning_1.0_all.deb
+./build.sh                 # out/tyc4a-tuning_1.1_all.deb
 ```
 
 只有脚本和配置，任何 Debian/Ubuntu 机器上都能打包。打包前每个脚本都过一遍语法检查。
@@ -50,7 +58,7 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 
 ```sh
 apt install adbd                       # 可选，ADB 用
-dpkg -i --force-confnew tyc4a-tuning_1.0_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
+dpkg -i --force-confnew tyc4a-tuning_1.1_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
 systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio
 ```
 
@@ -66,10 +74,16 @@ systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio
 
 ## 上机要确认的
 
-| 项目 | 为什么 |
+2026-12-26 晚在设备上（7.3 内核）的状态：
+
+| 项目 | 状态 |
 | --- | --- |
-| wireplumber 规则里的节点名 | 写的是 `alsa_output.platform-rk809-*`，是从设备树里的声卡节点名推出来的，实际的 PipeWire 节点名要上机看 |
-| 扬声器是否出声 | 内核 codec 的改动没有跑过；`Playback Mux` 的初值由内核按耳机检测脚决定 |
-| 合盖的极性 | 霍尔开关的方向沿用 5.10 设备树；反了就设 `TYC4A_LID_INVERT=1` |
-| ADB | 依赖 Type-C 口谈成设备角色。板子当 KVM 用（HID gadget）和 ADB 抢同一个控制器，那套脚本启动前要先 `systemctl stop tyc4a-adb` |
-| 温度阈值 | 照抄 Z96A。两台机器的散热不一样，上机看温度曲线再调 |
+| CPU 策略 `performance` | **已上机**。切换后空闲 21 °C。对照实验（4 轮一致）：空闲后第一次启动比 ondemand 快 10–12%，起终端 117–119 ms 对 129–130 ms；连续负载只差 3% |
+| GPU 最低 400 MHz | **已上机**：`min_freq` 写进去了。GPU 的 devfreq 节点在这版内核里是 `fde60000.devfreq`，udev 规则匹配的是 `fde60000.gpu`——**规则本身有没有在开机时触发没验证**，这次是手写的 |
+| `tyc4a-thermal-guard` | 在跑。温度阈值照抄 Z96A（86.5 °C / 88 °C），**没有触发过**，这台的散热曲线没看 |
+| `tyc4a-lid-blank` | 在跑；合盖的极性沿用 5.10 设备树，**没有合盖试过**；反了就设 `TYC4A_LID_INVERT=1` |
+| `tyc4a-audio` | 在跑，日志：`ALSA default is card 1 (rockchiprk809co)`。wireplumber 规则里的节点名（`alsa_output.platform-rk809-*`）**没有对过**；**没有试听**扬声器、耳机、麦克风 |
+| `tyc4a-geoip-timezone` | 执行过一次；时区对不对没看 |
+| `tyc4a-adb` | **失败**：系统里没有 `adbd`（`apt install adbd`）。板子当 KVM 用（HID gadget）和 ADB 抢同一个控制器，那套脚本启动前要先 `systemctl stop tyc4a-adb` |
+| Chromium 参数 | 装了 `zz-tyc4a-perf`；Chromium 的 GPU 进程有没有用上 Panfrost **没有看** |
+| 5.10 下 | 五个服务带了 `>=7` 的条件，**没有回到 5.10 验证过它们确实没跑**。`/etc/default/cpufrequtils` 是共用的，5.10 下也会变成 performance；原文件备份在设备的 `/root/tyc4a-before-tuning-20261226/` |

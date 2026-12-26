@@ -1,5 +1,8 @@
 [Unit]
 Description=ALSA default device of the TYC4A
+# The mainline kernel only: on the same root filesystem the 5.10 system
+# has its own services for these (install-kernel.sh gives them <7).
+ConditionKernelVersion=>=7
 After=sound.target
 Wants=sound.target
 

@@ -1,5 +1,8 @@
 [Unit]
 Description=TYC4A thermal frequency guard (hot at 86.5 C, hard at 88 C)
+# The mainline kernel only: on the same root filesystem the 5.10 system
+# has its own services for these (install-kernel.sh gives them <7).
+ConditionKernelVersion=>=7
 After=multi-user.target armbian-hardware-optimize.service
 
 [Service]

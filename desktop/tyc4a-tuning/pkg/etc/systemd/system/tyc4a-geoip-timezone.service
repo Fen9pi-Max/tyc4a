@@ -1,5 +1,8 @@
 [Unit]
 Description=Time zone of the TYC4A from its public IP address
+# The mainline kernel only: on the same root filesystem the 5.10 system
+# has its own services for these (install-kernel.sh gives them <7).
+ConditionKernelVersion=>=7
 After=network-online.target
 Wants=network-online.target
 

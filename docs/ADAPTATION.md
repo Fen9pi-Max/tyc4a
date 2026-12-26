@@ -142,7 +142,7 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | 1 | 主线内核 | 7.3 + eDP/ES7202/SC8886S 补丁 | **已上机**：7.3.7 在设备上启动、联网，冷启动和热重启都通过（12-26 晚） | [`kernel-7.3/`](../kernel-7.3/README.md) |
 | 2 | CPU 2.208G | 设备树加 2088/2208 频点 | **产物**：覆盖层 `rk3566-tyc4a-overclock`，默认不带。TYC4A 是 DDR3L，稳不稳要上机压测 | 同上 |
 | 3 | GPU 1G / 最低 400M | 设备树加 900/1000 频点 + udev 规则 | **产物**：覆盖层 + `90-tyc4a-gpu-minfreq.rules`。GPU 本身**已上机**：Panfrost 起来了，X 的 glamor 加速在用（200–800 MHz） | `kernel-7.3/`、`desktop/tyc4a-tuning/` |
-| 4 | 温度控制服务 | `z96a-thermal-guard` | **产物**：`tyc4a-thermal-guard`，阈值照抄 | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
+| 4 | 温度控制服务 | `z96a-thermal-guard` | **已上机**：`tyc4a-thermal-guard` 在跑，阈值照抄，没有触发过 | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
 | 5 | 电池电量 | 充电芯片电量计 + 电量曲线 | **已上机**：电量计 97%、Charging、4.05 V；充电芯片 `bq257xx` 在线、PD。电池温度读不到 | `dts-7.3-linux/` |
 | 6 | HDMI | 主线 VOP2 + DW HDMI，`vop` 节点里设时钟父节点 | **部分上机**：控制器、连接器、HDMI 声卡都注册了；**没接显示器验证输出** | `dts-7.3-linux/` |
 | 7 | 内屏 eDP | 主线 eDP + 面板 | **已上机**：1920x1080 输出，X 带 Panfrost 加速。12-26 19:31 因设备树里的 `panel-timing` 崩过一次，补丁 `0005` 修掉 | 同上 |
@@ -152,15 +152,15 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | 11 | 蓝牙 | `rtl8821cs-bt` + 一组绕固件毛病的脚本 | **部分上机**：`hci0` UP RUNNING，`bluetoothctl scan on` 能下发；29 秒时一条 `command 0x0c52 tx timeout`（这份固件不认那条命令）。没配对、没传数据 | `dts-7.3-linux/` |
 | 12 | Chromium 硬解 | 厂商 MPP 驱动 + rkmpp 包 + 特制 Chromium | **未开始**：三样 TYC4A 都没有，见 4.3、4.6 | — |
 | 13 | 去掉 snap | 镜像里没有 snapd | 设备上没有 snapd；镜像构建时显式排除 | — |
-| 14 | 自动时区 | GNOME 定位开关 | **产物**：开机联网后设一次 | `desktop/tyc4a-tuning/` |
+| 14 | 自动时区 | GNOME 定位开关 | **已上机**：开机联网后设一次，执行过；时区对不对没看 | `desktop/tyc4a-tuning/` |
 | 15 | U-Boot 屏幕、键盘、U 盘启动 | 主线 2026.07 + USB 键盘 + 厂商 DRM 驱动栈 | **部分**：FIT 已能编（2026.07 + ATF 2.14，开机先起 USB，SD/eMMC/USB 的启动顺序）。屏幕显示**未开始**（厂商驱动栈要移植），没有屏幕键盘暂时用不上 | [`u-boot-mainline/`](../u-boot-mainline/README.md) |
 | 16 | U-Boot 1.4G | 改 `APLL_HZ` | **产物**：选项 `ROCKCHIP_RK3568_CPU_BOOST`，先升压再升频，默认关 | `u-boot-mainline/patches/0002` |
 | 17 | loader / maskrom 命令 | 自定义命令 | **产物**：主线里本来就有启动模式框架，补了两个命令 | `u-boot-mainline/patches/0001` |
 | 18 | ATF 2.14 | 主线 | **产物**：主线 v2.14，`PLAT=rk3568`，编进 FIT | `u-boot-mainline/` |
-| 19 | 默认 adb | USB gadget + 自带的 adbd | **产物**：用 Debian 仓库的 `adbd` 包 | `desktop/tyc4a-tuning/` |
-| 20 | 流畅度 | 服务顺序、缓存放内存、Chromium 参数 | **产物**：缓存放内存、`/run/user` 1 GB、Chromium 缓存在内存。启动服务顺序没有对应的改动（XFCE 下没发现问题） | `desktop/tyc4a-tuning/` |
+| 19 | 默认 adb | USB gadget + 自带的 adbd | **上机失败**：设备上没有 `adbd` 包，服务起不来 | `desktop/tyc4a-tuning/` |
+| 20 | 流畅度 | 服务顺序、缓放入内存、Chromium 参数 | **部分上机**：`tyc4a-tuning` 1.1 装到设备，performance 策略和 GPU 最低频生效（策略的对照实验：空闲后第一次启动快 10–12%）；缓存放内存、Chromium 参数装了没验证。启动服务顺序没有对应的改动（XFCE 下没发现问题） | `desktop/tyc4a-tuning/` |
 | 21 | XFCE 镜像 | 两种镜像 | **产物**：`build-mainline.sh` 一条命令出 XFCE 镜像（7.3 内核、新 FIT、桌面适配包） | [`build-mainline.sh`](../build-mainline.sh) |
-| 22 | 不超频开关 | `MAX_SPEED=1992000` | **产物**：同一个文件 | `desktop/tyc4a-tuning/` |
+| 22 | 不超频开关 | `MAX_SPEED=1992000` | **产物**：同一个文件（现在写的是 2208000，这台的设备树不超频，最高本来就是 1992000） | `desktop/tyc4a-tuning/` |
 
 ## 四、方案
 
@@ -282,3 +282,4 @@ Chromium 硬解在这条线上更难：Z96A 的做法是往主线内核里另编
 | 2026-12-26 | 7.3 冷启动走到用户空间，被守卫卡住 | 设备强制断电后冷启动：没有风暴，内核第一次走到用户空间（eMMC、initramfs 挂根、systemd 起来）。然后停住：守卫 `arm()` 里 `systemd-run` 建的计时器带默认依赖 `After=sysinit.target`，而 `sysinit.target` 正在等守卫服务，循环等待。修：计时器也 `DefaultDependencies=no`，加 `timeout`；在设备上对照实测两种写法。设备不联网也没有登录提示符，靠串口 SysRq `b` 两次让 initramfs 的守卫数到 3，44 秒自动回 5.10（**initramfs 那一半守卫在真机上验证通过**）。证据 `reports/first-boot-7.3-20261226/` |
 | 2026-12-26 | **7.3 启动成功，联网** | 从 5.10 热重启进带 `0003`–`0005` 中前三样的内核：I2C 补丁日志 `interrupts left by the firmware, IPD 0x60 IEN 0x20: cleared`，没有风暴；eMMC HS200；守卫计时器 6.23 秒挂上；WiFi 17.7 秒关联。`check-kernel.sh`：55 ok，8 项失败，3 项留意。`--confirm`，7.3 成为默认项。失败项的原因和修复：内屏面板 `panel-timing` 在这版驱动里不被允许（空指针 Oops，连带显示子系统没组装起来）→ 补丁 `0005` 去掉；HDMI 声卡的 I2S0 没开 → `0005` 打开；体检脚本的设备名是 5.10 的 → 改对；守卫服务重复启动 → `RemainAfterExit=yes` |
 | 2026-12-26 | **内屏、HDMI、声卡点亮** | 补丁 `0005`：去掉 eDP 面板的 `panel-timing`（这版驱动只拿它在已知面板的时序里挑，通用 `edp-panel` 带着它就空指针 Oops，连带显示子系统没组装起来）；开 I2S0（HDMI 声卡的音频总线，Z96A 开了，这里漏了）。19:57 冷启动：`card1-eDP-1` 1920x1080 已输出，HDMI 连接器和声卡注册，Xorg `glamor X acceleration enabled on Mali-G52 r1 (Panfrost)`，lightdm 在跑。`check-kernel.sh` **63 ok，0 项失败**（体检脚本的三处旧路径也改了）。串口登录可用。从串口命令行 `reboot` 两次（看门狗上弦、不上弦）都 15 秒起来。19:46 从"内屏驱动崩过的那次启动"重启卡死过一回，原因排查见 `reports/display-7.3-20261226/`，剩下的解释没有单独验证 |
+| 2026-12-26 | **桌面适配包上机** | `tyc4a-tuning` 1.1 装到设备（7.3 下）：五个服务加 `ConditionKernelVersion=>=7`，和 5.10 的服务两边各管各的；装之前备份了唯一会被改的现有文件 `/etc/default/cpufrequtils`。CPU 策略 performance、GPU 最低频 400 MHz 生效；温度守卫、合盖息屏、声音默认设备在跑；`tyc4a-adb` 失败（没有 `adbd`）。7.3 上的策略对照实验（4 轮）：空闲后第一次启动快 10–12%。7.3 的基本数字：内存 memset 4.3 GB/s（5.10 是 2.2），eMMC 173 MB/s，桌面合成在 GPU 上 |
