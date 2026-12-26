@@ -51,6 +51,7 @@
   想的是 EDID 读不到时兜底；但这版驱动只拿 `panel-timing` 在已知面板的时序里挑，通用的 `edp-panel` 没有已知面板，
   驱动空指针 Oops（设备上实测）。补丁 `0005` 去掉了它。
 - **I2S0**：HDMI 声卡（`hdmi-sound`）的音频总线，开着。2026-12-26 之前漏了，声卡一直等它的 DAI。
+- **ADC 的两个亮度键**：报 `KEY_BRIGHTNESSDOWN`/`KEY_BRIGHTNESSUP`。2026-12-26 之前是 `KEY_F10`/`KEY_F11`（照 5.10 的写法，那边备注“MCU 不发码”；实际发的是功能键），所以按了亮度不变。补丁 `0006`。用户态由 `tyc4a-brightness-keys` 处理，见 [`reports/brightness-7.3-20261226/`](../reports/brightness-7.3-20261226/README.md)。
 
 ## 对照 5.10 的结果
 

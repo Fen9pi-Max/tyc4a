@@ -58,15 +58,21 @@
 			press-threshold-microvolt = <297500>;
 		};
 
+		/*
+		 * The 5.10 port had these as KEY_F10 and KEY_F11, and nothing
+		 * ever adjusted the brightness: a brightness key was taken
+		 * for F10/F11 by every program (seen on the board,
+		 * 2026-12-26). They are the brightness keys.
+		 */
 		button-light-down {
 			label = "light down";
-			linux,code = <KEY_F10>;
+			linux,code = <KEY_BRIGHTNESSDOWN>;
 			press-threshold-microvolt = <980000>;
 		};
 
 		button-light-up {
 			label = "light up";
-			linux,code = <KEY_F11>;
+			linux,code = <KEY_BRIGHTNESSUP>;
 			press-threshold-microvolt = <1305500>;
 		};
 	};

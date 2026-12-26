@@ -1,0 +1,47 @@
+From 021dea1ce09fd4030202a806d9a357e9164770b2 Mon Sep 17 00:00:00 2001
+From: tyc4a-build <tyc4a-build@localhost>
+Date: Sat, 26 Dec 2026 22:16:35 +0800
+Subject: [PATCH] arm64: dts: rockchip: TYC4A: the ADC brightness keys report
+ brightness keys
+
+The two ADC keys labelled "light down" and "light up" were KEY_F10 and
+KEY_F11, as in the 5.10 port, where the Fn brightness combinations were
+noted as "the MCU sends no code". They do send one: F10 and F11, which
+every program takes for function keys, so nothing ever changed the
+brightness (seen on the board, 2026-12-26). They are
+KEY_BRIGHTNESSDOWN and KEY_BRIGHTNESSUP.
+---
+ arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+index f69385024..1278b0bb0 100644
+--- a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+@@ -58,15 +58,21 @@ button-vol-down {
+ 			press-threshold-microvolt = <297500>;
+ 		};
+ 
++		/*
++		 * The 5.10 port had these as KEY_F10 and KEY_F11, and nothing
++		 * ever adjusted the brightness: a brightness key was taken
++		 * for F10/F11 by every program (seen on the board,
++		 * 2026-12-26). They are the brightness keys.
++		 */
+ 		button-light-down {
+ 			label = "light down";
+-			linux,code = <KEY_F10>;
++			linux,code = <KEY_BRIGHTNESSDOWN>;
+ 			press-threshold-microvolt = <980000>;
+ 		};
+ 
+ 		button-light-up {
+ 			label = "light up";
+-			linux,code = <KEY_F11>;
++			linux,code = <KEY_BRIGHTNESSUP>;
+ 			press-threshold-microvolt = <1305500>;
+ 		};
+ 	};
+-- 
+2.53.0
+
