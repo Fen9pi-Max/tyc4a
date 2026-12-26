@@ -1,0 +1,60 @@
+From 247a47df514b04d6cda5330037b054151bf37539 Mon Sep 17 00:00:00 2001
+From: tyc4a-build <tyc4a-build@localhost>
+Date: Sat, 26 Dec 2026 17:47:18 +0800
+Subject: [PATCH] i2c: rk3x: clear the interrupts the firmware left before
+ requesting the irq
+
+rk3x_i2c_probe() requests the irq with the controller as the firmware,
+or the kernel before a warm reboot, left it. rk3x_i2c_irq() clears
+REG_INT_ALL only, so an interrupt that is pending and enabled outside
+those seven bits fires again as soon as the irq is requested, without
+end. On the Sunniwell TYC4A Linux did not get past the initcalls for
+that reason: I2C0 came with bit 18 of IPD pending, the kernel handled
+1.6 million of these interrupts in its first minute, and the CPU that
+got them never came back (an rcu stall with the console thread in
+handle_softirqs).
+
+Disable every interrupt and clear every pending bit first, and say what
+was there: that tells who leaves it behind.
+---
+ drivers/i2c/busses/i2c-rk3x.c | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/drivers/i2c/busses/i2c-rk3x.c b/drivers/i2c/busses/i2c-rk3x.c
+index fcede9f6e..a94b94e2b 100644
+--- a/drivers/i2c/busses/i2c-rk3x.c
++++ b/drivers/i2c/busses/i2c-rk3x.c
+@@ -1241,6 +1241,7 @@ static int rk3x_i2c_probe(struct platform_device *pdev)
+ 	int ret = 0;
+ 	int bus_nr;
+ 	u32 value;
++	u32 ien, ipd;
+ 	int irq;
+ 	unsigned long clk_rate;
+ 
+@@ -1312,6 +1313,22 @@ static int rk3x_i2c_probe(struct platform_device *pdev)
+ 	if (irq < 0)
+ 		return irq;
+ 
++	/*
++	 * The firmware, or the kernel that ran before a warm reboot, can
++	 * leave interrupts pending and enabled in the controller.
++	 * rk3x_i2c_irq() clears REG_INT_ALL only, so anything else that is
++	 * pending fires again as soon as this irq is requested, without end:
++	 * on the Sunniwell TYC4A a start of Linux with bit 18 of IPD pending
++	 * on I2C0 never got past the initcalls. Start from a quiet controller.
++	 */
++	ien = i2c_readl(i2c, REG_IEN);
++	ipd = i2c_readl(i2c, REG_IPD);
++	if (ien || ipd)
++		dev_info(&pdev->dev, "interrupts left by the firmware, IPD 0x%x IEN 0x%x: cleared\n",
++			 ipd, ien);
++	i2c_writel(i2c, 0, REG_IEN);
++	i2c_writel(i2c, ~0, REG_IPD);
++
+ 	ret = devm_request_irq(&pdev->dev, irq, rk3x_i2c_irq,
+ 			       0, dev_name(&pdev->dev), i2c);
+ 	if (ret < 0) {
+-- 
+2.53.0
+

@@ -1,0 +1,223 @@
+# 2026-12-26 17:39 试启动 Linux 7.3.7-tyc4a（tyc4a-ser，带 earlycon），串口抓到的日志
+# 来源：/root/tyc4a/.opensrc-tools/serial/serial.log（tyc4a-serialweb 服务落盘的原始字节），这里去掉了行尾的 CR
+# 第 1–93 段：7.3 内核从第一行到风暴开始前的完整输出
+# 之后：风暴的开头、以及 60 秒时内核自己报的 RCU 停顿（去掉了重复的风暴行）
+
+===== 1. 内核输出，到风暴开始 =====
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+[    0.000000] Linux version 7.3.7-tyc4a (root@cix-ubuntu) (gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GNU ld (GNU Binutils for Ubuntu) 2.46) #1 SMP PREEMPT Sat Dec 26 14:41:59 CST 2026
+[    0.000000] KASLR enabled
+[    0.000000] Machine model: Sunniwell TYC4A RK3566 Laptop (console on SD slot)
+[    0.000000] earlycon: uart8250 MMIO32:0x00000000fe660000 (options '')
+[    0.000000] printk: legacy bootconsole [uart8250] enabled
+[    0.000000] efi: UEFI not found.
+[    0.000000] OF: reserved mem: 0x000000000010f000..0x000000000010f0ff (0 KiB) nomap non-reusable shmem@10f000
+[    0.000000] OF: reserved mem: 0x0000000000110000..0x00000000001fffff (960 KiB) map non-reusable ramoops@110000
+[    0.000000] NUMA: Faking a node at [mem 0x0000000000200000-0x00000001ffffffff]
+[    0.000000] NODE_DATA(0) allocated [mem 0x1ff74fa80-0x1ff7522bf]
+[    0.000000] cma: Reserved 128 MiB at 0x00000000e4c00000
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.1 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+[    0.000000] psci: SMC Calling Convention v1.2
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000200000-0x00000000ffffffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   [mem 0x0000000100000000-0x00000001ffffffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000200000-0x00000000efffffff]
+[    0.000000]   node   0: [mem 0x00000001f0000000-0x00000001ffffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000200000-0x00000001ffffffff]
+[    0.000000] On node 0, zone DMA: 512 pages in unavailable ranges
+[    0.000000] percpu: Embedded 36 pages/cpu s107992 r8192 d31272 u147456
+[    0.000000] Detected VIPT I-cache on CPU0
+[    0.000000] CPU features: detected: GICv3 CPU interface
+[    0.000000] CPU features: detected: Virtualization Host Extensions
+[    0.000000] CPU features: kernel page table isolation forced ON by KASLR
+[    0.000000] CPU features: detected: Kernel page table isolation (KPTI)
+[    0.000000] CPU features: detected: Broken broadcast TLBI completion
+[    0.000000] CPU features: detected: ARM errata 1165522, 1319367, or 1530923
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: root=PARTUUID=aadfed43-83a7-49b5-9f96-e667753181f0 rootwait rw panic=15 console=ttyS2,1500000 console=tty1 mem_sleep_default=s2idle earlycon=uart8250,mmio32,0xfe660000
+[    0.000000] printk: log buffer data + meta data: 262144 + 1114112 = 1376256 bytes
+[    0.000000] Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    0.000000] software IO TLB: area num 4.
+[    0.000000] software IO TLB: mapped [mem 0x00000000e0c00000-0x00000000e4c00000] (64MB)
+[    0.000000] Fallback order for Node 0: 0 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 1048064
+[    0.000000] Policy zone: Normal
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+[    0.000000] ftrace: allocating 59157 entries in 232 pages
+[    0.000000] ftrace: allocated 232 pages with 4 groups
+[    0.000000] rcu: Preemptible hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU event tracing is enabled.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=4.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Rude variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=4
+[    0.000000] RCU Tasks: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+[    0.000000] RCU Tasks Rude: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] GIC: enabling workaround for GICv3: non-coherent attribute
+[    0.000000] GICv3: GIC: Using split EOI/Deactivate mode
+[    0.000000] GICv3: 320 SPIs implemented
+[    0.000000] GICv3: 0 Extended SPIs implemented
+[    0.000000] GICv3: MBI range [296:319]
+[    0.000000] GICv3: Using MBI frame 0x00000000fd410000
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] GICv3: GICv3 features: 16 PPIs
+[    0.000000] GICv3: GICD_CTLR.DS=0, SCR_EL3.FIQ=1
+[    0.000000] GICv3: CPU0: found redistributor 0 region 0:0x00000000fd460000
+[    0.000000] ITS [mem 0xfd440000-0xfd45ffff]
+[    0.000000] GIC: enabling workaround for ITS: Broken GIC600 integration limited to 32bit PA
+[    0.000000] GIC: enabling workaround for ITS: non-coherent attribute
+[    0.000000] ITS@0x00000000fd440000: allocated 8192 Devices @410000 (indirect, esz 8, psz 64K, shr 0)
+[    0.000000] ITS@0x00000000fd440000: allocated 32768 Interrupt Collections @420000 (flat, esz 2, psz 64K, shr 0)
+[    0.000000] ITS: using cache flushing for cmd queue
+[    0.000000] GICv3: using LPI property table @0x0000000000430000
+[    0.000000] GIC: using cache flushing for LPI property table
+[    0.000000] GICv3: CPU0: using allocated LPI pending table @0x0000000000440000
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+[    0.000000] arch_timer: cp15 timer running at 24.00MHz (hyp-virt).
+[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x588fe9dc0, max_idle_ns: 440795202592 ns
+[    0.000001] sched_clock: 56 bits at 24MHz, resolution 41ns, wraps every 4398046511097ns
+[    0.002496] Console: colour dummy device 80x25
+[    0.002967] printk: legacy console [tty1] enabled
+[    0.003449] printk: legacy bootconsole [uart8250] disabled
+[    0.004133] Calibrating delay loop (skipped), value calculated using timer frequency.. 48.00 BogoMIPS (lpj=96000)
+[    0.004178] pid_max: default: 32768 minimum: 301
+[    0.004491] Yama: becoming mindful.
+[    0.004897] AppArmor: AppArmor initialized
+[    0.005165] VFS: Disk quotas dquot_6.6.0
+[    0.005217] VFS: Dquot-cache hash table entries: 512 (4096 bytes)
+[    0.005313] Mount-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+** 1608337 printk messages dropped **
+
+===== 2. 风暴的开头 =====
+[   60.197525] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197561] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197598] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197636] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197673] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197710] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197746] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197784] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197820] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197857] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197894] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+[   60.197931] rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000
+
+===== 3. 风暴开始后的其它内核消息（RCU 停顿报告，去掉了风暴行）=====
+[   60.333004] rcu: INFO: rcu_preempt self-detected stall on CPU
+[   60.389024] rcu: INFO: rcu_preempt detected expedited stalls on CPUs/tasks: { 0-.... } 15005 jiffies s: 25 root: 0x1/.
+[   60.389140] rcu: blocking rcu_node structures (internal RCU debug):
+[   60.389180] Sending NMI from CPU 2 to CPUs 0:
+[   62.329392] rcu: 	0-....: (1 GPs behind) idle=05fc/1/0x4000000000000000 softirq=51/52 fqs=6951
+[   62.330215] rcu: 	(t=15499 jiffies g=-1107 q=115 ncpus=4)
+[   62.330736] CPU: 0 UID: 0 PID: 72 Comm: pr/ttyS2 Not tainted 7.3.7-tyc4a #1 PREEMPT 
+[   62.331436] Hardware name: Sunniwell TYC4A RK3566 Laptop (console on SD slot) (DT)
+[   62.332109] pstate: 40400009 (nZcv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[   62.332730] pc : handle_softirqs+0xac/0x460
+[   62.333128] lr : handle_softirqs+0x78/0x460
+[   62.333514] sp : ffff800080003f30
+[   62.333814] x29: ffff800080003f30 x28: ffff0001f1b28000 x27: ffffb13ef593c000
+[   62.334466] x26: 0000000000000001 x25: ffffb13ef5a250c0 x24: ffffb13ef5a28000
+[   62.335114] x23: 0000000060400009 x22: ffffb13ef50b4638 x21: 0000000000000200
+[   62.335763] x20: 0000000000000000 x19: 0000000000000000 x18: 000000000000000a
+[   62.336408] x17: ffff4ec309d70000 x16: ffff800080000000 x15: 00000000000000b2
+[   62.337056] x14: 0000000000000082 x13: 297261656e696c20 x12: 000000000000002a
+[   62.337701] x11: 0000000000000001 x10: 0000000000000199 x9 : ffffb13ef3eeb170
+[   62.338348] x8 : ffff800080003d70 x7 : ffff0001ff6b16c8 x6 : 000000000e0112b6
+[   62.338995] x5 : 0000000000000247 x4 : ffff0001f1b28000 x3 : ffff0001ff6ad0c0
+[   62.339639] x2 : 0000000000000000 x1 : ffff4ec309d70000 x0 : ffffb13ef5950f00
+[   62.340287] Call trace:
+[   62.340516]  handle_softirqs+0xac/0x460 (P)
+[   62.340908]  __do_softirq+0x1c/0x28
+[   62.341234]  ____do_softirq+0x18/0x30
+[   62.341573]  call_on_irq_stack+0x30/0x78
+[   62.341936]  do_softirq_own_stack+0x24/0x50
+[   62.342319]  __irq_exit_rcu+0xdc/0x128
+[   62.342666]  irq_exit_rcu+0x18/0x30
+[   62.342992]  el1_interrupt+0x3c/0x58
+[   62.343326]  el1h_64_irq_handler+0x18/0x30
+[   62.343702]  el1h_64_irq+0x6c/0x70
+[   62.344018]  _raw_spin_unlock_irqrestore+0x10/0x60 (P)
+[   62.344487]  nbcon_emit_one+0x88/0x110
+[   62.344835]  nbcon_kthread_func+0x184/0x230
+[   62.345218]  kthread+0x134/0x148
+[   62.345520]  ret_from_fork+0x10/0x20
+[   62.346474] NMI backtrace for cpu 0
+[   62.346485] CPU: 0 UID: 0 PID: 72 Comm: pr/ttyS2 Not tainted 7.3.7-tyc4a #1 PREEMPT 
+[   62.346500] Hardware name: Sunniwell TYC4A RK3566 Laptop (console on SD slot) (DT)
+[   62.346507] pstate: 40400009 (nZcv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[   62.346517] pc : handle_softirqs+0xac/0x460
+[   62.346534] lr : handle_softirqs+0x78/0x460
+[   62.346548] sp : ffff800080003f30
+[   62.346554] x29: ffff800080003f30 x28: ffff0001f1b28000 x27: ffffb13ef593c000
+[   62.346574] x26: 0000000000000001 x25: ffffb13ef5a250c0 x24: ffffb13ef5a28000
+[   62.346591] x23: 0000000060400009 x22: ffffb13ef50b4638 x21: 0000000000000200
+[   62.346608] x20: 0000000000000000 x19: 0000000000000000 x18: 000000000000000a
+[   62.346626] x17: ffff4ec309d70000 x16: ffff800080000000 x15: 00000000000000b2
+[   62.346643] x14: 0000000000000082 x13: 297261656e696c20 x12: 000000000000002a
+[   62.346660] x11: 0000000000000001 x10: 0000000000000199 x9 : ffffb13ef3eeb170
+[   62.346678] x8 : ffff800080003d70 x7 : ffff0001ff6b16c8 x6 : 000000000e0112b6
+[   62.346696] x5 : 0000000000000247 x4 : ffff0001f1b28000 x3 : ffff0001ff6ad0c0
+[   62.346712] x2 : 0000000000000000 x1 : ffff4ec309d70000 x0 : ffffb13ef5950f00
+[   62.346728] Call trace:
+[   62.346733]  handle_softirqs+0xac/0x460 (P)
+[   62.346751]  __do_softirq+0x1c/0x28
+[   62.346763]  ____do_softirq+0x18/0x30
+[   62.346775]  call_on_irq_stack+0x30/0x78
+[   62.346787]  do_softirq_own_stack+0x24/0x50
+[   62.346799]  __irq_exit_rcu+0xdc/0x128
+[   62.346814]  irq_exit_rcu+0x18/0x30
+[   62.346827]  el1_interrupt+0x3c/0x58
+[   62.346841]  el1h_64_irq_handler+0x18/0x30
+[   62.346855]  el1h_64_irq+0x6c/0x70
+[   62.346866]  _raw_spin_unlock_irqrestore+0x10/0x60 (P)
+[   62.346882]  nbcon_emit_one+0x88/0x110
+[   62.346895]  nbcon_kthread_func+0x184/0x230
+[   62.346908]  kthread+0x134/0x148
+[   62.346921]  ret_from_fork+0x10/0x20
+[  242.348993] rcu: INFO: rcu_preempt self-detected stall on CPU
+[  242.349029] rcu: 	0-....: (1 GPs behind) idle=05fc/1/0x4000000000000000 softirq=51/52 fqs=29195
+[  242.349078] rcu: 	(t=60504 jiffies g=-1107 q=115 ncpus=4)
+[  242.349117] CPU: 0 UID: 0 PID: 72 Comm: pr/ttyS2 Not tainted 7.3.7-tyc4a #1 PREEMPT 
+[  242.349134] Hardware name: Sunniwell TYC4A RK3566 Laptop (console on SD slot) (DT)
+[  242.349144] pstate: 40400009 (nZcv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[  242.349156] pc : handle_softirqs+0xac/0x460
+[  242.349183] lr : handle_softirqs+0x78/0x460
+[  242.349197] sp : ffff800080003f30
+[  242.349204] x29: ffff800080003f30 x28: ffff0001f1b28000 x27: ffffb13ef593c000
+[  242.349229] x26: 0000000000000001 x25: ffffb13ef5a250c0 x24: ffffb13ef5a28000
+[  242.349250] x23: 0000000060400009 x22: ffffb13ef50b4638 x21: 0000000000000200
+[  242.349271] x20: 0000000000000000 x19: 0000000000000000 x18: 000000000000000a
+[  242.349292] x17: ffff4ec309d70000 x16: ffff800080000000 x15: 00000000000000b2
+[  242.349312] x14: 0000000000000082 x13: 297261656e696c20 x12: 000000000000002a
+[  242.349331] x11: 0000000000000001 x10: 0000000000000199 x9 : ffffb13ef3eeb170
+[  242.349352] x8 : ffff800080003d70 x7 : ffff0001ff6b16c8 x6 : 000000000e0112b6
+[  242.349372] x5 : 0000000000000247 x4 : ffff0001f1b28000 x3 : ffff0001ff6ad0c0
+[  242.349389] x2 : 0000000000000000 x1 : ffff4ec309d70000 x0 : ffffb13ef5950f00
+[  242.349412] Call trace:
+[  242.349419]  handle_softirqs+0xac/0x460 (P)
+[  242.349439]  __do_softirq+0x1c/0x28
+[  242.349454]  ____do_softirq+0x18/0x30
+[  242.349468]  call_on_irq_stack+0x30/0x78
+[  242.349482]  do_softirq_own_stack+0x24/0x50
+[  242.349496]  __irq_exit_rcu+0xdc/0x128
+[  242.349511]  irq_exit_rcu+0x18/0x30
+[  242.349526]  el1_interrupt+0x3c/0x58
+[  242.349544]  el1h_64_irq_handler+0x18/0x30
+[  244.343589]  el1h_64_irq+0x6c/0x70
+[  244.343927]  _raw_spin_unlock_irqrestore+0x10/0x60 (P)
+[  244.344405]  nbcon_emit_one+0x88/0x110
+[  244.344756]  nbcon_kthread_func+0x184/0x230
+[  244.345140]  kthread+0x134/0x148
+[  244.345443]  ret_from_fork+0x10/0x20
