@@ -144,9 +144,9 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | 3 | GPU 1G / 最低 400M | 设备树加 900/1000 频点 + udev 规则 | **最低 400M 已上机**（udev 规则命中，负载下真实时钟 800 MHz、1.00 V）。**1G 上机无效**，原因同上一行 | `kernel-7.3/`、`desktop/tyc4a-tuning/` |
 | 4 | 温度控制服务 | `z96a-thermal-guard` | **已上机**：`tyc4a-thermal-guard` 在跑，阈值照抄，没有触发过 | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
 | 5 | 电池电量 | 充电芯片电量计 + 电量曲线 | **已上机**：电量计 97%、Charging、4.05 V；充电芯片 `bq257xx` 在线、PD。电池温度读不到 | `dts-7.3-linux/` |
-| 6 | HDMI | 主线 VOP2 + DW HDMI，`vop` 节点里设时钟父节点 | **部分上机**：控制器、连接器、HDMI 声卡都注册了；**没接显示器验证输出** | `dts-7.3-linux/` |
-| 7 | 内屏 eDP | 主线 eDP + 面板 | **已上机**：1920x1080 输出，X 带 Panfrost 加速。12-26 19:31 因设备树里的 `panel-timing` 崩过一次，补丁 `0005` 修掉 | 同上 |
-| 8 | 声音 | RK809 耳机输出 + `simple-audio-amplifier`；wireplumber 强制立体声 | **部分上机**：声卡和控件在，HDMI 声卡在（补丁 `0005` 开了 I2S0）；**没试听**。扬声器走 SPK 输出，codec 补丁管功放和耳机切换；wireplumber 规则照搬机制 | `kernel-7.3/patches/0001`、`desktop/tyc4a-tuning/` |
+| 6 | HDMI | 主线 VOP2 + DW HDMI，`vop` 节点里设时钟父节点 | **已上机**（12-26 晚）：接了显示器后 X 里是 `HDMI-1 connected 1920x1080+1920+0`，和内屏并排输出；**画面本身等用户确认** | `dts-7.3-linux/` |
+| 7 | 内屏 eDP | 主线 eDP + 面板 | **已上机**：1920x1080 输出，X 带 Panfrost 加速。12-26 19:31 因设备树里的 `panel-timing` 崩过一次，补丁 `0005` 修掉。亮度键也是已上机：设备树补丁 `0006` + `tyc4a-brightness-keys`，注入按键验证通过，见 [`reports/brightness-7.3-20261226/`](../reports/brightness-7.3-20261226/README.md) | 同上 |
+| 8 | 声音 | RK809 耳机输出 + `simple-audio-amplifier`；wireplumber 强制立体声 | **部分上机**：声卡和控件在，HDMI 声卡在（补丁 `0005` 开了 I2S0）；12-26 晚放了扬声器、耳机两段测试音并录了一段回放，**听到什么等用户说**。扬声器走 SPK 输出，codec 补丁管功放和耳机切换；wireplumber 规则照搬机制 | `kernel-7.3/patches/0001`、`desktop/tyc4a-tuning/` |
 | 9 | USB 3.0 速度 | combphy + dwc3 | **部分上机**：三个控制器都绑上了（5000 Mbit/s 的 xHCI 在）；**没量实际速度** | `dts-7.3-linux/` |
 | 10 | 摄像头 | UVC | **已上机**：USB 摄像头枚举，声卡列表里有它的音频 | — |
 | 11 | 蓝牙 | `rtl8821cs-bt` + 一组绕固件毛病的脚本 | **部分上机**：`hci0` UP RUNNING，`bluetoothctl scan on` 能下发；29 秒时一条 `command 0x0c52 tx timeout`（这份固件不认那条命令）。没配对、没传数据 | `dts-7.3-linux/` |
@@ -158,7 +158,7 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | 17 | loader / maskrom 命令 | 自定义命令 | **产物**：主线里本来就有启动模式框架，补了两个命令 | `u-boot-mainline/patches/0001` |
 | 18 | ATF 2.14 | 主线 | **产物**：主线 v2.14，`PLAT=rk3568`，编进 FIT | `u-boot-mainline/` |
 | 19 | 默认 adb | USB gadget + 自带的 adbd | **上机失败**：设备上没有 `adbd` 包，服务起不来 | `desktop/tyc4a-tuning/` |
-| 20 | 流畅度 | 服务顺序、缓放入内存、Chromium 参数 | **部分上机**：`tyc4a-tuning` 1.1 装到设备，performance 策略和 GPU 最低频生效（策略的对照实验：空闲后第一次启动快 10–12%）；缓存放内存、Chromium 参数装了没验证。启动服务顺序没有对应的改动（XFCE 下没发现问题） | `desktop/tyc4a-tuning/` |
+| 20 | 流畅度 | 服务顺序、缓存放内存、Chromium 参数 | **部分上机**：`tyc4a-tuning` 1.4 装到设备，performance 策略和 GPU 最低频生效（策略的对照实验：空闲后第一次启动快 10–12%）；Chromium 参数已上机（1.2 加 `--use-angle=gles`）；缓存放内存装了没验证。启动服务顺序没有对应的改动（XFCE 下没发现问题） | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
 | 21 | XFCE 镜像 | 两种镜像 | **产物**：`build-mainline.sh` 一条命令出 XFCE 镜像（7.3 内核、新 FIT、桌面适配包） | [`build-mainline.sh`](../build-mainline.sh) |
 | 22 | 不超频开关 | `MAX_SPEED=1992000` | **产物**：同一个文件（现在写的是 2208000，这台的设备树不超频，最高本来就是 1992000） | `desktop/tyc4a-tuning/` |
 
@@ -196,6 +196,11 @@ binman 的布局、载荷地址 0x800000，所以这两条以原厂 FIT 为准�
 把 2.3 节的文件按同样的机制重写成 `tyc4a-*`，打成一个 deb。Chromium 硬解不在这里：它要厂商 MPP 内核驱动、
 Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核和 Debian trixie 上一样都没有。
 
+Z96A 没有的一样：亮度键。TYC4A 的两个亮度键是 ADC 按键，设备树里一直写成 F10/F11（内核补丁 `0006`），改对之后
+xfce4-power-manager 在这台机器上也调不了背光（只有 X 输出的 `BACKLIGHT` 属性一条路，modesetting 不提供），
+所以包里有一个系统级的 `tyc4a-brightness-keys`。12-26 晚上机时顺带查出这个包从 12-21 起的两处错（ioctl 编码写反、
+合盖服务因此从未生效），都在 1.4 修掉，见 [`reports/brightness-7.3-20261226/`](../reports/brightness-7.3-20261226/README.md)。
+
 ### 4.4 镜像
 
 新增 `build-mainline.sh`，和 `build-desktop.sh` 并列：
@@ -220,7 +225,8 @@ Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核�
 | 全盘刷镜像 | 用之前 Z96A 那套自刷流程（只动分区，不动引导区） | 同上 |
 
 "试启动新内核"的守卫在 [`kernel-7.3/deploy/`](../kernel-7.3/README.md)：initramfs 数启动次数（第三次没被确认就回退，在挂载根之前就跑），
-真实根里再计 20 分钟。安装脚本、拼出来的 initramfs 和守卫在构建机上用 QEMU 启动真内核走过三遍，**没有在设备上跑过**。
+真实根里再计 20 分钟。安装脚本、拼出来的 initramfs 和守卫先在构建机上用 QEMU 启动真内核走过三遍；
+**12-26 晚两半都在设备上验证通过**：initramfs 那一半靠串口 SysRq 数到第三次，44 秒回到 5.10；20 分钟计时器在超频试启动时准时回退。
 
 2026-12-21 在设备上做到的：引导区转储（和 10 月的一致）；7.3 内核的条目装好了，当时**默认项没改**；
 救援卡镜像做好了（`kernel-7.3/out/tyc4a-rescue-sd.img`，64 MB，用设备自己的 5.10 内核，没在设备上试过）。
@@ -252,7 +258,8 @@ Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核�
 | Chromium 网页视频 | 软解 | 软解（GPU 合成和光栅化在硬件上） | 要厂商 MPP 内核驱动 + 特制 Chromium，没做 |
 | eMMC | 178 MB/s | 173 MB/s | — |
 | 超频 | — | **上机无效**：覆层加上后能启动、稳定，但真实时钟被原厂 ATF 的 SCMI 接口挡在 1.992 GHz / 594 MHz，吞吐不变。要换引导固件才可能超 | [`reports/overclock-7.3-20261226/`](../reports/overclock-7.3-20261226/README.md) |
-| 桌面适配包 | — | `tyc4a-tuning` 1.2 装到设备：温度守卫、合盖息屏、声音默认设备在跑；`tyc4a-adb` 失败（没有 `adbd`） | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
+| 桌面适配包 | — | `tyc4a-tuning` 1.4 装到设备：温度守卫、合盖息屏、声音默认设备、亮度键在跑（合盖和亮度键 12-26 晚才第一次真正生效，之前 ioctl 编码写反）；`tyc4a-adb` 失败（没有 `adbd`） | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
+| 亮度键、合盖 | 没反应（键码是 F10/F11，也没人处理） | **注入验证通过**：亮度键每按一下 15/255，下限 6%、上限 100%；合盖关背光、开盖恢复，10 毫秒内。真实按键和真实合盖等用户试 | 内核补丁 `0006`；`tyc4a-tuning` 1.4 |
 
 还没做的，按值不值得排：
 
@@ -289,3 +296,4 @@ Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核�
 | 2026-12-26 | **桌面适配包上机** | `tyc4a-tuning` 1.1 装到设备（7.3 下）：五个服务加 `ConditionKernelVersion=>=7`，和 5.10 的服务两边各管各的；装之前备份了唯一会被改的现有文件 `/etc/default/cpufrequtils`。CPU 策略 performance、GPU 最低频 400 MHz 生效；温度守卫、合盖息屏、声音默认设备在跑；`tyc4a-adb` 失败（没有 `adbd`）。7.3 上的策略对照实验（4 轮）：空闲后第一次启动快 10–12%。7.3 的基本数字：内存 memset 4.3 GB/s（5.10 是 2.2），eMMC 173 MB/s，桌面合成在 GPU 上 |
 | 2026-12-26 | 7.3 上的性能 | 量了 7.3 下的同一组数字（4.6）：内存 memset 4.3 GB/s（5.10 是 2.2）；桌面在 GPU 上（`glxgears` 79.5 FPS）；Chromium 的 GPU 进程走硬件，默认要先在 ANGLE 桌面 GL 后端上失败一次再退到 GLES，`tyc4a-tuning` 1.2 加 `--use-angle=gles`。**视频硬解第一次跑通**（GStreamer `v4l2codecs` + Hantro）：对齐 16 行的分辨率 1088p 115 帧/秒、CPU 几乎不占；1080p 被 GStreamer 元件为裁掉补行而做的软件整帧拷贝拖慢（39 帧/秒、占一个核，比软解还慢），用 gdb 抓栈和分辨率对照实验定位；H.265 主线没有驱动。设备上装了 GStreamer 和 mesa-utils，卸掉了 gdb/strace。报告 `reports/vpu-7.3-20261226/` |
 | 2026-12-26 | **超频试启动（无效）** | 用户要求测超频。原厂频率下先量基准（stress-ng 365.9 bogo ops/s、sha256 单核 784 MB/s、glmark2-es2），再以 `tyc4a-ser-oc` 做带守卫的试启动（另加原厂频率的 7.3 条目当退路）。能启动、稳定，但吞吐不变（350.3 / 785）。逐档钉频率测同一个循环：到 1.992 GHz 为止用时和电压都按表走，2.088/2.208 GHz 时 APLL 停在 1992 MHz、电压不升；GPU 负载时真实时钟 594 MHz（原厂频率下是 800）。**结论（已验证）：CPU/GPU 时钟由原厂 ATF 经 SCMI 控制，不放行表外频率，超频设备树加不上**。22:08 守卫的 20 分钟计时器准时回退到原厂频率的 7.3——**计时器这一半也在真机上验证通过**。启动配置已收干净。顺带修了安装脚本一个 bug（`-ser-oc` 变体没有串口控制台）。报告 `reports/overclock-7.3-20261226/` |
+| 2026-12-26 | **亮度键、合盖息屏：原因和修复** | 用户反馈亮度调节异常。两层原因（都有证据）：设备树把两个 ADC 亮度键写成 F10/F11（补丁 `0006` 改成亮度键）；用户态没人处理（xfce4-power-manager 在 modesetting 下只有 X 输出的 `BACKLIGHT` 属性一条路，这里不提供）。`tyc4a-tuning` 1.3 加系统级的 `tyc4a-brightness-keys`。上机时查出**这个包自己的三个错**：ioctl 请求号编码写反（`tyc4a-lid-blank` 因此从 12-21 起从未找到过盖子，找设备还用错了 ioctl）、键盘拔掉后亮度服务空转、占一个核的 87%（键盘的 USB Hub 自己断开时暴露）、背光的 `uaccess` 规则对 sysfs 属性无效。都在 1.4 修掉并验证：注入按键每下 ±15（255 级）、下限停在 15、上限 255；用 USB `authorized` 做断开重连，服务 CPU 时间不涨、键盘 5 秒内重新盯上；合盖/开盖 10 毫秒内关背光、恢复。**真实按键和真实合盖等用户试**。顺带：键盘的 USB Hub 30 分钟里自己断开四次，原因未明（调亮度、USB 自动挂起已排除），设备上挂了只读记录器 `tools/hub-monitor/`。声音放了扬声器、耳机两段测试音和录音回放，等用户说听到什么；HDMI 接了显示器，X 里 `HDMI-1` 在输出。报告 `reports/brightness-7.3-20261226/` |

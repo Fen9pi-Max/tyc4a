@@ -1,0 +1,255 @@
+# Collected on the board 2026-12-26 22:58 CST, Linux 7.3.7-tyc4a, tyc4a-tuning 1.4
+
+## 1a. /proc/bus/input/devices: adc-keys (device tree with patch 0006)
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="gpio-key-lid"
+P: Phys=gpio-keys/input0
+S: Sysfs=/devices/platform/gpio-key-lid/input/input0
+U: Uniq=
+H: Handlers=event0 
+B: PROP=0
+B: EV=21
+B: SW=1
+
+I: Bus=0019 Vendor=0001 Product=0001 Version=0100
+N: Name="adc-keys"
+P: Phys=adc-keys/input0
+S: Sysfs=/devices/platform/adc-keys/input/input6
+U: Uniq=
+H: Handlers=kbd event6 
+B: PROP=0
+B: EV=3
+B: KEY=300000000 0 c000000000000 0
+
+I: Bus=0003 Vendor=6080 Product=8060 Version=0110
+N: Name="AMR-TOUCH-MOUSE 220822 USB KEYBOARD Consumer Control"
+P: Phys=usb-fd880000.usb-1.2/input1
+S: Sysfs=/devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000C/input/input33
+U: Uniq=
+H: Handlers=kbd event5 
+B: PROP=0
+B: EV=13
+B: KEY=28000000000 0 0 1000302000000 3878d8011001 e000000000000 0
+B: MSC=10
+
+## 2. tyc4a-brightness-keys, first test with the corrected ioctl: one press each way on /dev/input/event6 (injected), then held keys
+### journalctl -u tyc4a-brightness-keys, 22:32:37 .. 22:33:40
+12月 26 22:32:37.677888 tyc4a systemd[1]: tyc4a-brightness-keys.service: Deactivated successfully.
+12月 26 22:32:37.679036 tyc4a systemd[1]: Stopped tyc4a-brightness-keys.service - Brightness keys of the TYC4A (the ADC
+12月 26 22:32:37.687981 tyc4a systemd[1]: Started tyc4a-brightness-keys.service - Brightness keys of the TYC4A (the ADC
+7604: tyc4a-brightness-keys: backlight /sys/class/backlight/backlight-edp, step 6%, floor 6%
+7604: tyc4a-brightness-keys: watching /dev/input/event5, /dev/input/event6
+7604: tyc4a-brightness-keys: down: 120 -> 105 of 255
+7604: tyc4a-brightness-keys: up: 105 -> 120 of 255
+7604: tyc4a-brightness-keys: up: 120 -> 135 of 255
+7604: tyc4a-brightness-keys: up: 135 -> 150 of 255
+7604: tyc4a-brightness-keys: up: 150 -> 165 of 255
+7604: tyc4a-brightness-keys: up: 165 -> 180 of 255
+7604: tyc4a-brightness-keys: up: 180 -> 195 of 255
+7604: tyc4a-brightness-keys: up: 195 -> 210 of 255
+7604: tyc4a-brightness-keys: up: 210 -> 225 of 255
+7604: tyc4a-brightness-keys: up: 225 -> 240 of 255
+7604: tyc4a-brightness-keys: up: 240 -> 255 of 255
+7604: tyc4a-brightness-keys: down: 255 -> 240 of 255
+7604: tyc4a-brightness-keys: down: 240 -> 225 of 255
+7604: tyc4a-brightness-keys: down: 225 -> 210 of 255
+7604: tyc4a-brightness-keys: down: 210 -> 195 of 255
+7604: tyc4a-brightness-keys: down: 195 -> 180 of 255
+7604: tyc4a-brightness-keys: down: 180 -> 165 of 255
+7604: tyc4a-brightness-keys: down: 165 -> 150 of 255
+7604: tyc4a-brightness-keys: down: 150 -> 135 of 255
+7604: tyc4a-brightness-keys: down: 135 -> 120 of 255
+7604: tyc4a-brightness-keys: down: 120 -> 105 of 255
+7604: tyc4a-brightness-keys: down: 105 -> 90 of 255
+7604: tyc4a-brightness-keys: down: 90 -> 75 of 255
+7604: tyc4a-brightness-keys: down: 75 -> 60 of 255
+7604: tyc4a-brightness-keys: down: 60 -> 45 of 255
+7604: tyc4a-brightness-keys: down: 45 -> 30 of 255
+7604: tyc4a-brightness-keys: down: 30 -> 15 of 255
+7604: tyc4a-brightness-keys: up: 15 -> 30 of 255
+7604: tyc4a-brightness-keys: up: 30 -> 45 of 255
+7604: tyc4a-brightness-keys: up: 45 -> 60 of 255
+7604: tyc4a-brightness-keys: up: 60 -> 75 of 255
+7604: tyc4a-brightness-keys: up: 75 -> 90 of 255
+7604: tyc4a-brightness-keys: up: 90 -> 105 of 255
+7604: tyc4a-brightness-keys: up: 105 -> 120 of 255
+7604: tyc4a-brightness-keys: up: 120 -> 135 of 255
+7604: tyc4a-brightness-keys: up: 135 -> 150 of 255
+7604: tyc4a-brightness-keys: up: 150 -> 165 of 255
+7604: tyc4a-brightness-keys: up: 165 -> 180 of 255
+7604: tyc4a-brightness-keys: up: 180 -> 195 of 255
+7604: tyc4a-brightness-keys: up: 195 -> 210 of 255
+7604: tyc4a-brightness-keys: up: 210 -> 225 of 255
+7604: tyc4a-brightness-keys: up: 225 -> 240 of 255
+7604: tyc4a-brightness-keys: up: 240 -> 255 of 255
+
+## 3. the USB hub of keyboard and touchpad dropped at 22:33:06 (kernel log); the service kept the dead device and spun
+### dmesg, kernel time 588 .. 592 s
+[  589.279406] usb 4-1: USB disconnect, device number 4
+[  589.279444] usb 4-1.2: USB disconnect, device number 5
+[  589.854960] usb 4-1: new high-speed USB device number 6 using ehci-platform
+[  590.003227] usb 4-1: New USB device found, idVendor=1a40, idProduct=0101, bcdDevice= 1.11
+[  590.003916] usb 4-1: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+[  590.003944] usb 4-1: Product: USB 2.0 Hub
+[  590.004762] hub 4-1:1.0: USB hub found
+[  590.005268] hub 4-1:1.0: 4 ports detected
+[  590.398932] usb 4-1.2: new low-speed USB device number 7 using ehci-platform
+[  590.612131] usb 4-1.2: New USB device found, idVendor=6080, idProduct=8060, bcdDevice= 4.01
+[  590.620106] usb 4-1.2: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+[  590.620151] usb 4-1.2: Product: USB KEYBOARD
+[  590.620162] usb 4-1.2: Manufacturer: AMR-TOUCH-MOUSE 220822
+[  590.627535] input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.0/0003:6080:8060.0005/input/input14
+[  590.735324] hid-generic 0003:6080:8060.0005: input,hidraw0: USB HID v1.10 Keyboard [AMR-TOUCH-MOUSE 220822 USB KEYBOARD] on usb-fd880000.usb-1.2/in
+[  590.753225] input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Mouse as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.0006/input/i
+[  590.753750] input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD System Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000
+[  590.807328] input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Wireless Radio Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:
+[  590.808340] input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Consumer Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.0
+[  590.810120] hid-generic 0003:6080:8060.0006: input,hiddev96,hidraw1: USB HID v1.10 Mouse [AMR-TOUCH-MOUSE 220822 USB KEYBOARD] on usb-fd880000.usb-
+### same hub at boot, kernel time 8.3 .. 9.6 s
+[    8.330441] input: rockchip,rk809-codec Headphone Jack as /devices/platform/rk809-sound/sound/card0/input8
+[    8.357967] usb 4-1: USB disconnect, device number 2
+[    8.358074] usb 4-1.2: USB disconnect, device number 3
+[    8.362889] usbcore: registered new interface driver snd-usb-audio
+[    8.507559] Modules linked in: panel_edp(+) rtw88_8822cs(+) rtw88_8822c rtw88_sdio rtw88_core mac80211 leds_pwm snd_usb_audio libarc4 snd_usbmidi_l
+[    9.477212] usb 4-1: new high-speed USB device number 4 using ehci-platform
+### the service while it spun (ps, 22:36; PID 7604 started 22:32:37):
+    PID ELAPSED     TIME %CPU STAT CMD
+   7604    03:50 00:03:20 87.0 Rs  python3 /usr/local/bin/tyc4a-brightness-keys
+### /proc/7604/fd at that time: 3 -> /dev/input/event5 (deleted), 4 -> /dev/input/event6
+
+## 4. the fix, on the board: hub deauthorized and authorized again through sysfs (22:46:14 .. 22:46:30)
+### tyc4a-brightness-keys log
+18524: tyc4a-brightness-keys: watching /dev/input/event6
+18524: tyc4a-brightness-keys: watching /dev/input/event5, /dev/input/event6
+18524: tyc4a-brightness-keys: watching /dev/input/event6
+18524: tyc4a-brightness-keys: watching /dev/input/event5, /dev/input/event6
+18524: tyc4a-brightness-keys: up: 120 -> 135 of 255
+### kernel log of the software disconnect (588 s is the real one above; 1377 s is the deauthorize)
+[ 1377.623913] usb 4-1.2: USB disconnect, device number 7
+[ 1385.999789] usb 4-1.2: new low-speed USB device number 8 using ehci-platform
+[ 1387.975619] usb 4-1: USB disconnect, device number 6
+[ 1387.975658] usb 4-1.2: USB disconnect, device number 8
+[ 1388.521042] usb 4-1: new high-speed USB device number 9 using ehci-platform
+[ 1389.061281] usb 4-1.2: new low-speed USB device number 10 using ehci-platform
+### CPU time of the service (clock ticks, 100 per second) around it: 14 before, 14 after 7.5 s without the keyboard, 16 after the keyboard was back
+
+## 5. tyc4a-lid-blank with injected lid switch events (22:53:50 .. 22:54:05)
+12月 26 22:53:56.157888 591: Lid closed.
+12月 26 22:53:56.159748 23561: tyc4a-lid-blank: lid closed, backlight off
+12月 26 22:53:59.672713 591: Lid opened.
+12月 26 22:53:59.674372 23561: tyc4a-lid-blank: lid open, backlight on
+### sampled every few ms in a later run: close injected at 0.300 s -> brightness 0 at 0.311 s; open injected at 2.300 s -> brightness 120 at 2.307 s; bl_power 0 throughout
+
+## 6. the real lid switch read with the corrected ioctl, lid open
+EVIOCGBIT(EV_SW, 8) = 0x1  EVIOCGSW(8) = 0x0  (bit 0 = SW_LID; 0 = open)
+
+## 7. brightness writable by the group video (udev rule 91-tyc4a-backlight.rules)
+-rw-rw-r-- 1 root video 4096 12月26日 22:54 /sys/class/backlight/backlight-edp/brightness
+-rw-r--r-- 1 root root  590 12月26日 22:50 91-tyc4a-backlight.rules
+
+## 8. USB disconnects in the whole journal
+2026-12-26T22:22:59+08:00 tyc4a kernel: usb 4-1: USB disconnect, device number 2
+2026-12-26T22:22:59+08:00 tyc4a kernel: usb 4-1.2: USB disconnect, device number 3
+2026-12-26T22:33:06+08:00 tyc4a kernel: usb 4-1: USB disconnect, device number 4
+2026-12-26T22:33:06+08:00 tyc4a kernel: usb 4-1.2: USB disconnect, device number 5
+2026-12-26T22:46:14+08:00 tyc4a kernel: usb 4-1.2: USB disconnect, device number 7
+2026-12-26T22:46:24+08:00 tyc4a kernel: usb 4-1: USB disconnect, device number 6
+2026-12-26T22:46:24+08:00 tyc4a kernel: usb 4-1.2: USB disconnect, device number 8
+2026-12-26T22:51:38+08:00 tyc4a kernel: usb 4-1: USB disconnect, device number 9
+2026-12-26T22:51:38+08:00 tyc4a kernel: usb 4-1.2: USB disconnect, device number 10
+
+## 9. the two later spontaneous disconnects of the hub, with what the journal has around them
+### journalctl 22:46:20 .. 22:46:27 (my ssh logins left out)
+12月 26 22:46:22.379558 kernel: hub 4-1:1.0: USB hub found
+12月 26 22:46:22.380704 kernel: hub 4-1:1.0: 4 ports detected
+12月 26 22:46:22.381437 kernel: usb 4-1: authorized to connect
+12月 26 22:46:22.774993 kernel: usb 4-1.2: new low-speed USB device number 8 using ehci-platform
+12月 26 22:46:22.986982 kernel: usb 4-1.2: New USB device found, idVendor=6080, idProduct=8060, bcdDevice= 4.01
+12月 26 22:46:22.995006 kernel: usb 4-1.2: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+12月 26 22:46:22.995860 kernel: usb 4-1.2: Product: USB KEYBOARD
+12月 26 22:46:22.996366 kernel: usb 4-1.2: Manufacturer: AMR-TOUCH-MOUSE 220822
+12月 26 22:46:22.998999 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.0/0003:6080:8060.0007/input/input19
+12月 26 22:46:23.086998 kernel: hid-generic 0003:6080:8060.0007: input,hidraw0: USB HID v1.10 Keyboard [AMR-TOUCH-MOUSE 220822 USB KEYBOARD] on usb-fd880000.usb-1.2/input0
+12月 26 22:46:23.102996 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Mouse as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.0008/input/input20
+12月 26 22:46:23.103218 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD System Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.0008/input/input21
+12月 26 22:46:23.159040 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Wireless Radio Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.0008/input/input2
+12月 26 22:46:23.159269 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Consumer Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.0008/input/input23
+12月 26 22:46:23.159357 kernel: hid-generic 0003:6080:8060.0008: input,hiddev96,hidraw1: USB HID v1.10 Mouse [AMR-TOUCH-MOUSE 220822 USB KEYBOARD] on usb-fd880000.usb-1.2/input1
+12月 26 22:46:23.285723 systemd-logind[591]: Watching system buttons on /dev/input/event3 (AMR-TOUCH-MOUSE 220822 USB KEYBOARD System Control)
+12月 26 22:46:23.290362 systemd-logind[591]: Watching system buttons on /dev/input/event1 (AMR-TOUCH-MOUSE 220822 USB KEYBOARD)
+12月 26 22:46:23.533254 dbus-daemon[1141]: [session uid=1000 pid=1141 pidfd=5] Activating via systemd: service name='org.xfce.Xfconf' unit='xfconfd.service' requested by ':1.20' (uid=1000 p
+12月 26 22:46:23.540193 systemd[1124]: Starting xfconfd.service - Xfce configuration service...
+12月 26 22:46:23.583563 dbus-daemon[1141]: [session uid=1000 pid=1141 pidfd=5] Successfully activated service 'org.xfce.Xfconf'
+12月 26 22:46:23.584933 systemd[1124]: Started xfconfd.service - Xfce configuration service.
+12月 26 22:46:24.747001 kernel: usb 4-1: USB disconnect, device number 6
+12月 26 22:46:24.748185 kernel: usb 4-1.2: USB disconnect, device number 8
+12月 26 22:46:24.999294 tyc4a-brightness-keys[18524]: tyc4a-brightness-keys: watching /dev/input/event5, /dev/input/event6
+12月 26 22:46:25.103278 tyc4a-brightness-keys[18524]: tyc4a-brightness-keys: watching /dev/input/event6
+12月 26 22:46:25.295052 kernel: usb 4-1: new high-speed USB device number 9 using ehci-platform
+12月 26 22:46:25.439026 kernel: usb 4-1: New USB device found, idVendor=1a40, idProduct=0101, bcdDevice= 1.11
+12月 26 22:46:25.440286 kernel: usb 4-1: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+12月 26 22:46:25.441086 kernel: usb 4-1: Product: USB 2.0 Hub
+12月 26 22:46:25.441820 kernel: hub 4-1:1.0: USB hub found
+12月 26 22:46:25.442853 kernel: hub 4-1:1.0: 4 ports detected
+12月 26 22:46:25.835118 kernel: usb 4-1.2: new low-speed USB device number 10 using ehci-platform
+12月 26 22:46:26.055040 kernel: usb 4-1.2: New USB device found, idVendor=6080, idProduct=8060, bcdDevice= 4.01
+12月 26 22:46:26.063046 kernel: usb 4-1.2: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+12月 26 22:46:26.063961 kernel: usb 4-1.2: Product: USB KEYBOARD
+12月 26 22:46:26.064586 kernel: usb 4-1.2: Manufacturer: AMR-TOUCH-MOUSE 220822
+12月 26 22:46:26.067013 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.0/0003:6080:8060.0009/input/input24
+12月 26 22:46:26.215021 kernel: hid-generic 0003:6080:8060.0009: input,hidraw0: USB HID v1.10 Keyboard [AMR-TOUCH-MOUSE 220822 USB KEYBOARD] on usb-fd880000.usb-1.2/input0
+12月 26 22:46:26.231236 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Mouse as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000A/input/input25
+12月 26 22:46:26.231517 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD System Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000A/input/input26
+12月 26 22:46:26.287088 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Wireless Radio Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000A/input/input2
+12月 26 22:46:26.287319 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Consumer Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000A/input/input28
+12月 26 22:46:26.287455 kernel: hid-generic 0003:6080:8060.000A: input,hiddev96,hidraw1: USB HID v1.10 Mouse [AMR-TOUCH-MOUSE 220822 USB KEYBOARD] on usb-fd880000.usb-1.2/input1
+12月 26 22:46:26.316645 xfce4-screensaver-dialog[19152]: PAM unable to dlopen(pam_gnome_keyring.so): /usr/lib/security/pam_gnome_keyring.so: 无法打开共享目标文件: 没有那个文
+12月 26 22:46:26.316744 xfce4-screensaver-dialog[19152]: PAM adding faulty module: pam_gnome_keyring.so
+12月 26 22:46:26.447251 systemd-logind[591]: Watching system buttons on /dev/input/event3 (AMR-TOUCH-MOUSE 220822 USB KEYBOARD System Control)
+12月 26 22:46:26.464149 systemd-logind[591]: Watching system buttons on /dev/input/event1 (AMR-TOUCH-MOUSE 220822 USB KEYBOARD)
+
+### journalctl 22:51:33 .. 22:51:41 (my ssh logins left out)
+12月 26 22:51:33.110728 systemd[1]: Stopping tyc4a-lid-blank.service - Backlight off while the lid of the TYC4A is closed...
+12月 26 22:51:33.121946 systemd[1]: tyc4a-lid-blank.service: Deactivated successfully.
+12月 26 22:51:33.123016 systemd[1]: Stopped tyc4a-lid-blank.service - Backlight off while the lid of the TYC4A is closed.
+12月 26 22:51:33.130635 systemd[1]: Started tyc4a-lid-blank.service - Backlight off while the lid of the TYC4A is closed.
+12月 26 22:51:33.283580 tyc4a-lid-blank[23561]: tyc4a-lid-blank: watching /dev/input/event0, backlight /sys/class/backlight/backlight-edp
+12月 26 22:51:35.259690 systemd-logind[591]: Lid closed.
+12月 26 22:51:35.261924 tyc4a-lid-blank[23561]: tyc4a-lid-blank: lid closed, backlight off
+12月 26 22:51:37.025267 systemd-logind[591]: Lid opened.
+12月 26 22:51:37.027219 tyc4a-lid-blank[23561]: tyc4a-lid-blank: lid open, backlight on
+12月 26 22:51:38.749865 kernel: usb 4-1: USB disconnect, device number 9
+12月 26 22:51:38.751189 kernel: usb 4-1.2: USB disconnect, device number 10
+12月 26 22:51:38.787987 systemd-logind[591]: Lid closed.
+12月 26 22:51:38.789512 tyc4a-lid-blank[23561]: tyc4a-lid-blank: lid closed, backlight off
+12月 26 22:51:39.155233 tyc4a-brightness-keys[18524]: tyc4a-brightness-keys: watching /dev/input/event6
+12月 26 22:51:39.351140 kernel: usb 4-1: new high-speed USB device number 11 using ehci-platform
+12月 26 22:51:39.495048 kernel: usb 4-1: New USB device found, idVendor=1a40, idProduct=0101, bcdDevice= 1.11
+12月 26 22:51:39.496112 kernel: usb 4-1: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+12月 26 22:51:39.496728 kernel: usb 4-1: Product: USB 2.0 Hub
+12月 26 22:51:39.497562 kernel: hub 4-1:1.0: USB hub found
+12月 26 22:51:39.498774 kernel: hub 4-1:1.0: 4 ports detected
+12月 26 22:51:39.649700 systemd-logind[591]: Lid opened.
+12月 26 22:51:39.650760 tyc4a-lid-blank[23561]: tyc4a-lid-blank: lid open, backlight on
+12月 26 22:51:39.894998 kernel: usb 4-1.2: new low-speed USB device number 12 using ehci-platform
+12月 26 22:51:40.106981 kernel: usb 4-1.2: New USB device found, idVendor=6080, idProduct=8060, bcdDevice= 4.01
+12月 26 22:51:40.115009 kernel: usb 4-1.2: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+12月 26 22:51:40.115957 kernel: usb 4-1.2: Product: USB KEYBOARD
+12月 26 22:51:40.116568 kernel: usb 4-1.2: Manufacturer: AMR-TOUCH-MOUSE 220822
+12月 26 22:51:40.119022 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.0/0003:6080:8060.000B/input/input29
+12月 26 22:51:40.207046 kernel: hid-generic 0003:6080:8060.000B: input,hidraw0: USB HID v1.10 Keyboard [AMR-TOUCH-MOUSE 220822 USB KEYBOARD] on usb-fd880000.usb-1.2/input0
+12月 26 22:51:40.223003 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Mouse as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000C/input/input30
+12月 26 22:51:40.223192 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD System Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000C/input/input31
+12月 26 22:51:40.279038 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Wireless Radio Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000C/input/input3
+12月 26 22:51:40.279294 kernel: input: AMR-TOUCH-MOUSE 220822 USB KEYBOARD Consumer Control as /devices/platform/fd880000.usb/usb4/4-1/4-1.2/4-1.2:1.1/0003:6080:8060.000C/input/input33
+12月 26 22:51:40.279399 kernel: hid-generic 0003:6080:8060.000C: input,hiddev96,hidraw1: USB HID v1.10 Mouse [AMR-TOUCH-MOUSE 220822 USB KEYBOARD] on usb-fd880000.usb-1.2/input1
+12月 26 22:51:40.397634 systemd-logind[591]: Watching system buttons on /dev/input/event1 (AMR-TOUCH-MOUSE 220822 USB KEYBOARD)
+12月 26 22:51:40.424225 systemd-logind[591]: Watching system buttons on /dev/input/event3 (AMR-TOUCH-MOUSE 220822 USB KEYBOARD System Control)
+12月 26 22:51:40.610368 systemd-logind[591]: Session 59 logged out. Waiting for processes to exit.
+12月 26 22:51:40.616902 systemd-logind[591]: Removed session 59.
+12月 26 22:51:40.714916 dbus-daemon[1141]: [session uid=1000 pid=1141 pidfd=5] Activating via systemd: service name='org.xfce.Xfconf' unit='xfconfd.service' requested by ':1.20' (uid=1000 p
+12月 26 22:51:40.722171 systemd[1124]: Starting xfconfd.service - Xfce configuration service...
+12月 26 22:51:40.766178 dbus-daemon[1141]: [session uid=1000 pid=1141 pidfd=5] Successfully activated service 'org.xfce.Xfconf'
+12月 26 22:51:40.767651 systemd[1124]: Started xfconfd.service - Xfce configuration service.
+
+### runtime PM at 23:00: hub 4-1 control=auto suspended_ms=0; keyboard 4-1.2 control=on suspended_ms=0 (autosuspend_delay 2000); root hub usb4 suspended_ms=7577 (only while the hub was deauthorized 22:46:14 .. 22:46:22)

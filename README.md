@@ -21,11 +21,12 @@ Linux 7.3 主线）的板级设备树与代码、两套 U-Boot 的板级文件�
 | `kernel-5.10/` | 5.10 内核里的板级代码：`sdlog` 驱动、dwc3 修复、内核配置 |
 | `kernel-6.18/` | 6.18 的全部移植：基线补丁、11 个移植补丁、配置、构建和部署脚本、诊断 initramfs |
 | `dts-7.3-linux/` | Linux 7.3 的板级设备树，四个变体和超频覆盖层 |
-| `kernel-7.3/` | 7.3 主线内核的移植：两个补丁、两层配置、构建脚本。对标 Z96A 的主线方向 |
+| `kernel-7.3/` | 7.3 主线内核的移植：六个补丁、两层配置、构建脚本。对标 Z96A 的主线方向 |
 | `u-boot-mainline/` | 主线 U-Boot 2026.07 和 TF-A 2.14，装进 TYC4A FIT 的补丁、构建脚本、写入脚本 |
 | `u-boot/` | FriendlyElec v2017.09 上的板级移植：两份设备树、两个 defconfig、`ublog` 命令、FIT 骨架 |
 | `armbian/` | 根文件系统定制层、自诊断 initramfs、镜像装配脚本 |
-| `desktop/` | XFCE 桌面包的源码；`desktop/tyc4a-tuning/` 是对标 Z96A 的桌面适配包（温度守卫、性能、合盖、adb、时区、声音） |
+| `desktop/` | XFCE 桌面包的源码；`desktop/tyc4a-tuning/` 是对标 Z96A 的桌面适配包（温度守卫、性能、合盖息屏、亮度键、adb、时区、声音） |
+| `tools/` | 串口网页终端（`serialweb/`）和键盘那个 USB Hub 的只读记录器（`hub-monitor/`） |
 | `vpu/` | RKVDEC 硬件视频解码的 GStreamer 插件（只适用于 5.10） |
 | `scripts/ch9329-hid/` | CH9329 串口转键鼠线的测试脚本 |
 | `build-desktop.sh` | 一条命令从源码构建带 KDE Plasma 6 桌面的镜像（5.10 内核） |

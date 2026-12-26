@@ -222,12 +222,14 @@ rkdeveloptool reset
 ## 路线四：主线 7.3 系统（对标 Z96A，进行中）
 
 状态、差距和每一步的证据都在 [`ADAPTATION.md`](ADAPTATION.md)，这里只列命令。**7.3 内核 2026-12-26 起在设备上能启动、联网**，
-是当前的默认启动项；显示和桌面还在调。白天两次启动失败的原因和经过见 [`kernel-7.3/README.md`](../kernel-7.3/README.md) 的"上机结果"。
+是当前的默认启动项；内屏、HDMI、桌面（带 GPU 加速）都在跑，还在调的是声音试听、休眠这些没验证的。两次启动失败的原因和经过见 [`kernel-7.3/README.md`](../kernel-7.3/README.md) 的“上机结果”。
 
 调试这种"内核起不来、设备又不联网"的局面，靠的是串口（`tools/serialweb/`）：串口网页终端、串口登录、串口 SysRq，
 设备联系不上时也能重启回 5.10，见 [tools/serialweb/README.md](../tools/serialweb/README.md)。
 `tyc4a-ser` 变体启动到用户空间之后，串口上有登录提示符（`tyc4a login:`，root，和 SSH 同一个密码），
 可以直接在串口上执行 `reboot`。
+
+亮度键和合盖靠桌面适配包（1.4 起）：两个亮度键每按一下调 6%，按住连续调，配置 `/etc/default/tyc4a-brightness-keys`；合盖关背光、开盖恢复，配置 `/etc/default/tyc4a-lid-blank`（合盖时屏幕反而亮着就设 `TYC4A_LID_INVERT=1`）。改完 `systemctl restart tyc4a-brightness-keys tyc4a-lid-blank`。来由见 [`reports/brightness-7.3-20261226/`](../reports/brightness-7.3-20261226/README.md)。
 
 ```sh
 # 内核（Linux 7.3）和部署包
