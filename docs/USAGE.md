@@ -226,6 +226,8 @@ rkdeveloptool reset
 
 调试这种"内核起不来、设备又不联网"的局面，靠的是串口（`tools/serialweb/`）：串口网页终端、串口登录、串口 SysRq，
 设备联系不上时也能重启回 5.10，见 [tools/serialweb/README.md](../tools/serialweb/README.md)。
+`tyc4a-ser` 变体启动到用户空间之后，串口上有登录提示符（`tyc4a login:`，root，和 SSH 同一个密码），
+可以直接在串口上执行 `reboot`。
 
 ```sh
 # 内核（Linux 7.3）和部署包

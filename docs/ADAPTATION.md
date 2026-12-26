@@ -9,7 +9,8 @@
 构建出的文件）、**未知**。本文里凡是写"Z96A 的做法"的，都是直接从 Z96A 镜像文件里读出来的，
 不是转述发布说明。
 
-**2026-12-26 晚的状态一句话：主线 7.3 内核已经在设备上启动并联网，是当前的默认启动项**；内屏、HDMI、桌面的适配还在进行。
+**2026-12-26 晚的状态一句话：主线 7.3 内核在设备上启动、联网，内屏点亮、桌面带 GPU 加速跑起来，是当前的默认启动项**；
+`check-kernel.sh` 63 项正常、0 项失败。还没做的：HDMI 接显示器验证、声音试听、休眠、不带串口的日常变体、超频、桌面适配包。
 白天两次试启动失败的原因靠串口定位了：I2C0 中断风暴（主线 I2C 驱动清不掉热重启留下的一个挂起位），补丁 `0004` 修掉；
 另外修了守卫自己的一个死锁。经过和每一轮的证据见 [`kernel-7.3/README.md`](../kernel-7.3/README.md) 的"上机结果"。
 要回 5.10：设备上 `/root/tyc4a-7.3/install-kernel.sh --set-default=previous` 再重启；设备联系不上时用串口 SysRq，
@@ -138,17 +139,17 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 
 | # | 条目 | Z96A 的做法 | TYC4A 这边 | 位置 |
 | --- | --- | --- | --- | --- |
-| 1 | 主线内核 | 7.3 + eDP/ES7202/SC8886S 补丁 | **产物**：7.3.7，编译通过，QEMU 冒烟测试过；启动条目已装到设备，还没启动 | [`kernel-7.3/`](../kernel-7.3/README.md) |
+| 1 | 主线内核 | 7.3 + eDP/ES7202/SC8886S 补丁 | **已上机**：7.3.7 在设备上启动、联网，冷启动和热重启都通过（12-26 晚） | [`kernel-7.3/`](../kernel-7.3/README.md) |
 | 2 | CPU 2.208G | 设备树加 2088/2208 频点 | **产物**：覆盖层 `rk3566-tyc4a-overclock`，默认不带。TYC4A 是 DDR3L，稳不稳要上机压测 | 同上 |
-| 3 | GPU 1G / 最低 400M | 设备树加 900/1000 频点 + udev 规则 | **产物**：覆盖层 + `90-tyc4a-gpu-minfreq.rules` | `kernel-7.3/`、`desktop/tyc4a-tuning/` |
+| 3 | GPU 1G / 最低 400M | 设备树加 900/1000 频点 + udev 规则 | **产物**：覆盖层 + `90-tyc4a-gpu-minfreq.rules`。GPU 本身**已上机**：Panfrost 起来了，X 的 glamor 加速在用（200–800 MHz） | `kernel-7.3/`、`desktop/tyc4a-tuning/` |
 | 4 | 温度控制服务 | `z96a-thermal-guard` | **产物**：`tyc4a-thermal-guard`，阈值照抄 | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
-| 5 | 电池电量 | 充电芯片电量计 + 电量曲线 | **产物**：主线 cw2015 驱动 + 原厂电池曲线。充电芯片的寄存器表在设备上核对过。电池温度读不到 | `dts-7.3-linux/` |
-| 6 | HDMI | 主线 VOP2 + DW HDMI，`vop` 节点里设时钟父节点 | **产物**：设备树照 Z96A 的写法 | `dts-7.3-linux/` |
-| 7 | 内屏 eDP | 主线 eDP + 面板 | **产物**：同上，RK3566 上没跑过 | 同上 |
-| 8 | 声音 | RK809 耳机输出 + `simple-audio-amplifier`；wireplumber 强制立体声 | **产物**：扬声器走 SPK 输出（和 Z96A 不同，5.10 上听出来的），codec 补丁管功放和耳机切换；wireplumber 规则照搬机制 | `kernel-7.3/patches/0001`、`desktop/tyc4a-tuning/` |
-| 9 | USB 3.0 速度 | combphy + dwc3 | **产物**：设备树里 `usb_host1_xhci` 接 `combphy1` | `dts-7.3-linux/` |
-| 10 | 摄像头 | UVC | **产物**：内核里有 `uvcvideo` 模块，没有单独的适配 | — |
-| 11 | 蓝牙 | `rtl8821cs-bt` + 一组绕固件毛病的脚本 | **产物**：设备树里 `rtl8822cs-bt`。Z96A 那组脚本针对 8821CS 的固件，8822CS 要不要，上机才知道 | `dts-7.3-linux/` |
+| 5 | 电池电量 | 充电芯片电量计 + 电量曲线 | **已上机**：电量计 97%、Charging、4.05 V；充电芯片 `bq257xx` 在线、PD。电池温度读不到 | `dts-7.3-linux/` |
+| 6 | HDMI | 主线 VOP2 + DW HDMI，`vop` 节点里设时钟父节点 | **部分上机**：控制器、连接器、HDMI 声卡都注册了；**没接显示器验证输出** | `dts-7.3-linux/` |
+| 7 | 内屏 eDP | 主线 eDP + 面板 | **已上机**：1920x1080 输出，X 带 Panfrost 加速。12-26 19:31 因设备树里的 `panel-timing` 崩过一次，补丁 `0005` 修掉 | 同上 |
+| 8 | 声音 | RK809 耳机输出 + `simple-audio-amplifier`；wireplumber 强制立体声 | **部分上机**：声卡和控件在，HDMI 声卡在（补丁 `0005` 开了 I2S0）；**没试听**。扬声器走 SPK 输出，codec 补丁管功放和耳机切换；wireplumber 规则照搬机制 | `kernel-7.3/patches/0001`、`desktop/tyc4a-tuning/` |
+| 9 | USB 3.0 速度 | combphy + dwc3 | **部分上机**：三个控制器都绑上了（5000 Mbit/s 的 xHCI 在）；**没量实际速度** | `dts-7.3-linux/` |
+| 10 | 摄像头 | UVC | **已上机**：USB 摄像头枚举，声卡列表里有它的音频 | — |
+| 11 | 蓝牙 | `rtl8821cs-bt` + 一组绕固件毛病的脚本 | **部分上机**：`hci0` UP RUNNING，`bluetoothctl scan on` 能下发；29 秒时一条 `command 0x0c52 tx timeout`（这份固件不认那条命令）。没配对、没传数据 | `dts-7.3-linux/` |
 | 12 | Chromium 硬解 | 厂商 MPP 驱动 + rkmpp 包 + 特制 Chromium | **未开始**：三样 TYC4A 都没有，见 4.3、4.6 | — |
 | 13 | 去掉 snap | 镜像里没有 snapd | 设备上没有 snapd；镜像构建时显式排除 | — |
 | 14 | 自动时区 | GNOME 定位开关 | **产物**：开机联网后设一次 | `desktop/tyc4a-tuning/` |
@@ -280,3 +281,4 @@ Chromium 硬解在这条线上更难：Z96A 的做法是往主线内核里另编
 | 2026-12-26 | 串口接通，**根因定位** | 用户在设备前接好串口（UART2 在 SD 卡槽焊盘上），并要求做成网页服务：`tools/serialweb/`（改自 `/data/ruili/tools/serialweb`，端口 8091，启动不开"拦截"）。用户要求临时把引导配置切到 7.3 试，随时能退。带 `earlycon` 的 `tyc4a-ser` 变体启动，串口抓到完整日志：内核到 0.005 秒就陷在 `rk3x-i2c fdd40000.i2c: irq in STATE_IDLE, ipd = 0x40000` 的无限重入里，头 60 秒 160 万次，CPU0 被占死，其余驱动的探测一条没走到。**原因（有证据）**：主线 I2C 驱动申请中断前不清挂起位、不关中断使能，中断处理空闲时只清低 7 位；I2C0 被交到内核手上时第 18 位挂起。补丁 `0004`：探测时先关、先清，并打印读到的值。证据 `reports/i2c-irq-storm-20261226/`。之前怀疑的 eMMC（`0003`）没有走到，没有被证实 |
 | 2026-12-26 | 7.3 冷启动走到用户空间，被守卫卡住 | 设备强制断电后冷启动：没有风暴，内核第一次走到用户空间（eMMC、initramfs 挂根、systemd 起来）。然后停住：守卫 `arm()` 里 `systemd-run` 建的计时器带默认依赖 `After=sysinit.target`，而 `sysinit.target` 正在等守卫服务，循环等待。修：计时器也 `DefaultDependencies=no`，加 `timeout`；在设备上对照实测两种写法。设备不联网也没有登录提示符，靠串口 SysRq `b` 两次让 initramfs 的守卫数到 3，44 秒自动回 5.10（**initramfs 那一半守卫在真机上验证通过**）。证据 `reports/first-boot-7.3-20261226/` |
 | 2026-12-26 | **7.3 启动成功，联网** | 从 5.10 热重启进带 `0003`–`0005` 中前三样的内核：I2C 补丁日志 `interrupts left by the firmware, IPD 0x60 IEN 0x20: cleared`，没有风暴；eMMC HS200；守卫计时器 6.23 秒挂上；WiFi 17.7 秒关联。`check-kernel.sh`：55 ok，8 项失败，3 项留意。`--confirm`，7.3 成为默认项。失败项的原因和修复：内屏面板 `panel-timing` 在这版驱动里不被允许（空指针 Oops，连带显示子系统没组装起来）→ 补丁 `0005` 去掉；HDMI 声卡的 I2S0 没开 → `0005` 打开；体检脚本的设备名是 5.10 的 → 改对；守卫服务重复启动 → `RemainAfterExit=yes` |
+| 2026-12-26 | **内屏、HDMI、声卡点亮** | 补丁 `0005`：去掉 eDP 面板的 `panel-timing`（这版驱动只拿它在已知面板的时序里挑，通用 `edp-panel` 带着它就空指针 Oops，连带显示子系统没组装起来）；开 I2S0（HDMI 声卡的音频总线，Z96A 开了，这里漏了）。19:57 冷启动：`card1-eDP-1` 1920x1080 已输出，HDMI 连接器和声卡注册，Xorg `glamor X acceleration enabled on Mali-G52 r1 (Panfrost)`，lightdm 在跑。`check-kernel.sh` **63 ok，0 项失败**（体检脚本的三处旧路径也改了）。串口登录可用。从串口命令行 `reboot` 两次（看门狗上弦、不上弦）都 15 秒起来。19:46 从"内屏驱动崩过的那次启动"重启卡死过一回，原因排查见 `reports/display-7.3-20261226/`，剩下的解释没有单独验证 |

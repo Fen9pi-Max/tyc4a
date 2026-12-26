@@ -109,7 +109,7 @@ case "$(tr -d '\0' < /proc/device-tree/compatible 2>/dev/null)" in
 *) bad_row "SoC in the device tree" "not rk3566" ;;
 esac
 reads "CPU frequency (kHz)" /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq "*"
-reads "CPU maximum (kHz)" /sys/devices/system/cpu/cpufreq/cpuinfo_max_freq "1992000"
+reads "CPU maximum (kHz)" /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq "1992000"
 reads "CPU governor" /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor "*"
 if [ -e /sys/class/block/mmcblk1 ]; then ok_row "SD card" "card present"; else warn_row "SD card" "no card (or the -ser device tree is loaded)"; fi
 
@@ -191,7 +191,10 @@ else bad_row "WiFi module" "no SDIO function device"; fi
 wlan=$(first /sys/class/net/wlan*)
 exists "WiFi interface" "$wlan" "$(cat /sys/class/net/wlan*/speed 2>/dev/null | head -n 1) bit/s link"
 exists "Bluetooth hci0" /sys/class/bluetooth/hci0 ""
-has "Bluetooth (info)" /sys/kernel/debug/bluetooth/hci0/protocols "RFCOMM" 2>/dev/null || warn_row "Bluetooth (info)" "bluetoothd not running or debugfs is not mounted"
+# RFCOMM shows as its own directory under the controller; the file
+# "protocols" of the 5.10 kernel does not exist here.
+if [ -d /sys/kernel/debug/bluetooth/hci0/rfcomm ]; then ok_row "Bluetooth RFCOMM (info)" "present"
+else warn_row "Bluetooth RFCOMM (info)" "not there: bluetoothd not running, or debugfs is not mounted"; fi
 
 head_ "power"
 bound "SC8886 charger" /sys/bus/i2c/devices/5-006b

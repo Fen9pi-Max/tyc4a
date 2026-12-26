@@ -257,15 +257,54 @@ I2C0 被交到内核手上时第 18 位是挂起的，清不掉，于是无限�
 设备不联网时的把手也验证过了：串口 SysRq 可用（`BREAK` + 字符）。`tools/serialweb/serial-sysrq-reboot-to-5.10.sh`
 用两次 SysRq `b` 让 initramfs 的守卫数到 3，44 秒回到 5.10。
 
+### 第五次启动（19:57，冷启动）：内屏、HDMI、声卡都起来了
+
+带上补丁 `0005` 的设备树（内核还是 17:46 编的那份）。串口日志在
+[`reports/display-7.3-20261226/`](../reports/display-7.3-20261226/README.md)，没有 Oops：
+
+```
+[    8.612537] panel-simple-dp-aux aux-fe0c0000.edp: Unknown panel BOE 0x07c9, using conservative timings
+[    8.615620] rockchip-drm display-subsystem: bound fe0c0000.edp
+[    8.623407] dwhdmi-rockchip fe0a0000.hdmi: Detected HDMI TX controller v2.11a with HDCP
+[    8.625698] rockchip-drm display-subsystem: bound fe0a0000.hdmi
+```
+
+- 内屏：`card1-eDP-1` 已连接、1920x1080、已输出。X 服务器：`glamor X acceleration enabled on Mali-G52 r1 (Panfrost)`，lightdm 在跑。
+  面板通过 AUX 通道认出来了，型号 BOE 0x07c9。驱动发了一条 WARNING：这个型号不在它的已知面板表里，用的是保守的上电时序。
+- HDMI：连接器 `card1-HDMI-A-1` 在，没插显示器所以是 disconnected；HDMI 声卡 `RK3566 HDMI` 注册了。
+- `check-kernel.sh`：**63 ok，0 项失败，6 项留意**（没插 SD 卡、没接 HDMI 显示器、看门狗没上弦这一类）。
+  体检脚本的两处旧路径也改了（CPU 最高频率、蓝牙 RFCOMM）。
+- 串口登录可用：`tyc4a login:` 提示符，root，和 SSH 同一个密码。
+
+### 19:46 那次重启卡死
+
+从 19:31 那次启动（内屏驱动崩过的那一次）用 SSH `systemctl reboot`，串口上关机流程走到
+`systemd-shutdown[1]: Rebooting.` 之后就没有了下文，十几分钟没有任何内核输出，SysRq 没有回应，设备离线。
+最后是人断电重启的。原厂 U-Boot 和 ATF 不在这根串口线上，所以看不到停在哪。
+
+修好显示之后从串口登录、用命令行 `reboot` 两次（用户要求的）：
+
+| | 看门狗 | 结果 |
+| --- | --- | --- |
+| 20:04 | 没上弦 | 15 秒后新内核启动 |
+| 20:06 | 上弦（`RuntimeWatchdogSec=60s`，systemd 在喂，超时 89 秒） | 15 秒后新内核启动 |
+
+两个猜测被排除：空闲时 CPU 电压低（实测空闲时 `vdd_cpu` 是 1.15 V，ondemand 的采样在 CPU 空闲时不跑，停在最高一档）；
+看门狗上弦影响复位（上弦后重启照样通）。剩下的解释是那一次启动里内屏驱动崩过、显示子系统停在半初始化状态，
+关机钩子跑在那种状态上出了问题——**没有单独验证**，只是修复之后两次正常重启都通了。
+
 ## 还没有验证的
 
-按风险从高到低。每一项都要上机才有结论：
+按风险从高到低。写**已上机**的是 2026-12-26 晚在设备上看到的，其余还没有结论：
 
 | 项目 | 为什么有风险 |
 | --- | --- |
-| 能不能启动 | 12-26 两次都没起来，原因已由串口定位：I2C0 中断风暴（补丁 `0004`）。补丁 `0003`（eMMC）是之前的怀疑，没有被证实。**带 `0004` 的内核等上机** |
-| eDP 内屏 | RK3568 的 eDP 是 Z96A 的补丁，在 RK3566 上没有跑过 |
-| 充电芯片 | 寄存器表已经在设备上核对过（见上），`ti,bq25703a` 是对的；驱动本身还没有在设备上跑过。OTG 对外供电的电压范围按 TI 的算，可能不对 |
-| 功放和耳机 | 扬声器走 codec 的 SPK 输出、功放使能在 GPIO3_A2，这是 5.10 上听出来的；codec 的改动本身没跑过 |
-| 启动后的引脚初始状态 | Type-C 和充电芯片的中断脚、`hp_en`、`hp_mic_det` 的 hog 沿用 6.18 的写法 |
-| ramoops 能不能留到下一次启动 | 地址和布局照抄 5.10；FIT 的加载位置会不会盖掉它，没有验证 |
+| 能不能启动 | **已上机**：冷启动和从 5.10、从 7.3 热重启都起来过。补丁 `0003`（eMMC）是最初的怀疑，没有被证实，带着它的内核在设备上 eMMC 正常 |
+| eDP 内屏 | **已上机**（19:57）：1920x1080 输出，X 用 Panfrost 加速。面板 BOE 0x07c9 不在驱动表里，用的是保守时序。亮度调节、休眠唤醒没试 |
+| HDMI | 连接器和声卡在了；**没接显示器验证过输出** |
+| 充电芯片 | **已上机**：`bq257xx` 绑上了，电量计 97%、Charging，PD 合同在读。OTG 对外供电的电压范围按 TI 的算，没试过对外供电 |
+| 功放和耳机 | 声卡和控件都在（`Playback Mux` 默认 HP）；**没听过**扬声器、耳机、麦克风 |
+| 启动后的引脚初始状态 | Type-C 和充电芯片的中断脚、`hp_en`、`hp_mic_det` 的 hog：读数在（见 `check-kernel.sh` 的 audio and interrupt pins 一行），和 6.18 的写法一致 |
+| ramoops 能不能留到下一次启动 | 注册成功，但到现在没有留下过记录（几次失败都不是 panic），**没有验证过能读到** |
+| 重启 | 正常 `reboot` 通了两次（看门狗上弦和不上弦）；19:46 卡死过一次，见上 |
+| 日常用的 `tyc4a` 变体 | 现在默认项是 `tyc4a-ser`（串口在，SD 卡槽不能用）。不带串口的 `tyc4a` 变体**还没在设备上启动过** |
