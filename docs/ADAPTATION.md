@@ -116,7 +116,7 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | 单元 | 现状 | 原因 | 等级 |
 | --- | --- | --- | --- |
 | CPU 4×A55 | 408 MHz–1.992 GHz，调度策略 ondemand；sha256 单核 752–797 MB/s，四核同时各约 770 MB/s | 在用。内核没开 KASAN、lockdep 这类拖速度的选项 | 实测 |
-| GPU Mali-G52 | **没用上**。X 服务器日志 `Refusing to try glamor on llvmpipe`，Chromium 的 GPU 进程没打开任何渲染节点 | 设备上跑的这个内核没编 `CONFIG_DRM_PANFROST`，只编了原厂的 `MALI_BIFROST`；设备树是按 panfrost 写的（中断名小写），原厂驱动探测时 `IRQ JOB not found`、`Register map failed error = -5`，GPU 整个掉线。仓库的配置里有 `CONFIG_DRM_PANFROST=y`，和设备在跑的配置 GPU 相关只差这一条 | 实测（内核日志、两份配置对照） |
+| GPU Mali-G52 | **在 5.10 上没用上**。X 服务器日志 `Refusing to try glamor on llvmpipe`，Chromium 的 GPU 进程没打开任何渲染节点 | 设备上跑的这个内核没编 `CONFIG_DRM_PANFROST`，只编了原厂的 `MALI_BIFROST`；设备树是按 panfrost 写的（中断名小写），原厂驱动探测时 `IRQ JOB not found`、`Register map failed error = -5`，GPU 整个掉线。仓库的配置里有 `CONFIG_DRM_PANFROST=y`，和设备在跑的配置 GPU 相关只差这一条。**当晚换到 7.3 之后 GPU 用上了**，见 4.6 | 实测（内核日志、两份配置对照） |
 | 视频引擎（解码、编码） | **没用上**。`/dev/mpp_service`、`/dev/rga` 都在，系统里没有 gstreamer、ffmpeg、mpv、vlc 任何一个 | 10 月装的 `librockchip-mpp` 和 GStreamer 插件是装在后来被重装的系统里的，现在的桌面里没有 | 实测 |
 | 内存 3.83 GB | 用 1.1 GB，没有交换分区，zram0 的节点在但没配；DDR 时钟 592 MHz，即 1184 MT/s；memset 2.2 GB/s，写 tmpfs 482 MB/s | 内存频率定在 1184 MT/s。能不能提上去没有证据：要改 loader 里闭源的 DDR 初始化程序，转储里也没找到可改的参数块 | 频率和带宽实测；能否提速未知 |
 | eMMC | HS200，直读 178 MB/s；根分区 `relatime`、`commit=120` | 在用，是这个接口的正常水平 | 实测 |
@@ -237,26 +237,30 @@ Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核�
 ./check-kernel.sh
 ```
 
-### 4.6 把没用上的硬件用起来
+### 4.6 把没用上的硬件用起来（2026-12-26 晚更新）
 
-依据是 2.7 的实测。分两条线，先易后难，每一步只改一个变量，改完先量再往下。
+设备现在跑在 7.3 上，是默认启动项。下午在 5.10 上量到的问题，到晚上在 7.3 上的状态：
 
-**一、现有的 5.10 系统上**（不用换系统，每一步都能退）
+| 项 | 5.10（12-26 下午实测） | 7.3（12-26 晚实测） | 靠什么 |
+| --- | --- | --- | --- |
+| GPU | **没用上**，X 和 Chromium 都在软件绘制 | **用上了**：Panfrost 起来，X `glamor X acceleration enabled on Mali-G52 r1`，合成器开着，`glxgears` 79.5 FPS；Chromium 的 GPU 进程打开 `card1`/`renderD128`、加载 Mesa | 7.3 内核 + 补丁 `0005`；`tyc4a-tuning` 1.2 的 `--use-angle=gles` |
+| 内存带宽 | memset 2.2 GB/s | **4.3 GB/s** | 7.3 内核（5.10 那份的拷贝路径慢一倍） |
+| CPU 策略 | ondemand | **performance**；空闲后第一次启动快 10–12%（4 轮对照），空闲 21 °C | `tyc4a-tuning` 1.1，`/etc/default/cpufrequtils` |
+| GPU 最低频 | 没有 devfreq 节点 | **400 MHz** | `tyc4a-tuning` 的 udev 规则（`udevadm test` 命中） |
+| zram | 无 | **1.96 GB 交换**（系统自带的 `armbian-zram-config`） | 系统自带 |
+| 视频解码 | **没用上**，没有用户态 | **H.264 / MPEG2 / VP8 的硬解可用**（GStreamer `v4l2codecs`）：对齐 16 行的分辨率 1088p 115 帧/秒、CPU 几乎不占；**1080p 被元件的一步软件整帧拷贝拖慢**（39 帧/秒，占一个核，比软解还慢）。**H.265 / VP9 / AV1 没有驱动**，只能软解 | Debian 的 `gstreamer1.0-plugins-bad`；分析在 [`reports/vpu-7.3-20261226/`](../reports/vpu-7.3-20261226/README.md) |
+| Chromium 网页视频 | 软解 | 软解（GPU 合成和光栅化在硬件上） | 要厂商 MPP 内核驱动 + 特制 Chromium，没做 |
+| eMMC | 178 MB/s | 173 MB/s | — |
+| 超频 | — | 没做：`rk3566-tyc4a-overclock` 覆层在，没上机 | 频点 2.208 GHz / GPU 1 GHz，要压测 |
+| 桌面适配包 | — | `tyc4a-tuning` 1.2 装到设备：温度守卫、合盖息屏、声音默认设备在跑；`tyc4a-adb` 失败（没有 `adbd`） | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
 
-| 顺序 | 做什么 | 怎么做 | 预期 | 状态 |
-| --- | --- | --- | --- | --- |
-| 1 | 点亮 GPU | 启动分区里加一个条目，用 [`kernel-5.10/`](../kernel-5.10/README.md) 12-20 编的 `Image-5.10.160`（配置里有 `CONFIG_DRM_PANFROST=y`）。**dtb 沿用设备上现在那份**，它和仓库现行的 ser 变体在 OTG 节点上不一样。initramfs 用 7.3 条目那套带启动计数守卫的拼法 | X 服务器、桌面合成、Chromium 的 GPU 进程从 CPU 挪到 GPU。网页光栅化能不能全交给 GPU 不确定：10 月记录 BSP 5.10 的 EGL 没有 ES3 配置，要上机看 | 等确认，见 4.5：要改默认启动项。**7.3 那条线 12-26 第一次试启动失败，设备在等救援卡** |
-| 2 | 视频硬解 | `librockchip-mpp` + GStreamer `rockchipmpp` 插件（[`vpu/`](../vpu/README.md)）+ GStreamer 插件集 + 播放器 | H.264 / H.265 / MPEG4 / VP8 解码不占 CPU，4K 能放 | 未开始 |
-| 3 | CPU 策略 | `/etc/default/cpufrequtils` 改成 `ENABLE=true`、`GOVERNOR=performance`，`armbian-hardware-optimization` 开机读它 | 空闲后第一次点击快 11–12% | 未开始（收益已实测） |
-| 4 | zram | `systemd-zram-generator`，一半内存，zstd | Chromium 一个就占 2.2 GB，多 1.9 GB 压缩交换，少触发内存不足杀进程 | 未开始 |
-| 5 | Chromium 硬解 | 带 `+rkmpp` 补丁的 Chromium。trixie 上没有现成的包：要么自己编（全量编译很慢，在这台构建机上没试过，要多久不知道），要么用第三方的构建，依赖不一定对得上 | 网页视频不走 CPU 解码 | 未开始，最重的一项，放最后 |
+还没做的，按值不值得排：
 
-**二、主线 7.3 系统上**（对标 Z96A 的最终形态）
-
-GPU、视频解码、2D 加速在 `kernel-7.3/` 里都编成了模块（`DRM_PANFROST`、`VIDEO_ROCKCHIP_VDEC`、`VIDEO_HANTRO`、`VIDEO_ROCKCHIP_RGA`）。
-主线 Panfrost 没有 5.10 那个 EGL 限制，Mesa 自带的 `panfrost_dri` 直接能用；超频频点在 `rk3566-tyc4a-overclock` 覆盖层里，默认不带；
-CPU 策略、GPU 最低频、zram 都在 `tyc4a-tuning` 包和镜像构建里做了。前提是 7.3 在设备上启动过一次，见 4.5。
-Chromium 硬解在这条线上更难：Z96A 的做法是往主线内核里另编厂商 MPP 驱动（2.1），TYC4A 还没做。
+1. **视频里的 H.265**：最常见的高清片源，现在只能软解。两条路：把厂商的 MPP 驱动移植到 7.3（Z96A 的做法），或者等主线有 RK3566 的 RKVDEC2。都是大活。
+2. **1080p 硬解的那步软件拷贝**：改 GStreamer 的 `v4l2codecs` 元件（用裁剪元数据代替拷贝），或者走零拷贝的显示路径。上游的事。
+3. **Chromium 网页视频硬解**：依赖 1。
+4. 超频：覆盖层在，温度余量大（空闲 21 °C），要上机压测。
+5. 5.10 那一列的计划（给仓库 12-20 编的 5.10 内核换上 Panfrost 等）留作回到 5.10 时的参考，设备不再以 5.10 为主，没有做。
 
 **不建议动的：DDR 提频**（1184 → 1560 或 1866 MT/s，带宽最多提三到五成）。它要改 loader 里闭源的 DDR 初始化程序，
 失败后设备连 U-Boot 都进不去，进 Maskrom 要拆机；没有证据说明这批颗粒能上。
@@ -283,3 +287,4 @@ Chromium 硬解在这条线上更难：Z96A 的做法是往主线内核里另编
 | 2026-12-26 | **7.3 启动成功，联网** | 从 5.10 热重启进带 `0003`–`0005` 中前三样的内核：I2C 补丁日志 `interrupts left by the firmware, IPD 0x60 IEN 0x20: cleared`，没有风暴；eMMC HS200；守卫计时器 6.23 秒挂上；WiFi 17.7 秒关联。`check-kernel.sh`：55 ok，8 项失败，3 项留意。`--confirm`，7.3 成为默认项。失败项的原因和修复：内屏面板 `panel-timing` 在这版驱动里不被允许（空指针 Oops，连带显示子系统没组装起来）→ 补丁 `0005` 去掉；HDMI 声卡的 I2S0 没开 → `0005` 打开；体检脚本的设备名是 5.10 的 → 改对；守卫服务重复启动 → `RemainAfterExit=yes` |
 | 2026-12-26 | **内屏、HDMI、声卡点亮** | 补丁 `0005`：去掉 eDP 面板的 `panel-timing`（这版驱动只拿它在已知面板的时序里挑，通用 `edp-panel` 带着它就空指针 Oops，连带显示子系统没组装起来）；开 I2S0（HDMI 声卡的音频总线，Z96A 开了，这里漏了）。19:57 冷启动：`card1-eDP-1` 1920x1080 已输出，HDMI 连接器和声卡注册，Xorg `glamor X acceleration enabled on Mali-G52 r1 (Panfrost)`，lightdm 在跑。`check-kernel.sh` **63 ok，0 项失败**（体检脚本的三处旧路径也改了）。串口登录可用。从串口命令行 `reboot` 两次（看门狗上弦、不上弦）都 15 秒起来。19:46 从"内屏驱动崩过的那次启动"重启卡死过一回，原因排查见 `reports/display-7.3-20261226/`，剩下的解释没有单独验证 |
 | 2026-12-26 | **桌面适配包上机** | `tyc4a-tuning` 1.1 装到设备（7.3 下）：五个服务加 `ConditionKernelVersion=>=7`，和 5.10 的服务两边各管各的；装之前备份了唯一会被改的现有文件 `/etc/default/cpufrequtils`。CPU 策略 performance、GPU 最低频 400 MHz 生效；温度守卫、合盖息屏、声音默认设备在跑；`tyc4a-adb` 失败（没有 `adbd`）。7.3 上的策略对照实验（4 轮）：空闲后第一次启动快 10–12%。7.3 的基本数字：内存 memset 4.3 GB/s（5.10 是 2.2），eMMC 173 MB/s，桌面合成在 GPU 上 |
+| 2026-12-26 | 7.3 上的性能 | 量了 7.3 下的同一组数字（4.6）：内存 memset 4.3 GB/s（5.10 是 2.2）；桌面在 GPU 上（`glxgears` 79.5 FPS）；Chromium 的 GPU 进程走硬件，默认要先在 ANGLE 桌面 GL 后端上失败一次再退到 GLES，`tyc4a-tuning` 1.2 加 `--use-angle=gles`。**视频硬解第一次跑通**（GStreamer `v4l2codecs` + Hantro）：对齐 16 行的分辨率 1088p 115 帧/秒、CPU 几乎不占；1080p 被 GStreamer 元件为裁掉补行而做的软件整帧拷贝拖慢（39 帧/秒、占一个核，比软解还慢），用 gdb 抓栈和分辨率对照实验定位；H.265 主线没有驱动。设备上装了 GStreamer 和 mesa-utils，卸掉了 gdb/strace。报告 `reports/vpu-7.3-20261226/` |
