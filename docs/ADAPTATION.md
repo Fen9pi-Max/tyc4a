@@ -140,8 +140,8 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | # | 条目 | Z96A 的做法 | TYC4A 这边 | 位置 |
 | --- | --- | --- | --- | --- |
 | 1 | 主线内核 | 7.3 + eDP/ES7202/SC8886S 补丁 | **已上机**：7.3.7 在设备上启动、联网，冷启动和热重启都通过（12-26 晚） | [`kernel-7.3/`](../kernel-7.3/README.md) |
-| 2 | CPU 2.208G | 设备树加 2088/2208 频点 | **产物**：覆盖层 `rk3566-tyc4a-overclock`，默认不带。TYC4A 是 DDR3L，稳不稳要上机压测 | 同上 |
-| 3 | GPU 1G / 最低 400M | 设备树加 900/1000 频点 + udev 规则 | **产物**：覆盖层 + `90-tyc4a-gpu-minfreq.rules`。GPU 本身**已上机**：Panfrost 起来了，X 的 glamor 加速在用（200–800 MHz） | `kernel-7.3/`、`desktop/tyc4a-tuning/` |
+| 2 | CPU 2.208G | 设备树加 2088/2208 频点 | **上机无效**（12-26 晚）：覆盖层 `rk3566-tyc4a-overclock` 加上后内核接受了频点，但 CPU 的真实时钟停在 1.992 GHz、电压不升；GPU 负载时反而从 800 MHz 掉到 594 MHz。CPU 和 GPU 的时钟由原厂 ATF 经 SCMI 控制，不放行表外频率。换引导固件之前超不了。[`reports/overclock-7.3-20261226/`](../reports/overclock-7.3-20261226/README.md) | 同上 |
+| 3 | GPU 1G / 最低 400M | 设备树加 900/1000 频点 + udev 规则 | **最低 400M 已上机**（udev 规则命中，负载下真实时钟 800 MHz、1.00 V）。**1G 上机无效**，原因同上一行 | `kernel-7.3/`、`desktop/tyc4a-tuning/` |
 | 4 | 温度控制服务 | `z96a-thermal-guard` | **已上机**：`tyc4a-thermal-guard` 在跑，阈值照抄，没有触发过 | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
 | 5 | 电池电量 | 充电芯片电量计 + 电量曲线 | **已上机**：电量计 97%、Charging、4.05 V；充电芯片 `bq257xx` 在线、PD。电池温度读不到 | `dts-7.3-linux/` |
 | 6 | HDMI | 主线 VOP2 + DW HDMI，`vop` 节点里设时钟父节点 | **部分上机**：控制器、连接器、HDMI 声卡都注册了；**没接显示器验证输出** | `dts-7.3-linux/` |
@@ -251,7 +251,7 @@ Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核�
 | 视频解码 | **没用上**，没有用户态 | **H.264 / MPEG2 / VP8 的硬解可用**（GStreamer `v4l2codecs`）：对齐 16 行的分辨率 1088p 115 帧/秒、CPU 几乎不占；**1080p 被元件的一步软件整帧拷贝拖慢**（39 帧/秒，占一个核，比软解还慢）。**H.265 / VP9 / AV1 没有驱动**，只能软解 | Debian 的 `gstreamer1.0-plugins-bad`；分析在 [`reports/vpu-7.3-20261226/`](../reports/vpu-7.3-20261226/README.md) |
 | Chromium 网页视频 | 软解 | 软解（GPU 合成和光栅化在硬件上） | 要厂商 MPP 内核驱动 + 特制 Chromium，没做 |
 | eMMC | 178 MB/s | 173 MB/s | — |
-| 超频 | — | 没做：`rk3566-tyc4a-overclock` 覆层在，没上机 | 频点 2.208 GHz / GPU 1 GHz，要压测 |
+| 超频 | — | **上机无效**：覆层加上后能启动、稳定，但真实时钟被原厂 ATF 的 SCMI 接口挡在 1.992 GHz / 594 MHz，吞吐不变。要换引导固件才可能超 | [`reports/overclock-7.3-20261226/`](../reports/overclock-7.3-20261226/README.md) |
 | 桌面适配包 | — | `tyc4a-tuning` 1.2 装到设备：温度守卫、合盖息屏、声音默认设备在跑；`tyc4a-adb` 失败（没有 `adbd`） | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
 
 还没做的，按值不值得排：
@@ -259,7 +259,7 @@ Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核�
 1. **视频里的 H.265**：最常见的高清片源，现在只能软解。两条路：把厂商的 MPP 驱动移植到 7.3（Z96A 的做法），或者等主线有 RK3566 的 RKVDEC2。都是大活。
 2. **1080p 硬解的那步软件拷贝**：改 GStreamer 的 `v4l2codecs` 元件（用裁剪元数据代替拷贝），或者走零拷贝的显示路径。上游的事。
 3. **Chromium 网页视频硬解**：依赖 1。
-4. 超频：覆盖层在，温度余量大（空闲 21 °C），要上机压测。
+4. ~~超频~~：12-26 晚上机试过，在原厂 ATF 下不生效（时钟走 SCMI，固件不放行表外频率）。要超频先得动引导固件——这是给 U-Boot/ATF 那条线的新理由。
 5. 5.10 那一列的计划（给仓库 12-20 编的 5.10 内核换上 Panfrost 等）留作回到 5.10 时的参考，设备不再以 5.10 为主，没有做。
 
 **不建议动的：DDR 提频**（1184 → 1560 或 1866 MT/s，带宽最多提三到五成）。它要改 loader 里闭源的 DDR 初始化程序，
@@ -288,3 +288,4 @@ Ubuntu 专有的 rkmpp 包、特制的 Chromium 三样，TYC4A 的主线内核�
 | 2026-12-26 | **内屏、HDMI、声卡点亮** | 补丁 `0005`：去掉 eDP 面板的 `panel-timing`（这版驱动只拿它在已知面板的时序里挑，通用 `edp-panel` 带着它就空指针 Oops，连带显示子系统没组装起来）；开 I2S0（HDMI 声卡的音频总线，Z96A 开了，这里漏了）。19:57 冷启动：`card1-eDP-1` 1920x1080 已输出，HDMI 连接器和声卡注册，Xorg `glamor X acceleration enabled on Mali-G52 r1 (Panfrost)`，lightdm 在跑。`check-kernel.sh` **63 ok，0 项失败**（体检脚本的三处旧路径也改了）。串口登录可用。从串口命令行 `reboot` 两次（看门狗上弦、不上弦）都 15 秒起来。19:46 从"内屏驱动崩过的那次启动"重启卡死过一回，原因排查见 `reports/display-7.3-20261226/`，剩下的解释没有单独验证 |
 | 2026-12-26 | **桌面适配包上机** | `tyc4a-tuning` 1.1 装到设备（7.3 下）：五个服务加 `ConditionKernelVersion=>=7`，和 5.10 的服务两边各管各的；装之前备份了唯一会被改的现有文件 `/etc/default/cpufrequtils`。CPU 策略 performance、GPU 最低频 400 MHz 生效；温度守卫、合盖息屏、声音默认设备在跑；`tyc4a-adb` 失败（没有 `adbd`）。7.3 上的策略对照实验（4 轮）：空闲后第一次启动快 10–12%。7.3 的基本数字：内存 memset 4.3 GB/s（5.10 是 2.2），eMMC 173 MB/s，桌面合成在 GPU 上 |
 | 2026-12-26 | 7.3 上的性能 | 量了 7.3 下的同一组数字（4.6）：内存 memset 4.3 GB/s（5.10 是 2.2）；桌面在 GPU 上（`glxgears` 79.5 FPS）；Chromium 的 GPU 进程走硬件，默认要先在 ANGLE 桌面 GL 后端上失败一次再退到 GLES，`tyc4a-tuning` 1.2 加 `--use-angle=gles`。**视频硬解第一次跑通**（GStreamer `v4l2codecs` + Hantro）：对齐 16 行的分辨率 1088p 115 帧/秒、CPU 几乎不占；1080p 被 GStreamer 元件为裁掉补行而做的软件整帧拷贝拖慢（39 帧/秒、占一个核，比软解还慢），用 gdb 抓栈和分辨率对照实验定位；H.265 主线没有驱动。设备上装了 GStreamer 和 mesa-utils，卸掉了 gdb/strace。报告 `reports/vpu-7.3-20261226/` |
+| 2026-12-26 | **超频试启动（无效）** | 用户要求测超频。原厂频率下先量基准（stress-ng 365.9 bogo ops/s、sha256 单核 784 MB/s、glmark2-es2），再以 `tyc4a-ser-oc` 做带守卫的试启动（另加原厂频率的 7.3 条目当退路）。能启动、稳定，但吞吐不变（350.3 / 785）。逐档钉频率测同一个循环：到 1.992 GHz 为止用时和电压都按表走，2.088/2.208 GHz 时 APLL 停在 1992 MHz、电压不升；GPU 负载时真实时钟 594 MHz（原厂频率下是 800）。**结论（已验证）：CPU/GPU 时钟由原厂 ATF 经 SCMI 控制，不放行表外频率，超频设备树加不上**。22:08 守卫的 20 分钟计时器准时回退到原厂频率的 7.3——**计时器这一半也在真机上验证通过**。启动配置已收干净。顺带修了安装脚本一个 bug（`-ser-oc` 变体没有串口控制台）。报告 `reports/overclock-7.3-20261226/` |
