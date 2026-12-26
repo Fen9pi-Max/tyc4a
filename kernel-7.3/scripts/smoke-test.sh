@@ -108,4 +108,20 @@ grep -q 'Linux version' "$WORK/mnt/7P3-boot.log" || keep "7P3-boot.log holds no 
 echo "  7P3-boot.log on the boot partition: $(wc -l <"$WORK/mnt/7P3-boot.log") lines, the three starts with their kernel log"
 umount "$WORK/mnt"
 echo "PASSED: the installer's entry brought the kernel up to its init three times, and the guard took it back"
+
+echo "== 4. the serial variants all get the serial console"
+# 2026-12-26: "tyc4a-ser-oc" ends in -oc, and a check for *-ser left it
+# without console=ttyS2, in the one trial that most needs the console.
+for variant in tyc4a-ser tyc4a-ser-oc tyc4a; do
+	"$STAGE/install-kernel.sh" --boot "$LOOP" --root "$WORK/root" --variant "$variant" >"$WORK/variant.log" 2>&1 ||
+		{ cat "$WORK/variant.log"; keep "install-kernel.sh --variant $variant failed"; }
+	line=$(mount "$LOOP" "$WORK/mnt" && sed -n "/^label linux-$REL\$/,/^label /p" "$WORK/mnt/extlinux/extlinux.conf" |
+		awk '/^[[:space:]]*append/ { $1=""; sub(/^ /, ""); print; exit }'; umount "$WORK/mnt")
+	case " $line " in *" console=ttyS2,1500000 "*) got=yes ;; *) got=no ;; esac
+	case "$variant:$got" in
+		tyc4a:no|*-ser:yes|*-ser-oc:yes) echo "  $variant: serial console $got, as it should be" ;;
+		*) keep "$variant: serial console is $got, append: $line" ;;
+	esac
+done
+umount "$WORK/mnt" 2>/dev/null || true
 rm -rf "$WORK"; trap - EXIT

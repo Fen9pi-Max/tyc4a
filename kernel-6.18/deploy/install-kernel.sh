@@ -188,7 +188,7 @@ fi
 # has a plain serial port on the serial variants and no console besides
 # tty0 on the others.
 CONSOLE=tty0
-case "$VARIANT" in *-ser) CONSOLE="ttyS2,1500000 $CONSOLE" ;; esac
+case "$VARIANT" in *-ser|*-ser-oc) CONSOLE="ttyS2,1500000 $CONSOLE" ;; esac
 ARGS="$ROOTARG rootwait ${MOUNT_MODE:-rw} panic=15"
 for console in $CONSOLE; do ARGS="$ARGS console=$console"; done
 [ -n "$REST" ] && ARGS="$ARGS $REST"
@@ -278,7 +278,7 @@ fi
 # The 5.10 system gets its serial login from the initramfs, for the fiq
 # debugger's ttyFIQ0. The serial variants of the 6.18 kernel have ttyS2.
 case "$VARIANT" in
-*-ser)
+*-ser|*-ser-oc)
 	[ -d "$ROOT/etc/systemd/system" ] && {
 		mkdir -p "$ROOT/etc/systemd/system/getty.target.wants"
 		ln -sfn /usr/lib/systemd/system/serial-getty@.service \

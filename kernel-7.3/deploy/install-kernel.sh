@@ -188,7 +188,7 @@ fi
 # The console of the 5.10 kernel is the fiq debugger's. This kernel has a
 # plain serial port on the serial variants and no console besides tty1.
 CONSOLE=tty1
-case "$VARIANT" in *-ser) CONSOLE="ttyS2,1500000 $CONSOLE" ;; esac
+case "$VARIANT" in *-ser|*-ser-oc) CONSOLE="ttyS2,1500000 $CONSOLE" ;; esac
 ARGS="$ROOTARG rootwait ${MOUNT_MODE:-rw} panic=15"
 for console in $CONSOLE; do ARGS="$ARGS console=$console"; done
 [ -n "$REST" ] && ARGS="$ARGS $REST"
@@ -303,7 +303,7 @@ fi
 
 # A login on the serial console of the serial variants.
 case "$VARIANT" in
-*-ser)
+*-ser|*-ser-oc)
 	[ -d "$ROOT/etc/systemd/system" ] && {
 		mkdir -p "$ROOT/etc/systemd/system/getty.target.wants"
 		ln -sfn /usr/lib/systemd/system/serial-getty@.service \

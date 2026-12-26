@@ -67,7 +67,7 @@ cp "$STAGE/initrd-$REL.gz" "$M/initrd-$REL.gz"
 cp "$STAGE/config-$REL" "$M/config-$REL"
 ROOTUUID=$(blkid -s PARTUUID -o value "${DEV}p2")
 CONSOLE="console=tty1"
-case "$VARIANT" in *-ser) CONSOLE="console=ttyS2,1500000 $CONSOLE" ;; esac
+case "$VARIANT" in *-ser|*-ser-oc) CONSOLE="console=ttyS2,1500000 $CONSOLE" ;; esac
 mkdir -p "$M/extlinux"
 cat >"$M/extlinux/extlinux.conf" <<EOF
 menu title TYC4A Armbian (Linux $REL)
