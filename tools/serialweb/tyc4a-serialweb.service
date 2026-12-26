@@ -1,0 +1,17 @@
+[Unit]
+Description=TYC4A serial web terminal + boot log capture (:8091)
+# The adapter may be replugged; serialweb.py finds /dev/ttyUSB* by itself.
+# Unlike the TVI2340R one this does not start in "spam" mode.
+
+[Service]
+Type=simple
+WorkingDirectory=/root/tyc4a/.opensrc-tools/serialweb
+ExecStart=/usr/bin/python3 /root/tyc4a/.opensrc-tools/serialweb/serialweb.py 8091
+Restart=always
+RestartSec=3
+# The serial bytes go to serial/serial.log, managed by the program itself.
+StandardOutput=append:/root/tyc4a/.opensrc-tools/serial/serialweb.log
+StandardError=append:/root/tyc4a/.opensrc-tools/serial/serialweb.log
+
+[Install]
+WantedBy=multi-user.target

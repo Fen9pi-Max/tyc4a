@@ -99,9 +99,15 @@ arm() {
 	fi
 	unmount
 	echo "$SERVICE: back to the previous kernel in $TRIAL_MINUTES minutes unless confirmed"
-	# No dependencies of its own: the revert must also happen when the
-	# boot is stuck somewhere.
-	systemd-run --quiet --unit="$UNIT" --property=DefaultDependencies=no \
+	# No dependencies of its own, on the timer as well as on the service it
+	# starts: the revert must also happen when the boot is stuck somewhere.
+	# With the default dependencies the timer is ordered after sysinit.target,
+	# whose start waits, through udev-trigger, on this very service:
+	# systemd-run never returned and held the whole boot (seen on the board
+	# on 2026-12-26, the first start of Linux 7.3 that reached its root).
+	# And the boot must not hang on this call either way, hence the timeout.
+	timeout 30 systemd-run --quiet --unit="$UNIT" \
+		--timer-property=DefaultDependencies=no --property=DefaultDependencies=no \
 		--on-active="${TRIAL_MINUTES}min" "$0" revert
 }
 

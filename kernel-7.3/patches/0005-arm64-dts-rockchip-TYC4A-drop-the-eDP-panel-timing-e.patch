@@ -1,0 +1,68 @@
+From 6c4dfaaf388e443b112792f61bcec673ce51adf4 Mon Sep 17 00:00:00 2001
+From: tyc4a-build <tyc4a-build@localhost>
+Date: Sat, 26 Dec 2026 19:41:10 +0800
+Subject: [PATCH] arm64: dts: rockchip: TYC4A: drop the eDP panel timing,
+ enable I2S0
+
+panel-edp accepts a "panel-timing" node only to pick one of the timings
+of a panel it knows. With the generic "edp-panel" there is no such
+panel, and the driver dereferenced NULL when it read the node (an Oops
+on the board, 2026-12-26 19:31, the first start that reached the display
+drivers). The panel is read over the AUX channel instead, as on the Z96A.
+
+I2S0 carries the sound of the HDMI output; the node was left disabled
+and hdmi-sound stayed waiting for its DAI.
+---
+ arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts | 28 ++++++++-----------
+ 1 file changed, 11 insertions(+), 17 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+index ecf3a24cc..f69385024 100644
+--- a/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3566-tyc4a.dts
+@@ -331,24 +331,13 @@ panel {
+ 			pinctrl-names = "default";
+ 			pinctrl-0 = <&edp_panel_en>;
+ 
+-			/* Timing of the stock firmware, used when the EDID
+-			 * cannot be read over the AUX channel.
++			/*
++			 * No panel-timing: this driver only accepts it to pick
++			 * one of the timings of a panel it knows, and with the
++			 * generic "edp-panel" there is none (it dereferenced NULL
++			 * on the board, 2026-12-26). The panel is read over the AUX
++			 * channel, as on the Z96A.
+ 			 */
+-			panel-timing {
+-				clock-frequency = <148500000>;
+-				hactive = <1920>;
+-				hfront-porch = <9>;
+-				hsync-len = <32>;
+-				hback-porch = <239>;
+-				vactive = <1080>;
+-				vfront-porch = <3>;
+-				vsync-len = <6>;
+-				vback-porch = <36>;
+-				hsync-active = <0>;
+-				vsync-active = <0>;
+-				de-active = <0>;
+-				pixelclk-active = <0>;
+-			};
+ 
+ 			port {
+ 				panel_in_edp: endpoint {
+@@ -800,6 +789,11 @@ battery_gauge: cw2015@62 {
+ 	};
+ };
+ 
++/* I2S0 carries the sound of the HDMI output (hdmi-sound) */
++&i2s0_8ch {
++	status = "okay";
++};
++
+ &i2s1_8ch {
+ 	rockchip,trcm-sync-tx-only;
+ 	pinctrl-names = "default";
+-- 
+2.53.0
+

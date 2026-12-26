@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
+<title>TYC4A 串口终端</title>
+<link rel="stylesheet" href="/xterm.css">
+<style>
+ body{margin:0;background:#101418;height:100vh;display:flex;flex-direction:column;font-family:Menlo,Consolas,monospace}
+ header{background:#171d24;padding:5px 12px;display:flex;gap:14px;align-items:center;border-bottom:1px solid #232c36;font-size:13px;color:#8b98a5}
+ .dot{width:9px;height:9px;border-radius:50%;background:#e5484d;display:inline-block}
+ .dot.ok{background:#46a758}
+ #term{flex:1;padding:4px 8px}
+ footer{background:#171d24;border-top:1px solid #232c36;padding:6px 12px;display:flex;gap:8px;align-items:center;font-size:12px;color:#8b98a5}
+ button{background:#212a34;color:#cdd3d8;border:1px solid #2c3642;border-radius:4px;padding:4px 10px;font-size:12px;cursor:pointer}
+ button:hover{background:#2a3644}
+ button.warn{border-color:#a8412f;color:#ffb0a3}
+ b{color:#cdd3d8}
+</style></head><body>
+<header>
+ <span class="dot" id="dot"></span><b>TYC4A</b>
+ <span>在线 <b id="cc">1</b></span><span>拦截 <b id="spam">关</b></span>
+ <span id="st">连接中…</span>
+ <span style="flex:1"></span>
+ <button onclick="sendText('\r')">回车</button>
+ <button onclick="sendHex('03')">Ctrl+C</button>
+ <button id="sbtn" class="warn" onclick="tspam()">拦截开火</button>
+</header>
+<div id="term"></div>
+<footer>
+ 提示: 点击终端获得焦点后键盘直通串口 (Ctrl+C/方向键/Tab 均原生生效)
+ <button onclick="term.clear()">清屏</button>
+</footer>
+<script src="/xterm.js"></script>
+<script src="/xterm-fit.js"></script>
+<script>
+const term = new Terminal({cursorBlink:true, fontSize:14, fontFamily:'Menlo,Consolas,monospace',
+  scrollback:20000, convertEol:false, theme:{background:'#101418'}});
+const fit = new FitAddon.FitAddon();
+term.loadAddon(fit);
+term.open(document.getElementById('term'));
+fit.fit();
+addEventListener('resize', function(){ fit.fit(); });
+term.onData(function(d){ sendText(d); });
+term.focus();
+
+function sendText(t){ fetch('/send', {method:'POST', body:JSON.stringify({text:t})}); }
+function sendHex(h){ fetch('/send', {method:'POST', body:JSON.stringify({hex:h})}); }
+function tspam(){
+  fetch('/spam/' + (document.getElementById('spam').textContent==='开火中' ? 'stop' : 'start'), {method:'POST'});
+}
+function connect(){
+  const es = new EventSource('/stream');
+  es.onopen = function(){
+    document.getElementById('dot').className='dot ok';
+    document.getElementById('st').textContent='已连接';
+  };
+  es.onerror = function(){
+    document.getElementById('dot').className='dot';
+    document.getElementById('st').textContent='重连中…';
+  };
+  es.onmessage = function(e){
+    const m = JSON.parse(e.data);
+    if(m.t==='d'){
+      const b = atob(m.d);
+      const u = new Uint8Array(b.length);
+      for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i);
+      term.write(u);
+    } else if(m.t==='c'){
+      document.getElementById('cc').textContent = m.d;
+    } else if(m.t==='s'){
+      document.getElementById('spam').textContent = m.d.on ? '开火中' : '关';
+      document.getElementById('sbtn').textContent = m.d.on ? '拦截停火' : '拦截开火';
+      if(m.d.why) term.write('\r\n[拦截] ' + m.d.why + '\r\n');
+    } else if(m.t==='m'){
+      term.write('\r\n' + m.d + '\r\n');
+    }
+  };
+}
+connect();
+</script></body></html>

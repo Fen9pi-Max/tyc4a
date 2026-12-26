@@ -7,6 +7,10 @@ Before=sysinit.target systemd-udev-trigger.service
 
 [Service]
 Type=oneshot
+# Stay "active" afterwards: as a oneshot that goes back to dead it was
+# started again by every unit that pulled in sysinit.target later, and the
+# second start failed because the timer already existed.
+RemainAfterExit=yes
 ExecStart=/usr/local/lib/tyc4a-7p3/trial-guard.sh arm
 Environment=TRIAL_MINUTES=20
 

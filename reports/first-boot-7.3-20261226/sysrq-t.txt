@@ -1,0 +1,1403 @@
+[  231.701996] sysrq: Show State
+[  231.702108] task:systemd         state:S stack:0     pid:1     tgid:1     ppid:0      task_flags:0x400100 flags:0x00000000
+[  231.702225] Call trace:
+[  231.702277]  __switch_to+0xfc/0x1e8 (T)
+[  231.702376]  __schedule+0x37c/0x1988
+[  231.702454]  schedule+0x3c/0xe8
+[  231.702531]  schedule_hrtimeout_range_clock+0xe8/0x130
+[  231.702610]  schedule_hrtimeout_range+0x1c/0x30
+[  231.702684]  do_epoll_wait+0x438/0x5a0
+[  231.702765]  do_compat_epoll_pwait.part.0+0x18/0xc0
+[  231.702844]  __arm64_sys_epoll_pwait2+0xdc/0x108
+[  231.702923]  invoke_syscall.constprop.0+0x48/0x120
+[  231.703007]  el0_svc_common.constprop.0+0x40/0xe8
+[  231.703084]  do_el0_svc+0x24/0x38
+[  231.703156]  el0_svc+0x38/0x1d0
+[  231.703227]  el0t_64_sync_handler+0xa0/0xe8
+[  231.703303]  el0t_64_sync+0x198/0x1a0
+[  231.703379] task:kthreadd        state:S stack:0     pid:2     tgid:2     ppid:0      task_flags:0x208040 flags:0x00000010
+[  231.703485] Call trace:
+[  231.703535]  __switch_to+0xfc/0x1e8 (T)
+[  231.703615]  __schedule+0x37c/0x1988
+[  231.703690]  schedule+0x3c/0xe8
+[  231.703763]  kthreadd+0x1d4/0x200
+[  231.703839]  ret_from_fork+0x10/0x20
+[  231.703916] task:pool_workqueue_ state:S stack:0     pid:3     tgid:3     ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.704020] Call trace:
+[  231.704069]  __switch_to+0xfc/0x1e8 (T)
+[  231.704150]  __schedule+0x37c/0x1988
+[  231.704225]  schedule+0x3c/0xe8
+[  231.704300]  kthread_worker_fn+0x330/0x380
+[  231.704375]  kthread+0x134/0x148
+[  231.704448]  ret_from_fork+0x10/0x20
+[  231.704520] task:kworker/R-rcu_g state:I stack:0     pid:4     tgid:4     ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.704650] Call trace:
+[  231.704703]  __switch_to+0xfc/0x1e8 (T)
+[  231.704784]  __schedule+0x37c/0x1988
+[  231.704859]  schedule+0x3c/0xe8
+[  231.704933]  rescuer_thread+0x348/0x4c0
+[  231.705013]  kthread+0x134/0x148
+[  231.705083]  ret_from_fork+0x10/0x20
+[  231.705156] task:kworker/R-sync_ state:I stack:0     pid:5     tgid:5     ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.705272] Call trace:
+[  231.705323]  __switch_to+0xfc/0x1e8 (T)
+[  231.705404]  __schedule+0x37c/0x1988
+[  231.705480]  schedule+0x3c/0xe8
+[  231.705553]  rescuer_thread+0x348/0x4c0
+[  231.705630]  kthread+0x134/0x148
+[  231.705702]  ret_from_fork+0x10/0x20
+[  231.705773] task:kworker/R-kvfre state:I stack:0     pid:6     tgid:6     ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.705890] Call trace:
+[  231.705941]  __switch_to+0xfc/0x1e8 (T)
+[  231.706022]  __schedule+0x37c/0x1988
+[  231.706099]  schedule+0x3c/0xe8
+[  231.706173]  rescuer_thread+0x348/0x4c0
+[  231.706251]  kthread+0x134/0x148
+[  231.706321]  ret_from_fork+0x10/0x20
+[  231.706393] task:kworker/R-slub_ state:I stack:0     pid:7     tgid:7     ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.706509] Call trace:
+[  231.706560]  __switch_to+0xfc/0x1e8 (T)
+[  231.706644]  __schedule+0x37c/0x1988
+[  231.706720]  schedule+0x3c/0xe8
+[  231.706794]  rescuer_thread+0x348/0x4c0
+[  231.706871]  kthread+0x134/0x148
+[  231.706942]  ret_from_fork+0x10/0x20
+[  231.707013] task:kworker/R-netns state:I stack:0     pid:8     tgid:8     ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.707126] Call trace:
+[  231.707178]  __switch_to+0xfc/0x1e8 (T)
+[  231.707262]  __schedule+0x37c/0x1988
+[  231.707340]  schedule+0x3c/0xe8
+[  231.707411]  rescuer_thread+0x348/0x4c0
+[  231.707487]  kthread+0x134/0x148
+[  231.707558]  ret_from_fork+0x10/0x20
+[  231.707630] task:kworker/R-quota state:I stack:0     pid:9     tgid:9     ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.707746] Call trace:
+[  231.707797]  __switch_to+0xfc/0x1e8 (T)
+[  231.707880]  __schedule+0x37c/0x1988
+[  231.707957]  schedule+0x3c/0xe8
+[  231.708032]  rescuer_thread+0x348/0x4c0
+[  231.708109]  kthread+0x134/0x148
+[  231.708180]  ret_from_fork+0x10/0x20
+[  231.708253] task:kworker/0:0     state:I stack:0     pid:10    tgid:10    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.708372] Workqueue:  0x0 (rcu_gp)
+[  231.708470] Call trace:
+[  231.708519]  __switch_to+0xfc/0x1e8 (T)
+[  231.708601]  __schedule+0x37c/0x1988
+[  231.708677]  schedule+0x3c/0xe8
+[  231.708749]  worker_thread+0xd0/0x310
+[  231.708825]  kthread+0x134/0x148
+[  231.708897]  ret_from_fork+0x10/0x20
+[  231.708968] task:kworker/0:1     state:I stack:0     pid:11    tgid:11    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.709085] Workqueue:  0x0 (events)
+[  231.709177] Call trace:
+[  231.709228]  __switch_to+0xfc/0x1e8 (T)
+[  231.709309]  __schedule+0x37c/0x1988
+[  231.709385]  schedule+0x3c/0xe8
+[  231.709460]  worker_thread+0xd0/0x310
+[  231.709535]  kthread+0x134/0x148
+[  231.709606]  ret_from_fork+0x10/0x20
+[  231.709679] task:kworker/0:0H    state:I stack:0     pid:12    tgid:12    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.709796] Workqueue:  0x0 (mmc_complete)
+[  231.709890] Call trace:
+[  231.709940]  __switch_to+0xfc/0x1e8 (T)
+[  231.710022]  __schedule+0x37c/0x1988
+[  231.710098]  schedule+0x3c/0xe8
+[  231.710171]  worker_thread+0xd0/0x310
+[  231.710248]  kthread+0x134/0x148
+[  231.710317]  ret_from_fork+0x10/0x20
+[  231.710388] task:kworker/u16:0   state:I stack:0     pid:13    tgid:13    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.710506] Workqueue:  0x0 (ttyS-serial_8250)
+[  231.710599] Call trace:
+[  231.710647]  __switch_to+0xfc/0x1e8 (T)
+[  231.710731]  __schedule+0x37c/0x1988
+[  231.710808]  schedule+0x3c/0xe8
+[  231.710879]  worker_thread+0xd0/0x310
+[  231.710957]  kthread+0x134/0x148
+[  231.711028]  ret_from_fork+0x10/0x20
+[  231.711102] task:kworker/R-mm_pe state:I stack:0     pid:14    tgid:14    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.711219] Call trace:
+[  231.711270]  __switch_to+0xfc/0x1e8 (T)
+[  231.711353]  __schedule+0x37c/0x1988
+[  231.711430]  schedule+0x3c/0xe8
+[  231.711503]  rescuer_thread+0x348/0x4c0
+[  231.711579]  kthread+0x134/0x148
+[  231.711649]  ret_from_fork+0x10/0x20
+[  231.711720] task:ksoftirqd/0     state:S stack:0     pid:15    tgid:15    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.711827] Call trace:
+[  231.711874]  __switch_to+0xfc/0x1e8 (T)
+[  231.711954]  __schedule+0x37c/0x1988
+[  231.712030]  schedule+0x3c/0xe8
+[  231.712102]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.712177]  kthread+0x134/0x148
+[  231.712248]  ret_from_fork+0x10/0x20
+[  231.712319] task:rcu_preempt     state:I stack:0     pid:16    tgid:16    ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.712423] Call trace:
+[  231.712472]  __switch_to+0xfc/0x1e8 (T)
+[  231.712551]  __schedule+0x37c/0x1988
+[  231.712627]  schedule+0x3c/0xe8
+[  231.712699]  rcu_gp_kthread+0x2d4/0x318
+[  231.712775]  kthread+0x134/0x148
+[  231.712847]  ret_from_fork+0x10/0x20
+[  231.712919] task:rcu_exp_par_gp_ state:S stack:0     pid:17    tgid:17    ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.713022] Call trace:
+[  231.713071]  __switch_to+0xfc/0x1e8 (T)
+[  231.713150]  __schedule+0x37c/0x1988
+[  231.713226]  schedule+0x3c/0xe8
+[  231.713300]  kthread_worker_fn+0x330/0x380
+[  231.713376]  kthread+0x134/0x148
+[  231.713448]  ret_from_fork+0x10/0x20
+[  231.713518] task:rcu_exp_gp_kthr state:S stack:0     pid:18    tgid:18    ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.713625] Call trace:
+[  231.713673]  __switch_to+0xfc/0x1e8 (T)
+[  231.713754]  __schedule+0x37c/0x1988
+[  231.713831]  schedule+0x3c/0xe8
+[  231.713904]  kthread_worker_fn+0x330/0x380
+[  231.713982]  kthread+0x134/0x148
+[  231.714054]  ret_from_fork+0x10/0x20
+[  231.714127] task:migration/0     state:S stack:0     pid:19    tgid:19    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.714231] Stopper: 0x0 <- 0x0
+[  231.714299] Call trace:
+[  231.714347]  __switch_to+0xfc/0x1e8 (T)
+[  231.714425]  __schedule+0x37c/0x1988
+[  231.714501]  schedule+0x3c/0xe8
+[  231.714575]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.714650]  kthread+0x134/0x148
+[  231.714721]  ret_from_fork+0x10/0x20
+[  231.714793] task:cpuhp/0         state:S stack:0     pid:20    tgid:20    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.714898] Call trace:
+[  231.714946]  __switch_to+0xfc/0x1e8 (T)
+[  231.715026]  __schedule+0x37c/0x1988
+[  231.715100]  schedule+0x3c/0xe8
+[  231.715172]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.715247]  kthread+0x134/0x148
+[  231.715320]  ret_from_fork+0x10/0x20
+[  231.715391] task:cpuhp/1         state:S stack:0     pid:21    tgid:21    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.715496] Call trace:
+[  231.715545]  __switch_to+0xfc/0x1e8 (T)
+[  231.715625]  __schedule+0x37c/0x1988
+[  231.715701]  schedule+0x3c/0xe8
+[  231.715774]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.715851]  kthread+0x134/0x148
+[  231.715922]  ret_from_fork+0x10/0x20
+[  231.715994] task:migration/1     state:S stack:0     pid:22    tgid:22    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.716100] Stopper: 0x0 <- 0x0
+[  231.716170] Call trace:
+[  231.716218]  __switch_to+0xfc/0x1e8 (T)
+[  231.716297]  __schedule+0x37c/0x1988
+[  231.716373]  schedule+0x3c/0xe8
+[  231.716447]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.716522]  kthread+0x134/0x148
+[  231.716593]  ret_from_fork+0x10/0x20
+[  231.716667] task:ksoftirqd/1     state:S stack:0     pid:23    tgid:23    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.716772] Call trace:
+[  231.716820]  __switch_to+0xfc/0x1e8 (T)
+[  231.716901]  __schedule+0x37c/0x1988
+[  231.716976]  schedule+0x3c/0xe8
+[  231.717052]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.717124]  kthread+0x134/0x148
+[  231.717195]  ret_from_fork+0x10/0x20
+[  231.717267] task:kworker/1:0     state:I stack:0     pid:24    tgid:24    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.717383] Workqueue:  0x0 (events)
+[  231.717472] Call trace:
+[  231.717521]  __switch_to+0xfc/0x1e8 (T)
+[  231.717601]  __schedule+0x37c/0x1988
+[  231.717678]  schedule+0x3c/0xe8
+[  231.717751]  worker_thread+0xd0/0x310
+[  231.717827]  kthread+0x134/0x148
+[  231.717900]  ret_from_fork+0x10/0x20
+[  231.717971] task:kworker/1:0H    state:I stack:0     pid:25    tgid:25    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.718092] Workqueue:  0x0 (kblockd)
+[  231.718181] Call trace:
+[  231.718231]  __switch_to+0xfc/0x1e8 (T)
+[  231.718314]  __schedule+0x37c/0x1988
+[  231.718389]  schedule+0x3c/0xe8
+[  231.718463]  worker_thread+0xd0/0x310
+[  231.718538]  kthread+0x134/0x148
+[  231.718608]  ret_from_fork+0x10/0x20
+[  231.718680] task:cpuhp/2         state:S stack:0     pid:26    tgid:26    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.718785] Call trace:
+[  231.718835]  __switch_to+0xfc/0x1e8 (T)
+[  231.718917]  __schedule+0x37c/0x1988
+[  231.718996]  schedule+0x3c/0xe8
+[  231.719072]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.719149]  kthread+0x134/0x148
+[  231.719218]  ret_from_fork+0x10/0x20
+[  231.719292] task:migration/2     state:S stack:0     pid:27    tgid:27    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.719400] Stopper: 0x0 <- 0x0
+[  231.719470] Call trace:
+[  231.719518]  __switch_to+0xfc/0x1e8 (T)
+[  231.719598]  __schedule+0x37c/0x1988
+[  231.719673]  schedule+0x3c/0xe8
+[  231.719746]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.719820]  kthread+0x134/0x148
+[  231.719890]  ret_from_fork+0x10/0x20
+[  231.719962] task:ksoftirqd/2     state:S stack:0     pid:28    tgid:28    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.720067] Call trace:
+[  231.720117]  __switch_to+0xfc/0x1e8 (T)
+[  231.720199]  __schedule+0x37c/0x1988
+[  231.720276]  schedule+0x3c/0xe8
+[  231.720349]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.720422]  kthread+0x134/0x148
+[  231.720491]  ret_from_fork+0x10/0x20
+[  231.720566] task:kworker/2:0     state:I stack:0     pid:29    tgid:29    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.720682] Workqueue:  0x0 (events)
+[  231.720773] Call trace:
+[  231.720823]  __switch_to+0xfc/0x1e8 (T)
+[  231.720903]  __schedule+0x37c/0x1988
+[  231.720979]  schedule+0x3c/0xe8
+[  231.721054]  worker_thread+0xd0/0x310
+[  231.721129]  kthread+0x134/0x148
+[  231.721200]  ret_from_fork+0x10/0x20
+[  231.721274] task:kworker/2:0H    state:I stack:0     pid:30    tgid:30    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.721392] Workqueue:  0x0 (kblockd)
+[  231.721481] Call trace:
+[  231.721530]  __switch_to+0xfc/0x1e8 (T)
+[  231.721611]  __schedule+0x37c/0x1988
+[  231.721690]  schedule+0x3c/0xe8
+[  231.721765]  worker_thread+0xd0/0x310
+[  231.721842]  kthread+0x134/0x148
+[  231.721910]  ret_from_fork+0x10/0x20
+[  231.721983] task:cpuhp/3         state:S stack:0     pid:31    tgid:31    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.722088] Call trace:
+[  231.722138]  __switch_to+0xfc/0x1e8 (T)
+[  231.722219]  __schedule+0x37c/0x1988
+[  231.722295]  schedule+0x3c/0xe8
+[  231.722367]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.722442]  kthread+0x134/0x148
+[  231.722513]  ret_from_fork+0x10/0x20
+[  231.722586] task:migration/3     state:S stack:0     pid:32    tgid:32    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.722691] Stopper: 0x0 <- 0x0
+[  231.722760] Call trace:
+[  231.722809]  __switch_to+0xfc/0x1e8 (T)
+[  231.722889]  __schedule+0x37c/0x1988
+[  231.722966]  schedule+0x3c/0xe8
+[  231.723040]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.723113]  kthread+0x134/0x148
+[  231.723185]  ret_from_fork+0x10/0x20
+[  231.723256] task:ksoftirqd/3     state:S stack:0     pid:33    tgid:33    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.723361] Call trace:
+[  231.723412]  __switch_to+0xfc/0x1e8 (T)
+[  231.723492]  __schedule+0x37c/0x1988
+[  231.723567]  schedule+0x3c/0xe8
+[  231.723640]  smpboot_thread_fn+0x2a8/0x2e8
+[  231.723712]  kthread+0x134/0x148
+[  231.723784]  ret_from_fork+0x10/0x20
+[  231.723857] task:kworker/3:0     state:I stack:0     pid:34    tgid:34    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.723973] Workqueue:  0x0 (events)
+[  231.724064] Call trace:
+[  231.724113]  __switch_to+0xfc/0x1e8 (T)
+[  231.724194]  __schedule+0x37c/0x1988
+[  231.724269]  schedule+0x3c/0xe8
+[  231.724342]  worker_thread+0xd0/0x310
+[  231.724417]  kthread+0x134/0x148
+[  231.724489]  ret_from_fork+0x10/0x20
+[  231.724560] task:kworker/3:0H    state:I stack:0     pid:35    tgid:35    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.724679] Workqueue:  0x0 (kblockd)
+[  231.724771] Call trace:
+[  231.724819]  __switch_to+0xfc/0x1e8 (T)
+[  231.724900]  __schedule+0x37c/0x1988
+[  231.724975]  schedule+0x3c/0xe8
+[  231.725051]  worker_thread+0xd0/0x310
+[  231.725127]  kthread+0x134/0x148
+[  231.725198]  ret_from_fork+0x10/0x20
+[  231.725271] task:kdevtmpfs       state:S stack:0     pid:36    tgid:36    ppid:2      task_flags:0x208140 flags:0x00000010
+[  231.725378] Call trace:
+[  231.725428]  __switch_to+0xfc/0x1e8 (T)
+[  231.725508]  __schedule+0x37c/0x1988
+[  231.725583]  schedule+0x3c/0xe8
+[  231.725659]  devtmpfs_work_loop+0x410/0x420
+[  231.725737]  devtmpfsd+0x38/0x60
+[  231.725812]  kthread+0x134/0x148
+[  231.725884]  ret_from_fork+0x10/0x20
+[  231.725956] task:kworker/R-inet_ state:I stack:0     pid:37    tgid:37    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.726075] Call trace:
+[  231.726126]  __switch_to+0xfc/0x1e8 (T)
+[  231.726205]  __schedule+0x37c/0x1988
+[  231.726281]  schedule+0x3c/0xe8
+[  231.726354]  rescuer_thread+0x348/0x4c0
+[  231.726432]  kthread+0x134/0x148
+[  231.726504]  ret_from_fork+0x10/0x20
+[  231.726577] task:rcu_tasks_kthre state:I stack:0     pid:38    tgid:38    ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.726682] Call trace:
+[  231.726730]  __switch_to+0xfc/0x1e8 (T)
+[  231.726810]  __schedule+0x37c/0x1988
+[  231.726887]  schedule+0x3c/0xe8
+[  231.726959]  rcu_tasks_one_gp+0x200/0x498
+[  231.727037]  rcu_tasks_kthread+0xc4/0xd8
+[  231.727112]  kthread+0x134/0x148
+[  231.727182]  ret_from_fork+0x10/0x20
+[  231.727253] task:rcu_tasks_rude_ state:I stack:0     pid:39    tgid:39    ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.727358] Call trace:
+[  231.727407]  __switch_to+0xfc/0x1e8 (T)
+[  231.727493]  __schedule+0x37c/0x1988
+[  231.727571]  schedule+0x3c/0xe8
+[  231.727643]  rcu_tasks_one_gp+0x200/0x498
+[  231.727718]  rcu_tasks_kthread+0xc4/0xd8
+[  231.727791]  kthread+0x134/0x148
+[  231.727862]  ret_from_fork+0x10/0x20
+[  231.727936] task:kauditd         state:S stack:0     pid:40    tgid:40    ppid:2      task_flags:0x200040 flags:0x00000010
+[  231.728040] Call trace:
+[  231.728091]  __switch_to+0xfc/0x1e8 (T)
+[  231.728172]  __schedule+0x37c/0x1988
+[  231.728249]  schedule+0x3c/0xe8
+[  231.728324]  kauditd_thread+0x1bc/0x318
+[  231.728404]  kthread+0x134/0x148
+[  231.728476]  ret_from_fork+0x10/0x20
+[  231.728547] task:kworker/u17:0   state:I stack:0     pid:41    tgid:41    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.728666] Workqueue:  0x0 (hci0)
+[  231.728757] Call trace:
+[  231.728807]  __switch_to+0xfc/0x1e8 (T)
+[  231.728889]  __schedule+0x37c/0x1988
+[  231.728964]  schedule+0x3c/0xe8
+[  231.729035]  worker_thread+0xd0/0x310
+[  231.729115]  kthread+0x134/0x148
+[  231.729186]  ret_from_fork+0x10/0x20
+[  231.729258] task:oom_reaper      state:S stack:0     pid:42    tgid:42    ppid:2      task_flags:0x200040 flags:0x00000010
+[  231.729364] Call trace:
+[  231.729412]  __switch_to+0xfc/0x1e8 (T)
+[  231.729495]  __schedule+0x37c/0x1988
+[  231.729570]  schedule+0x3c/0xe8
+[  231.729644]  oom_reaper+0x1d8/0x698
+[  231.729721]  kthread+0x134/0x148
+[  231.729794]  ret_from_fork+0x10/0x20
+[  231.729867] task:kworker/u16:1   state:I stack:0     pid:43    tgid:43    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.729985] Workqueue:  0x0 (thermal_events)
+[  231.730079] Call trace:
+[  231.730127]  __switch_to+0xfc/0x1e8 (T)
+[  231.730207]  __schedule+0x37c/0x1988
+[  231.730282]  schedule+0x3c/0xe8
+[  231.730357]  worker_thread+0xd0/0x310
+[  231.730433]  kthread+0x134/0x148
+[  231.730505]  ret_from_fork+0x10/0x20
+[  231.730578] task:kworker/R-write state:I stack:0     pid:44    tgid:44    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.730695] Call trace:
+[  231.730747]  __switch_to+0xfc/0x1e8 (T)
+[  231.730829]  __schedule+0x37c/0x1988
+[  231.730906]  schedule+0x3c/0xe8
+[  231.730978]  rescuer_thread+0x348/0x4c0
+[  231.731056]  kthread+0x134/0x148
+[  231.731129]  ret_from_fork+0x10/0x20
+[  231.731202] task:kcompactd0      state:S stack:0     pid:45    tgid:45    ppid:2      task_flags:0x210040 flags:0x00000010
+[  231.731308] Call trace:
+[  231.731357]  __switch_to+0xfc/0x1e8 (T)
+[  231.731437]  __schedule+0x37c/0x1988
+[  231.731514]  schedule+0x3c/0xe8
+[  231.731586]  schedule_timeout+0x88/0x128
+[  231.731660]  kcompactd+0x418/0x460
+[  231.731739]  kthread+0x134/0x148
+[  231.731813]  ret_from_fork+0x10/0x20
+[  231.731887] task:ksmd            state:S stack:0     pid:46    tgid:46    ppid:2      task_flags:0x200040 flags:0x00000010
+[  231.731991] Call trace:
+[  231.732039]  __switch_to+0xfc/0x1e8 (T)
+[  231.732121]  __schedule+0x37c/0x1988
+[  231.732198]  schedule+0x3c/0xe8
+[  231.732272]  ksm_scan_thread+0x1f0/0x14e8
+[  231.732352]  kthread+0x134/0x148
+[  231.732425]  ret_from_fork+0x10/0x20
+[  231.732497] task:khugepaged      state:S stack:0     pid:47    tgid:47    ppid:2      task_flags:0x200040 flags:0x00000010
+[  231.732603] Call trace:
+[  231.732652]  __switch_to+0xfc/0x1e8 (T)
+[  231.732734]  __schedule+0x37c/0x1988
+[  231.732813]  schedule+0x3c/0xe8
+[  231.732886]  khugepaged+0x578/0x790
+[  231.732961]  kthread+0x134/0x148
+[  231.733034]  ret_from_fork+0x10/0x20
+[  231.733106] task:kworker/R-bio_c state:I stack:0     pid:48    tgid:48    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.733224] Call trace:
+[  231.733276]  __switch_to+0xfc/0x1e8 (T)
+[  231.733357]  __schedule+0x37c/0x1988
+[  231.733433]  schedule+0x3c/0xe8
+[  231.733506]  rescuer_thread+0x348/0x4c0
+[  231.733581]  kthread+0x134/0x148
+[  231.733656]  ret_from_fork+0x10/0x20
+[  231.733729] task:kworker/R-kbloc state:I stack:0     pid:49    tgid:49    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.733846] Call trace:
+[  231.733899]  __switch_to+0xfc/0x1e8 (T)
+[  231.733982]  __schedule+0x37c/0x1988
+[  231.734059]  schedule+0x3c/0xe8
+[  231.734134]  rescuer_thread+0x348/0x4c0
+[  231.734210]  kthread+0x134/0x148
+[  231.734283]  ret_from_fork+0x10/0x20
+[  231.734353] task:kworker/3:1     state:I stack:0     pid:50    tgid:50    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.734470] Workqueue:  0x0 (events)
+[  231.734560] Call trace:
+[  231.734609]  __switch_to+0xfc/0x1e8 (T)
+[  231.734689]  __schedule+0x37c/0x1988
+[  231.734765]  schedule+0x3c/0xe8
+[  231.734839]  worker_thread+0xd0/0x310
+[  231.734918]  kthread+0x134/0x148
+[  231.734990]  ret_from_fork+0x10/0x20
+[  231.735063] task:kworker/R-blkcg state:I stack:0     pid:51    tgid:51    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.735180] Call trace:
+[  231.735231]  __switch_to+0xfc/0x1e8 (T)
+[  231.735312]  __schedule+0x37c/0x1988
+[  231.735388]  schedule+0x3c/0xe8
+[  231.735462]  rescuer_thread+0x348/0x4c0
+[  231.735539]  kthread+0x134/0x148
+[  231.735611]  ret_from_fork+0x10/0x20
+[  231.735683] task:kworker/R-kinte state:I stack:0     pid:52    tgid:52    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.735800] Call trace:
+[  231.735852]  __switch_to+0xfc/0x1e8 (T)
+[  231.735936]  __schedule+0x37c/0x1988
+[  231.736012]  schedule+0x3c/0xe8
+[  231.736085]  rescuer_thread+0x348/0x4c0
+[  231.736162]  kthread+0x134/0x148
+[  231.736234]  ret_from_fork+0x10/0x20
+[  231.736305] task:kworker/u16:2   state:I stack:0     pid:53    tgid:53    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.736421] Workqueue:  0x0 (thermal_events)
+[  231.736514] Call trace:
+[  231.736563]  __switch_to+0xfc/0x1e8 (T)
+[  231.736644]  __schedule+0x37c/0x1988
+[  231.736718]  schedule+0x3c/0xe8
+[  231.736791]  worker_thread+0xd0/0x310
+[  231.736866]  kthread+0x134/0x148
+[  231.736937]  ret_from_fork+0x10/0x20
+[  231.737008] task:kworker/u16:3   state:I stack:0     pid:54    tgid:54    ppid:2      task_flags:0x4208160 flags:0x00000010
+[  231.737123] Workqueue:  0x0 (ttyS-serial_8250)
+[  231.737215] Call trace:
+[  231.737265]  __switch_to+0xfc/0x1e8 (T)
+[  231.737344]  __schedule+0x37c/0x1988
+[  231.737422]  schedule+0x3c/0xe8
+[  231.737493]  worker_thread+0xd0/0x310
+[  231.737568]  kthread+0x134/0x148
+[  231.737634]  ret_from_fork+0x10/0x20
+[  231.737707] task:kworker/R-ata_s state:I stack:0     pid:55    tgid:55    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.737824] Call trace:
+[  231.737875]  __switch_to+0xfc/0x1e8 (T)
+[  231.737956]  __schedule+0x37c/0x1988
+[  231.738034]  schedule+0x3c/0xe8
+[  231.738107]  rescuer_thread+0x348/0x4c0
+[  231.738185]  kthread+0x134/0x148
+[  231.738257]  ret_from_fork+0x10/0x20
+[  231.738330] task:kworker/R-edac- state:I stack:0     pid:56    tgid:56    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.738449] Call trace:
+[  231.738500]  __switch_to+0xfc/0x1e8 (T)
+[  231.738580]  __schedule+0x37c/0x1988
+[  231.738654]  schedule+0x3c/0xe8
+[  231.738728]  rescuer_thread+0x348/0x4c0
+[  231.738805]  kthread+0x134/0x148
+[  231.738875]  ret_from_fork+0x10/0x20
+[  231.738946] task:kworker/R-devfr state:I stack:0     pid:57    tgid:57    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.739064] Call trace:
+[  231.739115]  __switch_to+0xfc/0x1e8 (T)
+[  231.739196]  __schedule+0x37c/0x1988
+[  231.739274]  schedule+0x3c/0xe8
+[  231.739347]  rescuer_thread+0x348/0x4c0
+[  231.739422]  kthread+0x134/0x148
+[  231.739492]  ret_from_fork+0x10/0x20
+[  231.739566] task:watchdogd       state:S stack:0     pid:58    tgid:58    ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.739670] Call trace:
+[  231.739718]  __switch_to+0xfc/0x1e8 (T)
+[  231.739802]  __schedule+0x37c/0x1988
+[  231.739880]  schedule+0x3c/0xe8
+[  231.739955]  kthread_worker_fn+0x330/0x380
+[  231.740031]  kthread+0x134/0x148
+[  231.740102]  ret_from_fork+0x10/0x20
+[  231.740175] task:kworker/1:1     state:I stack:0     pid:59    tgid:59    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.740291] Workqueue:  0x0 (events)
+[  231.740384] Call trace:
+[  231.740432]  __switch_to+0xfc/0x1e8 (T)
+[  231.740513]  __schedule+0x37c/0x1988
+[  231.740590]  schedule+0x3c/0xe8
+[  231.740664]  worker_thread+0xd0/0x310
+[  231.740740]  kthread+0x134/0x148
+[  231.740812]  ret_from_fork+0x10/0x20
+[  231.740884] task:kswapd0         state:S stack:0     pid:60    tgid:60    ppid:2      task_flags:0x220840 flags:0x00000010
+[  231.740991] Call trace:
+[  231.741039]  __switch_to+0xfc/0x1e8 (T)
+[  231.741121]  __schedule+0x37c/0x1988
+[  231.741197]  schedule+0x3c/0xe8
+[  231.741271]  kswapd+0x4bc/0x528
+[  231.741348]  kthread+0x134/0x148
+[  231.741421]  ret_from_fork+0x10/0x20
+[  231.741495] task:ecryptfs-kthrea state:S stack:0     pid:61    tgid:61    ppid:2      task_flags:0x200040 flags:0x00000010
+[  231.741601] Call trace:
+[  231.741650]  __switch_to+0xfc/0x1e8 (T)
+[  231.741732]  __schedule+0x37c/0x1988
+[  231.741808]  schedule+0x3c/0xe8
+[  231.741880]  ecryptfs_threadfn+0x114/0x1c0
+[  231.741963]  kthread+0x134/0x148
+[  231.742037]  ret_from_fork+0x10/0x20
+[  231.742109] task:kworker/R-crypt state:I stack:0     pid:62    tgid:62    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.742225] Call trace:
+[  231.742277]  __switch_to+0xfc/0x1e8 (T)
+[  231.742359]  __schedule+0x37c/0x1988
+[  231.742435]  schedule+0x3c/0xe8
+[  231.742508]  rescuer_thread+0x348/0x4c0
+[  231.742585]  kthread+0x134/0x148
+[  231.742656]  ret_from_fork+0x10/0x20
+[  231.742726] task:kworker/R-kthro state:I stack:0     pid:63    tgid:63    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.742842] Call trace:
+[  231.742894]  __switch_to+0xfc/0x1e8 (T)
+[  231.742979]  __schedule+0x37c/0x1988
+[  231.743055]  schedule+0x3c/0xe8
+[  231.743131]  rescuer_thread+0x348/0x4c0
+[  231.743205]  kthread+0x134/0x148
+[  231.743278]  ret_from_fork+0x10/0x20
+[  231.743352] task:kworker/u16:4   state:I stack:0     pid:64    tgid:64    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.743468] Workqueue:  0x0 (ttyS-serial_8250)
+[  231.743563] Call trace:
+[  231.743614]  __switch_to+0xfc/0x1e8 (T)
+[  231.743694]  __schedule+0x37c/0x1988
+[  231.743772]  schedule+0x3c/0xe8
+[  231.743846]  worker_thread+0xd0/0x310
+[  231.743920]  kthread+0x134/0x148
+[  231.743990]  ret_from_fork+0x10/0x20
+[  231.744064] task:kworker/0:2     state:I stack:0     pid:68    tgid:68    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.744182] Workqueue:  0x0 (events)
+[  231.744273] Call trace:
+[  231.744322]  __switch_to+0xfc/0x1e8 (T)
+[  231.744402]  __schedule+0x37c/0x1988
+[  231.744476]  schedule+0x3c/0xe8
+[  231.744550]  worker_thread+0xd0/0x310
+[  231.744627]  kthread+0x134/0x148
+[  231.744701]  ret_from_fork+0x10/0x20
+[  231.744775] task:pr/ttyS2        state:S stack:0     pid:70    tgid:70    ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.744880] Call trace:
+[  231.744928]  __switch_to+0xfc/0x1e8 (T)
+[  231.745009]  __schedule+0x37c/0x1988
+[  231.745082]  schedule+0x3c/0xe8
+[  231.745154]  nbcon_kthread_func+0x21c/0x230
+[  231.745231]  kthread+0x134/0x148
+[  231.745301]  ret_from_fork+0x10/0x20
+[  231.745374] task:kworker/R-nvme- state:I stack:0     pid:71    tgid:71    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.745489] Call trace:
+[  231.745541]  __switch_to+0xfc/0x1e8 (T)
+[  231.745619]  __schedule+0x37c/0x1988
+[  231.745695]  schedule+0x3c/0xe8
+[  231.745767]  rescuer_thread+0x348/0x4c0
+[  231.745844]  kthread+0x134/0x148
+[  231.745915]  ret_from_fork+0x10/0x20
+[  231.745988] task:kworker/R-nvme- state:I stack:0     pid:72    tgid:72    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.746105] Call trace:
+[  231.746157]  __switch_to+0xfc/0x1e8 (T)
+[  231.746241]  __schedule+0x37c/0x1988
+[  231.746315]  schedule+0x3c/0xe8
+[  231.746389]  rescuer_thread+0x348/0x4c0
+[  231.746467]  kthread+0x134/0x148
+[  231.746539]  ret_from_fork+0x10/0x20
+[  231.746612] task:kworker/R-nvme- state:I stack:0     pid:73    tgid:73    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.746733] Call trace:
+[  231.746786]  __switch_to+0xfc/0x1e8 (T)
+[  231.746866]  __schedule+0x37c/0x1988
+[  231.746940]  schedule+0x3c/0xe8
+[  231.747015]  rescuer_thread+0x348/0x4c0
+[  231.747091]  kthread+0x134/0x148
+[  231.747163]  ret_from_fork+0x10/0x20
+[  231.747236] task:kworker/R-nvme- state:I stack:0     pid:74    tgid:74    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.747353] Call trace:
+[  231.747404]  __switch_to+0xfc/0x1e8 (T)
+[  231.747487]  __schedule+0x37c/0x1988
+[  231.747564]  schedule+0x3c/0xe8
+[  231.747637]  rescuer_thread+0x348/0x4c0
+[  231.747713]  kthread+0x134/0x148
+[  231.747784]  ret_from_fork+0x10/0x20
+[  231.747855] task:kworker/1:2     state:I stack:0     pid:75    tgid:75    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.747972] Workqueue:  0x0 (rcu_gp)
+[  231.748062] Call trace:
+[  231.748111]  __switch_to+0xfc/0x1e8 (T)
+[  231.748192]  __schedule+0x37c/0x1988
+[  231.748267]  schedule+0x3c/0xe8
+[  231.748341]  worker_thread+0xd0/0x310
+[  231.748416]  kthread+0x134/0x148
+[  231.748487]  ret_from_fork+0x10/0x20
+[  231.748560] task:kworker/1:3     state:I stack:0     pid:76    tgid:76    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.748677] Call trace:
+[  231.748728]  __switch_to+0xfc/0x1e8 (T)
+[  231.748808]  __schedule+0x37c/0x1988
+[  231.748883]  schedule+0x3c/0xe8
+[  231.748957]  worker_thread+0xd0/0x310
+[  231.749031]  kthread+0x134/0x148
+[  231.749101]  ret_from_fork+0x10/0x20
+[  231.749174] task:irq/34-rockchip state:S stack:0     pid:77    tgid:77    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.749279] Call trace:
+[  231.749328]  __switch_to+0xfc/0x1e8 (T)
+[  231.749409]  __schedule+0x37c/0x1988
+[  231.749486]  schedule+0x3c/0xe8
+[  231.749559]  irq_thread+0x150/0x368
+[  231.749636]  kthread+0x134/0x148
+[  231.749709]  ret_from_fork+0x10/0x20
+[  231.749780] task:kworker/R-sdhci state:I stack:0     pid:78    tgid:78    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.749899] Call trace:
+[  231.749950]  __switch_to+0xfc/0x1e8 (T)
+[  231.750033]  __schedule+0x37c/0x1988
+[  231.750107]  schedule+0x3c/0xe8
+[  231.750181]  rescuer_thread+0x348/0x4c0
+[  231.750258]  kthread+0x134/0x148
+[  231.750329]  ret_from_fork+0x10/0x20
+[  231.750403] task:irq/36-mmc0     state:S stack:0     pid:79    tgid:79    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.750507] Call trace:
+[  231.750556]  __switch_to+0xfc/0x1e8 (T)
+[  231.750636]  __schedule+0x37c/0x1988
+[  231.750712]  schedule+0x3c/0xe8
+[  231.750784]  irq_thread+0x150/0x368
+[  231.750861]  kthread+0x134/0x148
+[  231.750933]  ret_from_fork+0x10/0x20
+[  231.751004] task:kworker/R-mld   state:I stack:0     pid:81    tgid:81    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.751121] Call trace:
+[  231.751172]  __switch_to+0xfc/0x1e8 (T)
+[  231.751253]  __schedule+0x37c/0x1988
+[  231.751329]  schedule+0x3c/0xe8
+[  231.751403]  rescuer_thread+0x348/0x4c0
+[  231.751480]  kthread+0x134/0x148
+[  231.751552]  ret_from_fork+0x10/0x20
+[  231.751624] task:kworker/R-ipv6_ state:I stack:0     pid:82    tgid:82    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.751740] Call trace:
+[  231.751792]  __switch_to+0xfc/0x1e8 (T)
+[  231.751873]  __schedule+0x37c/0x1988
+[  231.751950]  schedule+0x3c/0xe8
+[  231.752023]  rescuer_thread+0x348/0x4c0
+[  231.752100]  kthread+0x134/0x148
+[  231.752172]  ret_from_fork+0x10/0x20
+[  231.752245] task:kworker/R-kstrp state:I stack:0     pid:83    tgid:83    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.752364] Call trace:
+[  231.752416]  __switch_to+0xfc/0x1e8 (T)
+[  231.752495]  __schedule+0x37c/0x1988
+[  231.752572]  schedule+0x3c/0xe8
+[  231.752647]  rescuer_thread+0x348/0x4c0
+[  231.752722]  kthread+0x134/0x148
+[  231.752794]  ret_from_fork+0x10/0x20
+[  231.752870] task:kworker/2:1     state:I stack:0     pid:84    tgid:84    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.752986] Workqueue:  0x0 (usb_hub_wq)
+[  231.753077] Call trace:
+[  231.753127]  __switch_to+0xfc/0x1e8 (T)
+[  231.753209]  __schedule+0x37c/0x1988
+[  231.753286]  schedule+0x3c/0xe8
+[  231.753358]  worker_thread+0xd0/0x310
+[  231.753433]  kthread+0x134/0x148
+[  231.753506]  ret_from_fork+0x10/0x20
+[  231.753578] task:kworker/R-zswap state:I stack:0     pid:85    tgid:85    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.753694] Call trace:
+[  231.753746]  __switch_to+0xfc/0x1e8 (T)
+[  231.753827]  __schedule+0x37c/0x1988
+[  231.753903]  schedule+0x3c/0xe8
+[  231.753975]  rescuer_thread+0x348/0x4c0
+[  231.754051]  kthread+0x134/0x148
+[  231.754121]  ret_from_fork+0x10/0x20
+[  231.754194] task:irq/21-rockchip state:S stack:0     pid:86    tgid:86    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.754300] Call trace:
+[  231.754348]  __switch_to+0xfc/0x1e8 (T)
+[  231.754429]  __schedule+0x37c/0x1988
+[  231.754503]  schedule+0x3c/0xe8
+[  231.754577]  irq_thread+0x150/0x368
+[  231.754653]  kthread+0x134/0x148
+[  231.754725]  ret_from_fork+0x10/0x20
+[  231.754798] task:kworker/u16:5   state:I stack:0     pid:87    tgid:87    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.754914] Workqueue:  0x0 (pm)
+[  231.755003] Call trace:
+[  231.755051]  __switch_to+0xfc/0x1e8 (T)
+[  231.755132]  __schedule+0x37c/0x1988
+[  231.755209]  schedule+0x3c/0xe8
+[  231.755281]  worker_thread+0xd0/0x310
+[  231.755360]  kthread+0x134/0x148
+[  231.755431]  ret_from_fork+0x10/0x20
+[  231.755504] task:kworker/u16:6   state:I stack:0     pid:88    tgid:88    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.755623] Call trace:
+[  231.755673]  __switch_to+0xfc/0x1e8 (T)
+[  231.755756]  __schedule+0x37c/0x1988
+[  231.755833]  schedule+0x3c/0xe8
+[  231.755907]  worker_thread+0xd0/0x310
+[  231.755984]  kthread+0x134/0x148
+[  231.756055]  ret_from_fork+0x10/0x20
+[  231.756127] task:irq/44-rk817    state:S stack:0     pid:89    tgid:89    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.756233] Call trace:
+[  231.756282]  __switch_to+0xfc/0x1e8 (T)
+[  231.756361]  __schedule+0x37c/0x1988
+[  231.756436]  schedule+0x3c/0xe8
+[  231.756509]  irq_thread+0x150/0x368
+[  231.756585]  kthread+0x134/0x148
+[  231.756657]  ret_from_fork+0x10/0x20
+[  231.756728] task:kworker/2:2     state:I stack:0     pid:90    tgid:90    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.756846] Workqueue:  0x0 (events)
+[  231.756938] Call trace:
+[  231.756986]  __switch_to+0xfc/0x1e8 (T)
+[  231.757067]  __schedule+0x37c/0x1988
+[  231.757144]  schedule+0x3c/0xe8
+[  231.757218]  worker_thread+0xd0/0x310
+[  231.757294]  kthread+0x134/0x148
+[  231.757368]  ret_from_fork+0x10/0x20
+[  231.757441] task:kworker/R-mmc_c state:I stack:0     pid:91    tgid:91    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.757559] Call trace:
+[  231.757610]  __switch_to+0xfc/0x1e8 (T)
+[  231.757692]  __schedule+0x37c/0x1988
+[  231.757766]  schedule+0x3c/0xe8
+[  231.757839]  rescuer_thread+0x348/0x4c0
+[  231.757915]  kthread+0x134/0x148
+[  231.757986]  ret_from_fork+0x10/0x20
+[  231.758057] task:kworker/2:3     state:I stack:0     pid:92    tgid:92    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.758174] Workqueue:  0x0 (events)
+[  231.758263] Call trace:
+[  231.758312]  __switch_to+0xfc/0x1e8 (T)
+[  231.758392]  __schedule+0x37c/0x1988
+[  231.758468]  schedule+0x3c/0xe8
+[  231.758541]  worker_thread+0xd0/0x310
+[  231.758616]  kthread+0x134/0x148
+[  231.758688]  ret_from_fork+0x10/0x20
+[  231.758759] task:kworker/2:1H    state:I stack:0     pid:93    tgid:93    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.758875] Workqueue:  0x0 (kblockd)
+[  231.758965] Call trace:
+[  231.759015]  __switch_to+0xfc/0x1e8 (T)
+[  231.759095]  __schedule+0x37c/0x1988
+[  231.759172]  schedule+0x3c/0xe8
+[  231.759245]  worker_thread+0xd0/0x310
+[  231.759320]  kthread+0x134/0x148
+[  231.759392]  ret_from_fork+0x10/0x20
+[  231.759464] task:kworker/0:1H    state:I stack:0     pid:94    tgid:94    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.759580] Workqueue:  0x0 (mmc_complete)
+[  231.759671] Call trace:
+[  231.759720]  __switch_to+0xfc/0x1e8 (T)
+[  231.759801]  __schedule+0x37c/0x1988
+[  231.759877]  schedule+0x3c/0xe8
+[  231.759950]  worker_thread+0xd0/0x310
+[  231.760025]  kthread+0x134/0x148
+[  231.760095]  ret_from_fork+0x10/0x20
+[  231.760169] task:irq/20-rockchip state:S stack:0     pid:95    tgid:95    ppid:2      task_flags:0x4208040 flags:0x00000010
+[  231.760275] Call trace:
+[  231.760326]  __switch_to+0xfc/0x1e8 (T)
+[  231.760408]  __schedule+0x37c/0x1988
+[  231.760486]  schedule+0x3c/0xe8
+[  231.760559]  irq_thread+0x150/0x368
+[  231.760635]  kthread+0x134/0x148
+[  231.760706]  ret_from_fork+0x10/0x20
+[  231.760779] task:kworker/0:3     state:I stack:0     pid:96    tgid:96    ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.760894] Workqueue:  0x0 (events)
+[  231.760986] Call trace:
+[  231.761035]  __switch_to+0xfc/0x1e8 (T)
+[  231.761117]  __schedule+0x37c/0x1988
+[  231.761194]  schedule+0x3c/0xe8
+[  231.761266]  worker_thread+0xd0/0x310
+[  231.761343]  kthread+0x134/0x148
+[  231.761413]  ret_from_fork+0x10/0x20
+[  231.761485] task:kworker/1:1H    state:I stack:0     pid:128   tgid:128   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.761604] Workqueue:  0x0 (kblockd)
+[  231.761695] Call trace:
+[  231.761744]  __switch_to+0xfc/0x1e8 (T)
+[  231.761826]  __schedule+0x37c/0x1988
+[  231.761903]  schedule+0x3c/0xe8
+[  231.761977]  worker_thread+0xd0/0x310
+[  231.762055]  kthread+0x134/0x148
+[  231.762126]  ret_from_fork+0x10/0x20
+[  231.762199] task:kworker/1:2H    state:I stack:0     pid:130   tgid:130   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.762317] Call trace:
+[  231.762368]  __switch_to+0xfc/0x1e8 (T)
+[  231.762451]  __schedule+0x37c/0x1988
+[  231.762528]  schedule+0x3c/0xe8
+[  231.762601]  worker_thread+0xd0/0x310
+[  231.762676]  kthread+0x134/0x148
+[  231.762750]  ret_from_fork+0x10/0x20
+[  231.762824] task:kworker/3:1H    state:I stack:0     pid:133   tgid:133   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.762941] Workqueue:  0x0 (kblockd)
+[  231.763031] Call trace:
+[  231.763081]  __switch_to+0xfc/0x1e8 (T)
+[  231.763161]  __schedule+0x37c/0x1988
+[  231.763238]  schedule+0x3c/0xe8
+[  231.763313]  worker_thread+0xd0/0x310
+[  231.763390]  kthread+0x134/0x148
+[  231.763463]  ret_from_fork+0x10/0x20
+[  231.763535] task:jbd2/mmcblk0p2- state:S stack:0     pid:137   tgid:137   ppid:2      task_flags:0x240040 flags:0x00000010
+[  231.763640] Call trace:
+[  231.763690]  __switch_to+0xfc/0x1e8 (T)
+[  231.763771]  __schedule+0x37c/0x1988
+[  231.763845]  schedule+0x3c/0xe8
+[  231.763917]  kjournald2+0x1fc/0x238
+[  231.763998]  kthread+0x134/0x148
+[  231.764072]  ret_from_fork+0x10/0x20
+[  231.764145] task:kworker/R-ext4- state:I stack:0     pid:138   tgid:138   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.764261] Call trace:
+[  231.764312]  __switch_to+0xfc/0x1e8 (T)
+[  231.764394]  __schedule+0x37c/0x1988
+[  231.764471]  schedule+0x3c/0xe8
+[  231.764545]  rescuer_thread+0x348/0x4c0
+[  231.764623]  kthread+0x134/0x148
+[  231.764693]  ret_from_fork+0x10/0x20
+[  231.764766] task:kworker/3:2     state:I stack:0     pid:142   tgid:142   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.764883] Workqueue:  0x0 (events)
+[  231.764972] Call trace:
+[  231.765021]  __switch_to+0xfc/0x1e8 (T)
+[  231.765101]  __schedule+0x37c/0x1988
+[  231.765175]  schedule+0x3c/0xe8
+[  231.765249]  worker_thread+0xd0/0x310
+[  231.765326]  kthread+0x134/0x148
+[  231.765395]  ret_from_fork+0x10/0x20
+[  231.765468] task:kworker/2:2H    state:I stack:0     pid:158   tgid:158   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.765585] Call trace:
+[  231.765637]  __switch_to+0xfc/0x1e8 (T)
+[  231.765718]  __schedule+0x37c/0x1988
+[  231.765795]  schedule+0x3c/0xe8
+[  231.765869]  worker_thread+0xd0/0x310
+[  231.765944]  kthread+0x134/0x148
+[  231.766015]  ret_from_fork+0x10/0x20
+[  231.766088] task:kworker/0:2H    state:I stack:0     pid:161   tgid:161   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.766205] Workqueue:  0x0 (mmc_complete)
+[  231.766297] Call trace:
+[  231.766345]  __switch_to+0xfc/0x1e8 (T)
+[  231.766426]  __schedule+0x37c/0x1988
+[  231.766502]  schedule+0x3c/0xe8
+[  231.766576]  worker_thread+0xd0/0x310
+[  231.766652]  kthread+0x134/0x148
+[  231.766723]  ret_from_fork+0x10/0x20
+[  231.766797] task:psimon          state:S stack:0     pid:162   tgid:162   ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.766903] Call trace:
+[  231.766950]  __switch_to+0xfc/0x1e8 (T)
+[  231.767031]  __schedule+0x37c/0x1988
+[  231.767107]  schedule+0x3c/0xe8
+[  231.767182]  psi_rtpoll_worker+0x1ac/0x340
+[  231.767262]  kthread+0x134/0x148
+[  231.767335]  ret_from_fork+0x10/0x20
+[  231.767409] task:trial-guard.sh  state:S stack:0     pid:187   tgid:187   ppid:1      task_flags:0x400100 flags:0x00000000
+[  231.767514] Call trace:
+[  231.767563]  __switch_to+0xfc/0x1e8 (T)
+[  231.767643]  __schedule+0x37c/0x1988
+[  231.767720]  schedule+0x3c/0xe8
+[  231.767796]  do_wait+0x68/0x1d0
+[  231.767869]  kernel_wait4+0xa4/0x188
+[  231.767941]  __do_sys_wait4+0xfc/0x128
+[  231.768015]  __arm64_sys_wait4+0x28/0x38
+[  231.768090]  invoke_syscall.constprop.0+0x48/0x120
+[  231.768171]  el0_svc_common.constprop.0+0x40/0xe8
+[  231.768247]  do_el0_svc+0x24/0x38
+[  231.768320]  el0_svc+0x38/0x1d0
+[  231.768391]  el0t_64_sync_handler+0xa0/0xe8
+[  231.768465]  el0t_64_sync+0x198/0x1a0
+[  231.768539] task:kworker/3:2H    state:I stack:0     pid:198   tgid:198   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.768657] Workqueue:  0x0 (kblockd)
+[  231.768749] Call trace:
+[  231.768798]  __switch_to+0xfc/0x1e8 (T)
+[  231.768882]  __schedule+0x37c/0x1988
+[  231.768958]  schedule+0x3c/0xe8
+[  231.769033]  worker_thread+0xd0/0x310
+[  231.769111]  kthread+0x134/0x148
+[  231.769183]  ret_from_fork+0x10/0x20
+[  231.769257] task:systemd-run     state:S stack:0     pid:209   tgid:209   ppid:187    task_flags:0x400100 flags:0x00000000
+[  231.769361] Call trace:
+[  231.769409]  __switch_to+0xfc/0x1e8 (T)
+[  231.769489]  __schedule+0x37c/0x1988
+[  231.769567]  schedule+0x3c/0xe8
+[  231.769639]  schedule_hrtimeout_range_clock+0x11c/0x130
+[  231.769721]  schedule_hrtimeout_range+0x1c/0x30
+[  231.769797]  poll_schedule_timeout.constprop.0+0x4c/0xa8
+[  231.769879]  do_sys_poll+0x364/0x4f0
+[  231.769951]  __arm64_sys_ppoll+0xec/0x150
+[  231.770023]  invoke_syscall.constprop.0+0x48/0x120
+[  231.770106]  el0_svc_common.constprop.0+0x40/0xe8
+[  231.770185]  do_el0_svc+0x24/0x38
+[  231.770259]  el0_svc+0x38/0x1d0
+[  231.770331]  el0t_64_sync_handler+0xa0/0xe8
+[  231.770405]  el0t_64_sync+0x198/0x1a0
+[  231.770477] task:systemd-timesyn state:S stack:0     pid:219   tgid:219   ppid:1      task_flags:0x400100 flags:0x00000800
+[  231.770583] Call trace:
+[  231.770633]  __switch_to+0xfc/0x1e8 (T)
+[  231.770711]  __schedule+0x37c/0x1988
+[  231.770787]  schedule+0x3c/0xe8
+[  231.770863]  schedule_hrtimeout_range_clock+0x11c/0x130
+[  231.770940]  schedule_hrtimeout_range+0x1c/0x30
+[  231.771013]  do_epoll_wait+0x438/0x5a0
+[  231.771090]  do_compat_epoll_pwait.part.0+0x18/0xc0
+[  231.771167]  __arm64_sys_epoll_pwait+0x84/0x138
+[  231.771243]  invoke_syscall.constprop.0+0x48/0x120
+[  231.771326]  el0_svc_common.constprop.0+0xc0/0xe8
+[  231.771405]  do_el0_svc+0x24/0x38
+[  231.771480]  el0_svc+0x38/0x1d0
+[  231.771550]  el0t_64_sync_handler+0xa0/0xe8
+[  231.771626]  el0t_64_sync+0x198/0x1a0
+[  231.771696] task:sd-resolve      state:S stack:0     pid:225   tgid:219   ppid:1      task_flags:0x400040 flags:0x00000800
+[  231.771801] Call trace:
+[  231.771853]  __switch_to+0xfc/0x1e8 (T)
+[  231.771935]  __schedule+0x37c/0x1988
+[  231.772012]  schedule+0x3c/0xe8
+[  231.772085]  schedule_timeout+0xd0/0x128
+[  231.772159]  __skb_wait_for_more_packets+0x130/0x1a8
+[  231.772242]  __unix_dgram_recvmsg+0xd8/0x3c8
+[  231.772324]  unix_dgram_recvmsg+0x44/0x58
+[  231.772404]  sock_recvmsg+0x70/0xc8
+[  231.772475]  __sys_recvfrom+0xe0/0x190
+[  231.772545]  __arm64_sys_recvfrom+0x28/0x40
+[  231.772620]  invoke_syscall.constprop.0+0x48/0x120
+[  231.772701]  el0_svc_common.constprop.0+0xc0/0xe8
+[  231.772779]  do_el0_svc+0x24/0x38
+[  231.772851]  el0_svc+0x38/0x1d0
+[  231.772923]  el0t_64_sync_handler+0xa0/0xe8
+[  231.772999]  el0t_64_sync+0x198/0x1a0
+[  231.773072] task:systemd-udevd   state:S stack:0     pid:224   tgid:224   ppid:1      task_flags:0x400100 flags:0x00000800
+[  231.773178] Call trace:
+[  231.773227]  __switch_to+0xfc/0x1e8 (T)
+[  231.773312]  __schedule+0x37c/0x1988
+[  231.773387]  schedule+0x3c/0xe8
+[  231.773461]  schedule_hrtimeout_range_clock+0x11c/0x130
+[  231.773538]  schedule_hrtimeout_range+0x1c/0x30
+[  231.773613]  do_epoll_wait+0x438/0x5a0
+[  231.773688]  do_compat_epoll_pwait.part.0+0x18/0xc0
+[  231.773767]  __arm64_sys_epoll_pwait+0x84/0x138
+[  231.773845]  invoke_syscall.constprop.0+0x48/0x120
+[  231.773927]  el0_svc_common.constprop.0+0xc0/0xe8
+[  231.774006]  do_el0_svc+0x24/0x38
+[  231.774077]  el0_svc+0x38/0x1d0
+[  231.774149]  el0t_64_sync_handler+0xa0/0xe8
+[  231.774223]  el0t_64_sync+0x198/0x1a0
+[  231.774295] task:psimon          state:S stack:0     pid:226   tgid:226   ppid:2      task_flags:0x208040 flags:0x00000010
+[  231.774399] Call trace:
+[  231.774448]  __switch_to+0xfc/0x1e8 (T)
+[  231.774528]  __schedule+0x37c/0x1988
+[  231.774604]  schedule+0x3c/0xe8
+[  231.774679]  psi_rtpoll_worker+0x1ac/0x340
+[  231.774755]  kthread+0x134/0x148
+[  231.774825]  ret_from_fork+0x10/0x20
+[  231.774897] task:kworker/u17:1   state:I stack:0     pid:241   tgid:241   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.775016] Workqueue:  0x0 (hci0)
+[  231.775106] Call trace:
+[  231.775155]  __switch_to+0xfc/0x1e8 (T)
+[  231.775235]  __schedule+0x37c/0x1988
+[  231.775311]  schedule+0x3c/0xe8
+[  231.775384]  worker_thread+0xd0/0x310
+[  231.775460]  kthread+0x134/0x148
+[  231.775532]  ret_from_fork+0x10/0x20
+[  231.775604] task:kworker/u17:2   state:I stack:0     pid:243   tgid:243   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.775721] Workqueue:  0x0 (hci0)
+[  231.775812] Call trace:
+[  231.775861]  __switch_to+0xfc/0x1e8 (T)
+[  231.775943]  __schedule+0x37c/0x1988
+[  231.776020]  schedule+0x3c/0xe8
+[  231.776093]  worker_thread+0xd0/0x310
+[  231.776169]  kthread+0x134/0x148
+[  231.776239]  ret_from_fork+0x10/0x20
+[  231.776311] task:systemd-network state:S stack:0     pid:252   tgid:252   ppid:1      task_flags:0x400100 flags:0x00000800
+[  231.776416] Call trace:
+[  231.776465]  __switch_to+0xfc/0x1e8 (T)
+[  231.776545]  __schedule+0x37c/0x1988
+[  231.776620]  schedule+0x3c/0xe8
+[  231.776694]  schedule_hrtimeout_range_clock+0x11c/0x130
+[  231.776772]  schedule_hrtimeout_range+0x1c/0x30
+[  231.776846]  do_epoll_wait+0x438/0x5a0
+[  231.776923]  do_compat_epoll_pwait.part.0+0x18/0xc0
+[  231.777002]  __arm64_sys_epoll_pwait+0x84/0x138
+[  231.777079]  invoke_syscall.constprop.0+0x48/0x120
+[  231.777161]  el0_svc_common.constprop.0+0xc0/0xe8
+[  231.777239]  do_el0_svc+0x24/0x38
+[  231.777313]  el0_svc+0x38/0x1d0
+[  231.777383]  el0t_64_sync_handler+0xa0/0xe8
+[  231.777457]  el0t_64_sync+0x198/0x1a0
+[  231.777529] task:systemd-resolve state:S stack:0     pid:253   tgid:253   ppid:1      task_flags:0x400100 flags:0x00000800
+[  231.777634] Call trace:
+[  231.777683]  __switch_to+0xfc/0x1e8 (T)
+[  231.777764]  __schedule+0x37c/0x1988
+[  231.777837]  schedule+0x3c/0xe8
+[  231.777912]  schedule_hrtimeout_range_clock+0x11c/0x130
+[  231.777989]  schedule_hrtimeout_range+0x1c/0x30
+[  231.778064]  do_epoll_wait+0x438/0x5a0
+[  231.778140]  do_compat_epoll_pwait.part.0+0x18/0xc0
+[  231.778221]  __arm64_sys_epoll_pwait+0x84/0x138
+[  231.778300]  invoke_syscall.constprop.0+0x48/0x120
+[  231.778380]  el0_svc_common.constprop.0+0xc0/0xe8
+[  231.778458]  do_el0_svc+0x24/0x38
+[  231.778533]  el0_svc+0x38/0x1d0
+[  231.778602]  el0t_64_sync_handler+0xa0/0xe8
+[  231.778677]  el0t_64_sync+0x198/0x1a0
+[  231.778749] task:kworker/R-cfg80 state:I stack:0     pid:271   tgid:271   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.778868] Call trace:
+[  231.778919]  __switch_to+0xfc/0x1e8 (T)
+[  231.778999]  __schedule+0x37c/0x1988
+[  231.779078]  schedule+0x3c/0xe8
+[  231.779152]  rescuer_thread+0x348/0x4c0
+[  231.779230]  kthread+0x134/0x148
+[  231.779303]  ret_from_fork+0x10/0x20
+[  231.779376] task:kworker/R-ext4- state:I stack:0     pid:323   tgid:323   ppid:2      task_flags:0x4208060 flags:0x00000010
+[  231.779492] Call trace:
+[  231.779544]  __switch_to+0xfc/0x1e8 (T)
+[  231.779626]  __schedule+0x37c/0x1988
+[  231.779704]  schedule+0x3c/0xe8
+[  231.779777]  rescuer_thread+0x348/0x4c0
+[  231.779853]  kthread+0x134/0x148
+[  231.779925]  ret_from_fork+0x10/0x20
+[  231.779997] task:systemd-journal state:S stack:0     pid:354   tgid:354   ppid:1      task_flags:0x400100 flags:0x00000800
+[  231.780102] Call trace:
+[  231.780149]  __switch_to+0xfc/0x1e8 (T)
+[  231.780230]  __schedule+0x37c/0x1988
+[  231.780305]  schedule+0x3c/0xe8
+[  231.780379]  schedule_hrtimeout_range_clock+0x11c/0x130
+[  231.780460]  schedule_hrtimeout_range+0x1c/0x30
+[  231.780533]  do_epoll_wait+0x438/0x5a0
+[  231.780611]  do_compat_epoll_pwait.part.0+0x18/0xc0
+[  231.780690]  __arm64_sys_epoll_pwait+0x84/0x138
+[  231.780768]  invoke_syscall.constprop.0+0x48/0x120
+[  231.780848]  el0_svc_common.constprop.0+0xc0/0xe8
+[  231.780928]  do_el0_svc+0x24/0x38
+[  231.781001]  el0_svc+0x38/0x1d0
+[  231.781073]  el0t_64_sync_handler+0xa0/0xe8
+[  231.781149]  el0t_64_sync+0x198/0x1a0
+[  231.781225] Sched Debug Version: v0.11, 7.3.7-tyc4a #1
+[  231.781287] ktime                                   : 231776.583692
+[  231.781350] sched_clk                               : 231781.223073
+[  231.781411] cpu_clk                                 : 231781.223364
+[  231.781472] jiffies                                 : 4294950222
+[  231.781531] 
+[  231.781573] sysctl_sched
+[  231.781615]   .sysctl_sched_base_slice                 : 2.100000
+[  231.781674]   .sysctl_sched_features                   : 467782623
+[  231.781734]   .sysctl_sched_tunable_scaling            : 1 (logarithmic)
+[  231.781793] 
+[  231.781836] cpu#0
+[  231.781882]   .nr_running                    : 0
+[  231.781936]   .nr_switches                   : 13046
+[  231.781990]   .nr_uninterruptible            : 2
+[  231.782046]   .next_balance                  : 4294.950194
+[  231.782105]   .curr->pid                     : 0
+[  231.782159]   .clock                         : 231702.165365
+[  231.782218]   .clock_task                    : 231310.527149
+[  231.782278]   .avg_idle                      : 1000000
+[  231.782334]   .max_idle_balance_cost         : 500000
+[  231.782390] 
+[  231.782437] cfs_rq[0]:/
+[  231.782490]   .left_deadline                 : 0.000001
+[  231.782550]   .left_vruntime                 : 0.000001
+[  231.782609]   .zero_vruntime                 : 2441.428834
+[  231.782667]   .sum_w_vruntime                : 0 (-1 bits)
+[  231.782726]   .sum_weight                    : 0
+[  231.782780]   .sum_shift                     : 0
+[  231.782832]   .avg_vruntime                  : 2441.428834
+[  231.782889]   .right_vruntime                : 0.000001
+[  231.782946]   .spread                        : 0.000000
+[  231.783002]   .nr_queued                     : 0
+[  231.783054]   .h_nr_runnable                 : 0
+[  231.783106]   .h_nr_queued                   : 0
+[  231.783157]   .h_nr_idle                     : 0
+[  231.783209]   .load                          : 0
+[  231.783262]   .load_avg                      : 0
+[  231.783313]   .runnable_avg                  : 0
+[  231.783365]   .util_avg                      : 0
+[  231.783418]   .util_est                      : 0
+[  231.783472]   .removed.load_avg              : 0
+[  231.783526]   .removed.util_avg              : 0
+[  231.783577]   .removed.runnable_avg          : 0
+[  231.783631]   .tg_load_avg_contrib           : 0
+[  231.783684]   .tg_load_avg                   : 0
+[  231.783736]   .h_load                        : 0
+[  231.783788]   .throttled                     : 0
+[  231.783841]   .throttle_count                : 0
+[  231.783899] 
+[  231.783943] rt_rq[0]:/
+[  231.783991]   .rt_nr_running                 : 0
+[  231.784044]   .rt_throttled                  : 0
+[  231.784098]   .rt_time                       : 0.000000
+[  231.784155]   .rt_runtime                    : 1000.000000
+[  231.784219] 
+[  231.784260] dl_rq[0]:
+[  231.784305]   .dl_nr_running                 : 0
+[  231.784358]   .dl_bw->bw                     : 1048576
+[  231.784412]   .dl_bw->total_bw               : 209712
+[  231.784467] 
+[  231.784506] runnable tasks:
+[  231.784549]  S            task   PID     weight       vruntime   eligible    deadline             slice          sum-exec      switches  prio         wait-time        sum-sleep       sum-block  node   group-id  group-path
+[  231.784648] -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+[  231.784750]  I kworker/R-rcu_g     4   90891264         0.674088   E           0.666251           0.700000         0.042583         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.784959]  I kworker/R-sync_     5   90891264         0.625540   E           0.617686           0.700000         0.043750         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.785162]  I kworker/R-kvfre     6   90891264         0.489079   E           0.481195           0.700000         0.039084         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.785362]  I kworker/R-slub_     7   90891264         0.417266   E           0.409436           0.700000         0.052499         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.785562]  I kworker/R-netns     8   90891264         0.302401   E           0.294551           0.700000         0.047542         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.785763]  I kworker/R-quota     9   90891264         0.188548   E           0.180705           0.700000         0.047833         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.785959]  I     kworker/0:0    10    1048576       237.410322   E         239.464821           2.100000         0.316459         7     120         0.000000         0.000000         0.000000   0      0        /
+[  231.786160]  I     kworker/0:1    11    1048576       243.479845   E         245.564095           2.100000         1.361249        24     120         0.000000         0.000000         0.000000   0      0        /
+[  231.786358]  I    kworker/0:0H    12   90891264       431.876173   E         431.899954           2.100000         0.263377         6     100         0.000000         0.000000         0.000000   0      0        /
+[  231.786559]  I   kworker/u16:0    13    1048576      1743.361373   E        1745.415290           2.100000       139.592526        47     120         0.000000         0.000000         0.000000   0      0        /
+[  231.786760]  I kworker/R-mm_pe    14   90891264         0.450934   E           0.458767           0.700000         0.048417         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.786958]  S     ksoftirqd/0    15    1048576      2422.074431   E        2424.171223           2.100000         4.432162       196     120         0.000000         0.000000         0.000000   0      0        /
+[  231.787160]  S rcu_exp_par_gp_    17    1048576         1.019122   E           1.708914           0.700000         0.033250         2     120         0.000000         0.000000         0.000000   0      0        /
+[  231.787359]  S     migration/0    19    1048576         1.288193   E           1.975651           0.700000         7.042291        17       0         0.000000         0.000000         0.000000   0      0        /
+[  231.787556]  S         cpuhp/0    20    1048576       219.760396   E         221.827438           2.100000         0.639043        13     120         0.000000         0.000000         0.000000   0      0        /
+[  231.787770]  S       kdevtmpfs    36    1048576      1928.180843   E        1930.191885           2.100000        14.025370       172     120         0.000000         0.000000         0.000000   0      0        /
+[  231.787999]  I   kworker/u16:4    64    1048576      1732.972306   E        1735.042556           2.100000        33.770322      1129     120         0.000000         0.000000         0.000000   0      0        /
+[  231.788204]  I     kworker/0:2    68    1048576      2311.099506   E        2313.142339           2.100000        46.243791       703     120         0.000000         0.000000         0.000000   0      0        /
+[  231.788404]  I kworker/R-nvme-    72   90891264       217.647853   E         217.671894           2.100000         0.062708         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.788607]  S irq/34-rockchip    77    1048576       136.171869   E           2.083958           2.100000         0.148168         4      49         0.000000         0.000000         0.000000   0      0        /
+[  231.788806]  S     irq/36-mmc0    79    1048576       138.103991   E           2.086000           2.100000         0.170622         5      49         0.000000         0.000000         0.000000   0      0        /
+[  231.789012]  S irq/21-rockchip    86    1048576       144.987734   E           2.084834           2.100000         0.160415         4      49         0.000000         0.000000         0.000000   0      0        /
+[  231.789215]  I kworker/R-mmc_c    91   90891264       232.262541   E         232.286397           2.100000         0.081374         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.789416]  I    kworker/0:1H    94   90891264      2402.898398   E        2402.920936           2.100000       108.230037      2132     100         0.000000         0.000000         0.000000   0      0        /
+[  231.789619]  S irq/20-rockchip    95    1048576       236.688409   E           2.092416           2.100000         0.093918         3      49         0.000000         0.000000         0.000000   0      0        /
+[  231.789819]  I     kworker/0:3    96    1048576      2441.428834   E        2443.486251           2.100000        54.145628      1455     120         0.000000         0.000000         0.000000   0      0        /
+[  231.790027]  I    kworker/0:2H   161   90891264      2441.224087   E        2441.246910           2.100000         0.789287        16     100         0.000000         0.000000         0.000000   0      0        /
+[  231.790230]  S      sd-resolve   225    1000691      2439.731964   E        2441.848407           2.100000        70.787706       646     120         0.000000         0.000000         0.000000   0      0        /autogroup-18
+[  231.790434]  S          psimon   226    1048576      1282.671258   E           2.073167           2.100000         0.119292         3      98         0.000000         0.000000         0.000000   0      0        /
+[  231.790634]  I   kworker/u17:1   241   90891264      1375.659729   E        1375.683236           2.100000         0.191333         3     100         0.000000         0.000000         0.000000   0      0        /
+[  231.790838]  S systemd-journal   354    1048576      2430.447502   E        2432.205961           2.100000       331.194957       157     120         0.000000         0.000000         0.000000   0      0        /autogroup-32
+[  231.791042] 
+[  231.791084] cpu#1
+[  231.791129]   .nr_running                    : 0
+[  231.791185]   .nr_switches                   : 9537
+[  231.791240]   .nr_uninterruptible            : -15
+[  231.791294]   .next_balance                  : 4294.950224
+[  231.791351]   .curr->pid                     : 0
+[  231.791404]   .clock                         : 231704.678656
+[  231.791462]   .clock_task                    : 231466.748015
+[  231.791521]   .avg_idle                      : 1000000
+[  231.791577]   .max_idle_balance_cost         : 500000
+[  231.791632] 
+[  231.791672] cfs_rq[1]:/
+[  231.791724]   .left_deadline                 : 0.000001
+[  231.791781]   .left_vruntime                 : 0.000001
+[  231.791839]   .zero_vruntime                 : 3313.247100
+[  231.791896]   .sum_w_vruntime                : 0 (-1 bits)
+[  231.791955]   .sum_weight                    : 0
+[  231.792009]   .sum_shift                     : 0
+[  231.792062]   .avg_vruntime                  : 3313.247100
+[  231.792120]   .right_vruntime                : 0.000001
+[  231.792177]   .spread                        : 0.000000
+[  231.792233]   .nr_queued                     : 0
+[  231.792287]   .h_nr_runnable                 : 0
+[  231.792339]   .h_nr_queued                   : 0
+[  231.792390]   .h_nr_idle                     : 0
+[  231.792444]   .load                          : 0
+[  231.792498]   .load_avg                      : 0
+[  231.792550]   .runnable_avg                  : 0
+[  231.792603]   .util_avg                      : 0
+[  231.792655]   .util_est                      : 0
+[  231.792707]   .removed.load_avg              : 0
+[  231.792759]   .removed.util_avg              : 0
+[  231.792811]   .removed.runnable_avg          : 0
+[  231.792866]   .tg_load_avg_contrib           : 0
+[  231.792919]   .tg_load_avg                   : 0
+[  231.792972]   .h_load                        : 0
+[  231.793024]   .throttled                     : 0
+[  231.793076]   .throttle_count                : 0
+[  231.793129] 
+[  231.793172] rt_rq[1]:/
+[  231.793221]   .rt_nr_running                 : 0
+[  231.793273]   .rt_throttled                  : 0
+[  231.793326]   .rt_time                       : 0.000000
+[  231.793381]   .rt_runtime                    : 1000.000000
+[  231.793441] 
+[  231.793481] dl_rq[1]:
+[  231.793525]   .dl_nr_running                 : 0
+[  231.793580]   .dl_bw->bw                     : 1048576
+[  231.793634]   .dl_bw->total_bw               : 209712
+[  231.793690] 
+[  231.793730] runnable tasks:
+[  231.793775]  S            task   PID     weight       vruntime   eligible    deadline             slice          sum-exec      switches  prio         wait-time        sum-sleep       sum-block  node   group-id  group-path
+[  231.793872] -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+[  231.793968]  S        kthreadd     2    1048576      2540.707499   E        2542.689666           2.100000        16.361337       112     120         0.000000         0.000000         0.000000   0      0        /
+[  231.794187]  S         cpuhp/1    21    1048576       128.137814   E         130.210689           2.100000         0.712540        14     120         0.000000         0.000000         0.000000   0      0        /
+[  231.794388]  S     migration/1    22    1048576         3.355588   E           4.042463           0.700000         6.935834        13       0         0.000000         0.000000         0.000000   0      0        /
+[  231.794586]  S     ksoftirqd/1    23    1048576      3290.409865   E        3292.414490           2.100000         4.322506       118     120         0.000000         0.000000         0.000000   0      0        /
+[  231.794785]  I     kworker/1:0    24    1048576      3313.247100   E        3315.312391           2.100000        78.366562      1561     120         0.000000         0.000000         0.000000   0      0        /
+[  231.794984]  I    kworker/1:0H    25   90891264      3264.614502   E        3264.638628           2.100000        19.236042       260     100         0.000000         0.000000         0.000000   0      0        /
+[  231.795197]  I   kworker/u17:0    41   90891264      2958.282945   E        2958.305964           2.100000        11.244330       232     100         0.000000         0.000000         0.000000   0      0        /
+[  231.795400]  I kworker/R-write    44   90891264         0.870703   E           0.894748           2.100000         0.049293         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.795599]  S            ksmd    46     343040         1.009356   E           7.357135           2.100000         0.066209         2     125         0.000000         0.000000         0.000000   0      0        /
+[  231.795797]  S      khugepaged    47      15360         2.462981   E         143.871715           2.100000         0.060667         2     139         0.000000         0.000000         0.000000   0      0        /
+[  231.795995]  I kworker/R-bio_c    48   90891264         2.501587   E           2.525639           2.100000         0.047833         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.796194]  I kworker/R-kbloc    49   90891264         2.539028   E           2.563080           2.100000         0.046667         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.796397]  I   kworker/u16:3    54    1048576      3313.245349   E        3315.312391           2.100000        89.634702       509     120         0.000000         0.000000         0.000000   0      0        /
+[  231.796600]  I     kworker/1:1    59    1048576      3253.204061   E        3255.280436           2.100000         9.007835        68     120         0.000000         0.000000         0.000000   0      0        /
+[  231.796799]  S         kswapd0    60    1048576        74.863732   E          76.941565           2.100000         0.101792         3     120         0.000000         0.000000         0.000000   0      0        /
+[  231.797000]  S        pr/ttyS2    70   90891264      3288.439009   E        3288.458710           2.100000       375.704914       162     100         0.000000         0.000000         0.000000   0      0        /
+[  231.797201]  I     kworker/1:2    75    1048576        98.650679   E         100.682429           2.100000         0.159250         4     120         0.000000         0.000000         0.000000   0      0        /
+[  231.797400]  I     kworker/1:3    76    1048576        98.766873   E         100.853748           2.100000         0.054542         2     120         0.000000         0.000000         0.000000   0      0        /
+[  231.797608]  I   kworker/u16:5    87    1048576       218.679897   E         220.759772           2.100000         1.438206        24     120         0.000000         0.000000         0.000000   0      0        /
+[  231.797814]  I    kworker/1:1H   128   90891264       271.572742   E         271.596720           2.100000         0.261335         9     100         0.000000         0.000000         0.000000   0      0        /
+[  231.798016]  I    kworker/1:2H   130   90891264      2201.101101   E        2201.125290           2.100000         0.266000        12     100         0.000000         0.000000         0.000000   0      0        /
+[  231.798217]  S jbd2/mmcblk0p2-   137    1048576      3201.071650   E        3203.086483           2.100000         4.115417        45     120         0.000000         0.000000         0.000000   0      0        /
+[  231.798420]  S          psimon   162    1048576       808.846191   E           2.092708           2.100000         0.074669         3      98         0.000000         0.000000         0.000000   0      0        /
+[  231.798620]  S  trial-guard.sh   187     288485      1223.946100   E        1231.423272           2.100000        42.937414        30     120         0.000000         0.000000         0.000000   0      0        /autogroup-11
+[  231.798829]  I   kworker/u17:2   243   90891264      2386.350596   E        2386.374574           2.100000        15.813595       497     100         0.000000         0.000000         0.000000   0      0        /
+[  231.799030]  S systemd-network   252    1048576      3312.219473   E        3313.709306           2.100000       184.832670       121     120         0.000000         0.000000         0.000000   0      0        /autogroup-25
+[  231.799235] 
+[  231.799278] cpu#2
+[  231.799323]   .nr_running                    : 0
+[  231.799377]   .nr_switches                   : 8125
+[  231.799432]   .nr_uninterruptible            : -1
+[  231.799487]   .next_balance                  : 4294.950194
+[  231.799545]   .curr->pid                     : 0
+[  231.799598]   .clock                         : 231702.152823
+[  231.799656]   .clock_task                    : 231514.055208
+[  231.799715]   .avg_idle                      : 1000000
+[  231.799769]   .max_idle_balance_cost         : 500000
+[  231.799824] 
+[  231.799865] cfs_rq[2]:/
+[  231.799916]   .left_deadline                 : 0.000001
+[  231.799974]   .left_vruntime                 : 0.000001
+[  231.800030]   .zero_vruntime                 : 3340.900425
+[  231.800087]   .sum_w_vruntime                : 0 (-1 bits)
+[  231.800144]   .sum_weight                    : 0
+[  231.800198]   .sum_shift                     : 0
+[  231.800251]   .avg_vruntime                  : 3340.900425
+[  231.800308]   .right_vruntime                : 0.000001
+[  231.800363]   .spread                        : 0.000000
+[  231.800420]   .nr_queued                     : 0
+[  231.800472]   .h_nr_runnable                 : 0
+[  231.800526]   .h_nr_queued                   : 0
+[  231.800578]   .h_nr_idle                     : 0
+[  231.800632]   .load                          : 0
+[  231.800685]   .load_avg                      : 0
+[  231.800737]   .runnable_avg                  : 0
+[  231.800788]   .util_avg                      : 0
+[  231.800841]   .util_est                      : 0
+[  231.800894]   .removed.load_avg              : 0
+[  231.800947]   .removed.util_avg              : 0
+[  231.800998]   .removed.runnable_avg          : 0
+[  231.801052]   .tg_load_avg_contrib           : 0
+[  231.801103]   .tg_load_avg                   : 0
+[  231.801155]   .h_load                        : 0
+[  231.801207]   .throttled                     : 0
+[  231.801259]   .throttle_count                : 0
+[  231.801313] 
+[  231.801354] rt_rq[2]:/
+[  231.801401]   .rt_nr_running                 : 0
+[  231.801456]   .rt_throttled                  : 0
+[  231.801509]   .rt_time                       : 0.000000
+[  231.801566]   .rt_runtime                    : 1000.000000
+[  231.801625] 
+[  231.801667] dl_rq[2]:
+[  231.801711]   .dl_nr_running                 : 0
+[  231.801764]   .dl_bw->bw                     : 1048576
+[  231.801819]   .dl_bw->total_bw               : 209712
+[  231.801876] 
+[  231.801917] runnable tasks:
+[  231.801961]  S            task   PID     weight       vruntime   eligible    deadline             slice          sum-exec      switches  prio         wait-time        sum-sleep       sum-block  node   group-id  group-path
+[  231.802058] -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+[  231.802155]  S pool_workqueue_     3    1048576       222.001265   E         224.063348           2.100000         0.101210         4     120         0.000000         0.000000         0.000000   0      0        /
+[  231.802364]  I     rcu_preempt    16    1048576      3339.691676   E        3341.772425           2.100000        15.201980       858     120         0.000000         0.000000         0.000000   0      0        /
+[  231.802572]  S         cpuhp/2    26    1048576       138.607699   E         140.689324           2.100000         0.671418        14     120         0.000000         0.000000         0.000000   0      0        /
+[  231.802775]  S     migration/2    27    1048576         4.187494   E           5.574369           1.400000         7.027125        18       0         0.000000         0.000000         0.000000   0      0        /
+[  231.802974]  S     ksoftirqd/2    28    1048576      3321.657767   E        3323.754851           2.100000         3.708255        90     120         0.000000         0.000000         0.000000   0      0        /
+[  231.803173]  I     kworker/2:0    29    1048576      3148.995055   E        3151.020972           2.100000        41.452151       707     120         0.000000         0.000000         0.000000   0      0        /
+[  231.803373]  I    kworker/2:0H    30   90891264      3270.698363   E        3270.722448           2.100000         6.719704       110     100         0.000000         0.000000         0.000000   0      0        /
+[  231.803579]  S         kauditd    40    1048576         0.343910   E           1.693090           2.100000         0.124542         3     120         0.000000         0.000000         0.000000   0      0        /
+[  231.803795]  I kworker/R-nvme-    71   90891264       135.124867   E         135.148885           2.100000         0.065333         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.803998]  I kworker/R-nvme-    73   90891264       135.165513   E         135.189565           2.100000         0.049584         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.804197]  I kworker/R-nvme-    74   90891264       135.203825   E         135.227880           2.100000         0.047250         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.804396]  I kworker/R-sdhci    78   90891264       138.052950   E         138.076972           2.100000         0.084874         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.804596]  I   kworker/R-mld    81   90891264       138.959284   E         138.983286           2.100000         0.068834         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.804795]  I kworker/R-ipv6_    82   90891264       139.000513   E         139.024558           2.100000         0.050167         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.804993]  I kworker/R-kstrp    83   90891264       139.080548   E         139.104583           2.100000         0.063876         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.805192]  I     kworker/2:1    84    1048576       158.393899   E         160.346899           2.100000         0.346207         8     120         0.000000         0.000000         0.000000   0      0        /
+[  231.805389]  I kworker/R-zswap    85   90891264       139.690483   E         139.714501           2.100000         0.072043         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.805589]  S    irq/44-rk817    89    1048576       147.152195   E           2.085125           2.100000         0.085752         2      49         0.000000         0.000000         0.000000   0      0        /
+[  231.805791]  I     kworker/2:2    90    1048576      3340.900425   E        3342.962509           2.100000        32.026368       732     120         0.000000         0.000000         0.000000   0      0        /
+[  231.805993]  I     kworker/2:3    92    1048576      2471.142802   E        2473.218594           2.100000         4.213623        69     120         0.000000         0.000000         0.000000   0      0        /
+[  231.806190]  I    kworker/2:1H    93   90891264       541.677477   E         541.700139           2.100000         5.515128        87     100         0.000000         0.000000         0.000000   0      0        /
+[  231.806396]  I    kworker/2:2H   158   90891264      3108.475963   E        3108.500075           2.100000         0.073501         3     100         0.000000         0.000000         0.000000   0      0        /
+[  231.806600]  S   systemd-udevd   224    1048576      3339.654340   E        3341.227590           2.100000       228.850412       149     120         0.000000         0.000000         0.000000   0      0        /autogroup-20
+[  231.806807]  S systemd-resolve   253     906111      3338.559920   E        3340.600256           2.100000       444.248336       455     120         0.000000         0.000000         0.000000   0      0        /autogroup-26
+[  231.807011]  I kworker/R-cfg80   271   90891264      2172.120362   E        2172.144488           2.100000         0.035584         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.807211] 
+[  231.807253] cpu#3
+[  231.807298]   .nr_running                    : 0
+[  231.807354]   .nr_switches                   : 9073
+[  231.807410]   .nr_uninterruptible            : 14
+[  231.807464]   .next_balance                  : 4294.950213
+[  231.807521]   .curr->pid                     : 0
+[  231.807574]   .clock                         : 231702.163906
+[  231.807631]   .clock_task                    : 231477.092290
+[  231.807689]   .avg_idle                      : 1000000
+[  231.807744]   .max_idle_balance_cost         : 500000
+[  231.807801] 
+[  231.807845] cfs_rq[3]:/autogroup-1
+[  231.807896]   .left_deadline                 : 0.000001
+[  231.807956]   .left_vruntime                 : 0.000001
+[  231.808013]   .zero_vruntime                 : -1.048576
+[  231.808069]   .sum_w_vruntime                : 0 (-1 bits)
+[  231.808127]   .sum_weight                    : 0
+[  231.808180]   .sum_shift                     : 0
+[  231.808232]   .avg_vruntime                  : -1.048576
+[  231.808287]   .right_vruntime                : 0.000001
+[  231.808342]   .spread                        : 0.000000
+[  231.808397]   .nr_queued                     : 0
+[  231.808450]   .h_nr_runnable                 : 0
+[  231.808502]   .h_nr_queued                   : 0
+[  231.808557]   .h_nr_idle                     : 0
+[  231.808609]   .load                          : 0
+[  231.808664]   .load_avg                      : 1
+[  231.808716]   .runnable_avg                  : 1
+[  231.808769]   .util_avg                      : 1
+[  231.808820]   .util_est                      : 0
+[  231.808872]   .removed.load_avg              : 0
+[  231.808924]   .removed.util_avg              : 0
+[  231.808976]   .removed.runnable_avg          : 0
+[  231.809028]   .tg_load_avg_contrib           : 1
+[  231.809081]   .tg_load_avg                   : 1
+[  231.809132]   .h_load                        : 892
+[  231.809186]   .throttled                     : 0
+[  231.809239]   .throttle_count                : 0
+[  231.809293]   .se->exec_start                : 231433.453998
+[  231.809354]   .se->vruntime                  : 0.000000
+[  231.809410]   .se->sum_exec_runtime          : 846.105316
+[  231.809468]   .se->load.weight               : 1048576
+[  231.809524]   .se->avg.load_avg              : 0
+[  231.809577]   .se->avg.util_avg              : 0
+[  231.809630]   .se->avg.runnable_avg          : 0
+[  231.809682] 
+[  231.809724] cfs_rq[3]:/
+[  231.809774]   .left_deadline                 : 0.000001
+[  231.809832]   .left_vruntime                 : 0.000001
+[  231.809889]   .zero_vruntime                 : 2777.545777
+[  231.809946]   .sum_w_vruntime                : 0 (-1 bits)
+[  231.810003]   .sum_weight                    : 0
+[  231.810056]   .sum_shift                     : 0
+[  231.810107]   .avg_vruntime                  : 2777.545777
+[  231.810163]   .right_vruntime                : 0.000001
+[  231.810217]   .spread                        : 0.000000
+[  231.810271]   .nr_queued                     : 0
+[  231.810323]   .h_nr_runnable                 : 0
+[  231.810376]   .h_nr_queued                   : 0
+[  231.810429]   .h_nr_idle                     : 0
+[  231.810481]   .load                          : 0
+[  231.810533]   .load_avg                      : 1
+[  231.810586]   .runnable_avg                  : 1
+[  231.810639]   .util_avg                      : 1
+[  231.810692]   .util_est                      : 0
+[  231.810744]   .removed.load_avg              : 0
+[  231.810798]   .removed.util_avg              : 0
+[  231.810849]   .removed.runnable_avg          : 0
+[  231.810901]   .tg_load_avg_contrib           : 0
+[  231.810952]   .tg_load_avg                   : 0
+[  231.811005]   .h_load                        : 0
+[  231.811057]   .throttled                     : 0
+[  231.811108]   .throttle_count                : 0
+[  231.811162] 
+[  231.811204] rt_rq[3]:/
+[  231.811253]   .rt_nr_running                 : 0
+[  231.811306]   .rt_throttled                  : 0
+[  231.811358]   .rt_time                       : 0.000000
+[  231.811413]   .rt_runtime                    : 1000.000000
+[  231.811472] 
+[  231.811512] dl_rq[3]:
+[  231.811556]   .dl_nr_running                 : 0
+[  231.811611]   .dl_bw->bw                     : 1048576
+[  231.811666]   .dl_bw->total_bw               : 209712
+[  231.811720] 
+[  231.811759] runnable tasks:
+[  231.811801]  S            task   PID     weight       vruntime   eligible    deadline             slice          sum-exec      switches  prio         wait-time        sum-sleep       sum-block  node   group-id  group-path
+[  231.811898] -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+[  231.811993]  S         systemd     1    1048576      2777.545777   E        2778.927695           2.100000      2221.100574      2417     120         0.000000         0.000000         0.000000   0      0        /autogroup-1
+[  231.812212]  S rcu_exp_gp_kthr    18    1048576      2512.514121   E        2514.605954           2.100000         3.035377       100     120         0.000000         0.000000         0.000000   0      0        /
+[  231.812425]  S         cpuhp/3    31    1048576        22.003062   E          24.087311           2.100000         0.567295        14     120         0.000000         0.000000         0.000000   0      0        /
+[  231.812626]  S     migration/3    32    1048576         4.968140   E           6.354723           1.400000         6.874585        15       0         0.000000         0.000000         0.000000   0      0        /
+[  231.812824]  S     ksoftirqd/3    33    1048576      2624.884393   E        2626.863643           2.100000         2.005497       103     120         0.000000         0.000000         0.000000   0      0        /
+[  231.813025]  I     kworker/3:0    34    1048576       154.091137   E         156.164012           2.100000         0.245001         6     120         0.000000         0.000000         0.000000   0      0        /
+[  231.813225]  I    kworker/3:0H    35   90891264       784.608093   E         784.632104           2.100000         0.288460         8     100         0.000000         0.000000         0.000000   0      0        /
+[  231.813426]  I kworker/R-inet_    37   90891264         0.841071   E           0.817070           2.100000         0.083708         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.813626]  I rcu_tasks_kthre    38    1048576         0.791779   E           1.292762           2.100000         0.049292         2     120         0.000000         0.000000         0.000000   0      0        /
+[  231.813824]  I rcu_tasks_rude_    39    1048576         0.747155   E           1.340304           2.100000         0.044624         2     120         0.000000         0.000000         0.000000   0      0        /
+[  231.814023]  S      oom_reaper    42    1048576         0.582832   E           1.502293           2.100000         0.063000         2     120         0.000000         0.000000         0.000000   0      0        /
+[  231.814221]  I   kworker/u16:1    43    1048576      2776.004903   E        2778.020028           2.100000        82.635381       468     120         0.000000         0.000000         0.000000   0      0        /
+[  231.814421]  S      kcompactd0    45    1048576      2776.827695   E        2778.893862           2.100000        15.599492       454     120         0.000000         0.000000         0.000000   0      0        /
+[  231.814622]  I     kworker/3:1    50    1048576      2776.828570   E        2778.863236           2.100000        67.763897      1480     120         0.000000         0.000000         0.000000   0      0        /
+[  231.814820]  I kworker/R-blkcg    51   90891264         0.601148   E           0.625206           2.100000         0.051627         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.815017]  I kworker/R-kinte    52   90891264         0.645588   E           0.669627           2.100000         0.053666         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.815215]  I   kworker/u16:2    53    1048576      2556.177201   E        2558.231410           2.100000       101.251532      1790     120         0.000000         0.000000         0.000000   0      0        /
+[  231.815414]  I kworker/R-ata_s    55   90891264         1.515763   E           1.539778           2.100000         0.066500         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.815614]  I kworker/R-edac-    56   90891264         1.564294   E           1.588326           2.100000         0.058333         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.815812]  I kworker/R-devfr    57   90891264         1.604651   E           1.628690           2.100000         0.049583         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.816008]  S       watchdogd    58    1048576         1.648400   E           2.654651           2.100000         0.054250         2      49         0.000000         0.000000         0.000000   0      0        /
+[  231.816207]  S ecryptfs-kthrea    61    1048576        18.910985   E          20.995235           2.100000         0.080209         2     120         0.000000         0.000000         0.000000   0      0        /
+[  231.816406]  I kworker/R-crypt    62   90891264        19.170413   E          19.194415           2.100000         0.067666         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.816602]  I kworker/R-kthro    63   90891264        19.214561   E          19.238606           2.100000         0.053374         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.816814]  I   kworker/u16:6    88    1048576        26.014174   E          28.105716           2.100000         0.053666         2     120         0.000000         0.000000         0.000000   0      0        /
+[  231.817021]  I    kworker/3:1H   133   90891264       631.793313   E         631.816039           2.100000         6.336746        98     100         0.000000         0.000000         0.000000   0      0        /
+[  231.817223]  I kworker/R-ext4-   138   90891264        78.863187   E          78.887269           2.100000         0.036459         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.817420]  I     kworker/3:2   142    1048576      1540.138315   E        1542.211773           2.100000         0.485625        14     120         0.000000         0.000000         0.000000   0      0        /
+[  231.817625]  I    kworker/3:2H   198   90891264      2537.877304   E        2537.900743           2.100000         5.310671        84     100         0.000000         0.000000         0.000000   0      0        /
+[  231.817824]  S     systemd-run   209    1048576      2558.330659   E        2560.394493           2.100000        78.804642       639     120         0.000000         0.000000         0.000000   0      0        /autogroup-11
+[  231.818029]  S systemd-timesyn   219     959554      2756.677024   E        2758.750654           2.100000       214.886173       137     120         0.000000         0.000000         0.000000   0      0        /autogroup-18
+[  231.818237]  I kworker/R-ext4-   323   90891264      1811.984784   E        1812.008879           2.100000         0.045209         2     100         0.000000         0.000000         0.000000   0      0        /
+[  231.818437] 
+[  231.818482] Showing busy workqueues and worker pools:

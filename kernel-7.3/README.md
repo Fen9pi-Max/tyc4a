@@ -23,14 +23,15 @@ Type-C 控制器、键盘都一样，这块板子上"纯主线没有"的东西�
 
 ## 补丁
 
-`patches/` 里是基线之上的四个提交：
+`patches/` 里是基线之上的五个提交：
 
 | 补丁 | 内容 |
 | --- | --- |
 | `0001` | RK817 codec：`spk-ctl-gpios` 跟随扬声器 DAC 通断功放；`hp-det-gpios` 检测耳机插入，自动在耳机和扬声器之间切换播放通路，并上报 ALSA jack |
 | `0002` | TYC4A 设备树：基础版和 `-ser`、`-kvm`、`-kvm-ser` 三个变体，超频覆盖层 `rk3566-tyc4a-overclock`，dts Makefile，`rockchip.yaml` 里的板级条目 |
-| `0003` | eMMC 按 5.10 上能工作的写法来：设备树 `&sdhci` 不再声明 `vmmc`/`vqmmc`，加 `rockchip,skip-low-speed-dll`；驱动里这个属性的实现和绑定文档。**没有上机验证过**，来由见下面"上机结果" |
-| `0004` | Rockchip I2C 驱动：探测时在申请中断之前关掉中断使能、清掉所有挂起位，并把读到的值打进日志。这是主线内核在这块板子上起不来的原因，见 [`reports/i2c-irq-storm-20261226/`](../reports/i2c-irq-storm-20261226/README.md)。**修复本身还没有上机验证** |
+| `0003` | eMMC 按 5.10 上能工作的写法来：设备树 `&sdhci` 不再声明 `vmmc`/`vqmmc`，加 `rockchip,skip-low-speed-dll`；驱动里这个属性的实现和绑定文档。来由见下面"上机结果"：那是没有日志时的怀疑，后来证明内核根本没走到 eMMC。带着它的内核在设备上 eMMC 是好的（HS200），但**它本身是否必要没有验证** |
+| `0004` | Rockchip I2C 驱动：探测时在申请中断之前关掉中断使能、清掉所有挂起位，并把读到的值打进日志。这是主线内核在这块板子上起不来的原因，见 [`reports/i2c-irq-storm-20261226/`](../reports/i2c-irq-storm-20261226/README.md)。**19:31 上机验证：热重启下抓到并清掉了残留中断，没有风暴** |
+| `0005` | 设备树：eDP 面板去掉 `panel-timing`（这版驱动里它只用于在已知面板的时序里挑，通用的 `edp-panel` 带着它就崩）；开 I2S0（HDMI 声卡的音频总线） |
 
 设备树的可读副本在 [`dts-7.3-linux/`](../dts-7.3-linux/)，取舍记录在那一目录的 `FIXES.md`。`scripts/stage.sh` 会核对
 两处是否一致。
@@ -131,6 +132,8 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
   旧内核、删标记、重启。它在挂载根文件系统**之前**跑，所以新内核起来了但找不到根、或者根起不来，也能自己回来。
 - **真实根里计时**。systemd 一启动就开 20 分钟的计时器，到点回退；期间 systemd 喂硬件看门狗（`RuntimeWatchdogSec=60`），
   挂死会被复位，复位后的那一次被 initramfs 记上。
+  这个计时器不能带默认依赖（`After=sysinit.target`），否则在启动早期建它会让 `systemd-run` 不返回、整个启动停住，19:20 就是这样。
+  修好之后 19:31 上机：计时器 6.23 秒挂上，`--confirm` 把它撤掉，两样都正常。
 
 管不到的有两种。一种是内核在 initramfs 的 init 之前就挂：那时什么都数不了，要人在机器前断电，并让原厂 U-Boot 从 SD 卡启动。
 另一种是**新内核下 eMMC 不工作**：标记文件在 eMMC 的启动分区上，根文件系统也在 eMMC 上，initramfs 挂不上启动分区就"无从计数"，
@@ -214,6 +217,45 @@ I2C0 被交到内核手上时第 18 位是挂起的，清不掉，于是无限�
 
 **怎么退回来的**：原厂 U-Boot 的控制台不在这两根线上（5.10 关机到 7.3 第一行之间串口上没有任何 U-Boot 输出），
 从串口打断不了它。要人在开机菜单里用键盘选 `serial-v6`；5.10 起来后守卫自己把默认项改回去。
+
+### 第三次启动（19:20，冷启动）：走到了用户空间，被守卫自己卡住
+
+设备强制断电后冷启动，默认项还是 7.3（内核是 14:41 编的那份，带 `0003`，不带 `0004`）。
+
+- **冷启动没有中断风暴。** 内核走完了：4 个 CPU、eMMC、initramfs 挂根、systemd 起来。主线内核在这块板子上第一次走到用户空间。
+- 然后停住：没有 dbus、NetworkManager、登录服务，一个模块都没加载。原因是守卫自己的 bug：`arm()` 里的 `systemd-run` 建出的
+  计时器带着默认依赖 `After=sysinit.target`，而 `sysinit.target` 正在等这个守卫服务，循环等待。分析和证据在
+  [`reports/first-boot-7.3-20261226/`](../reports/first-boot-7.3-20261226/README.md)。
+- 修了：计时器也 `--timer-property=DefaultDependencies=no`，外面加 `timeout 30`。在设备上对照实测过两种写法。
+- **initramfs 那一半守卫在真机上验证通过**：从串口发两次 SysRq `b`，它数到 3，自动把默认项改回 `serial-v6` 并重启进 5.10，44 秒。
+- 串口 SysRq 可用（`BREAK` + 字符），是设备不联网时的最后一个把手。
+
+### 第四次启动（19:31，从 5.10 热重启）：走到了用户空间，联网了
+
+装的是带 `0003`、`0004` 和守卫修复的内核（Image `60fb92c6…`）。
+
+- `rk3x-i2c fdd40000.i2c: interrupts left by the firmware, IPD 0x60 IEN 0x20: cleared`：I2C 补丁抓到了残留的中断并清掉，
+  **没有风暴**。这次留的是 0x60 和 0x20，不是 13:26 那次的第 18 位；热重启之后 I2C0 上有残留是常态，清掉就是了。
+- eMMC（`mmc0: new HS200 MMC card`）、WiFi 模块（`mmc2: new high speed SDIO card`）、initramfs 挂根都正常。
+- 守卫服务 6.24 秒结束，`tyc4a-7p3-revert.timer` 挂上，冷插拔 6.97 秒跑完，模块开始加载：Panfrost（Mali-G52）、WiFi 固件。
+- WiFi 17.7 秒关联，设备回到网络。`check-kernel.sh`：**55 ok，8 项失败，3 项留意**。之后 `--confirm`，7.3 成为默认项。
+
+8 项失败的真实情况：
+
+| 体检表上的 | 实际 |
+| --- | --- |
+| 内屏面板、eDP 连接器、eDP PHY、HDMI 连接器 | `panel_edp` 空指针 Oops：设备树里给通用 `edp-panel` 写了 `panel-timing`，这版驱动只拿它在已知面板的时序里挑，没有已知面板就崩。面板在模块初始化的上下文里崩掉之后，显示子系统没有组装出 DRM 设备，HDMI 连接器也没出来。**补丁 `0005`：去掉 `panel-timing`**，面板时序从 AUX 通道读，和 Z96A 一样。eDP PHY 那一项是体检脚本找的设备名不对，驱动其实绑上了 |
+| HDMI 声卡 | 它的音频总线 I2S0 在设备树里没开（Z96A 开了）。**补丁 `0005`：开 `&i2s0_8ch`** |
+| Hantro VPU、video decoder | 早就好了：解码 `/dev/video3`、编码 `/dev/video4`、RGA `/dev/video0`。体检脚本查的是 5.10 的设备名（`fdea0400`、`fdf80200`），主线里节点叫 `fdea0000`、`fdee0000`，RKVDEC2 主线在 RK3566 上没有节点。**体检脚本已改** |
+| CPU 最高频率 | sysfs 文件在（408 MHz–1.992 GHz），体检那一刻读早了 |
+| 蓝牙 RFCOMM | `bluetoothd` 没在跑，用户空间的事，没查 |
+
+另外两处顺手改了：守卫服务起三次（跑完就结束的服务，没有保持激活，后面每个关联到 `sysinit.target` 的单元都把它再拉起来一次，
+第二次起因为计时器已存在而失败）→ 单元加 `RemainAfterExit=yes`；`dnsmasq` 在 7.3 下启动失败（53 端口被占），
+是 5.10 桌面包留下的服务，不影响使用，没动。
+
+设备不联网时的把手也验证过了：串口 SysRq 可用（`BREAK` + 字符）。`tools/serialweb/serial-sysrq-reboot-to-5.10.sh`
+用两次 SysRq `b` 让 initramfs 的守卫数到 3，44 秒回到 5.10。
 
 ## 还没有验证的
 

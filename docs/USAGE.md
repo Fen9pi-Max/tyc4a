@@ -221,9 +221,11 @@ rkdeveloptool reset
 
 ## 路线四：主线 7.3 系统（对标 Z96A，进行中）
 
-状态、差距和每一步的证据都在 [`ADAPTATION.md`](ADAPTATION.md)，这里只列命令。**新内核还没有在设备上启动成功过**：
-2026-12-26 把 eMMC 的默认启动项切到 7.3 重启，设备没有回到网络，要靠救援卡救回来。原因和嫌疑见
-[`kernel-7.3/README.md`](../kernel-7.3/README.md) 的"上机结果"。
+状态、差距和每一步的证据都在 [`ADAPTATION.md`](ADAPTATION.md)，这里只列命令。**7.3 内核 2026-12-26 起在设备上能启动、联网**，
+是当前的默认启动项；显示和桌面还在调。白天两次启动失败的原因和经过见 [`kernel-7.3/README.md`](../kernel-7.3/README.md) 的"上机结果"。
+
+调试这种"内核起不来、设备又不联网"的局面，靠的是串口（`tools/serialweb/`）：串口网页终端、串口登录、串口 SysRq，
+设备联系不上时也能重启回 5.10，见 [tools/serialweb/README.md](../tools/serialweb/README.md)。
 
 ```sh
 # 内核（Linux 7.3）和部署包

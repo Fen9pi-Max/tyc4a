@@ -67,7 +67,7 @@ if [ "$1" = --list ]; then
 		[ -e "$d" ] || continue
 		[ -e "$d/driver" ] && continue
 		[ -e "$d/of_node" ] || continue
-		st=$(tr -d '\0' < "$d/of_node/status" 2>/dev/null)
+		st=$(tr -d '\0' 2>/dev/null < "$d/of_node/status")
 		[ -z "$st" ] || [ "$st" = okay ] || continue
 		echo "  $(basename "$d")  ($(basename "$(readlink -f "$d/of_node")"))"
 	done
@@ -117,7 +117,7 @@ head_ "display"
 bound "VOP2" /sys/bus/platform/devices/fe040000.vop
 bound "DRM" /sys/bus/platform/devices/display-subsystem
 bound "eDP controller" /sys/bus/platform/devices/fe0c0000.edp
-bound "eDP PHY" "$(first /sys/bus/platform/devices/*edp*phy* /sys/bus/platform/devices/phy@0 2>/dev/null)"
+bound "eDP PHY" /sys/bus/platform/devices/fdcb0000.phy
 for c in /sys/class/drm/card*-eDP-*; do
 	[ -e "$c" ] || { bad_row "eDP connector" "no eDP connector"; break; }
 	reads "eDP panel" "$c/status" "connected"
@@ -161,8 +161,12 @@ bound "Panfrost GPU" /sys/bus/platform/devices/fde60000.gpu
 reads "GPU frequencies (Hz)" /sys/class/devfreq/fde60000.gpu/available_frequencies "*800000000*"
 reads "GPU minimum (Hz)" /sys/class/devfreq/fde60000.gpu/min_freq "*"
 exists "render node" "$(first /dev/dri/renderD*)" ""
-bound "Hantro VPU" /sys/bus/platform/devices/fdea0400.video-codec
-bound "video decoder" /sys/bus/platform/devices/fdf80200.video-codec
+# Mainline names: the Hantro decoder is fdea0000, the encoder fdee0000
+# (the names of the 5.10 device tree, fdea0400 and the RKVDEC2 at
+# fdf80200, do not exist here; mainline has no RKVDEC2 on RK3566).
+bound "Hantro VPU decoder" /sys/bus/platform/devices/fdea0000.video-codec
+bound "Hantro VPU encoder" /sys/bus/platform/devices/fdee0000.video-codec
+bound "2D engine (RGA)" /sys/bus/platform/devices/fdeb0000.rga
 exists "V4L2 device" "$(first /dev/video*)" "$(ls /dev/video* 2>/dev/null | tr '\n' ' ')"
 
 head_ "USB and Type-C"
