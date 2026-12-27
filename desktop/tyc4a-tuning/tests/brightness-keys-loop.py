@@ -21,6 +21,8 @@ import tempfile
 import threading
 import time
 
+sys.dont_write_bytecode = True          # no __pycache__ next to the packaged scripts
+
 SCRIPT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "pkg", "usr", "local", "bin", "tyc4a-brightness-keys")
 

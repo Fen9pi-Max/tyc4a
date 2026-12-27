@@ -150,6 +150,16 @@ printf 'network:\n  version: 2\n  renderer: NetworkManager\n' >"$R/etc/netplan/1
 rm -f "$R/etc/netplan/10-dhcp-all-interfaces.yaml"
 chroot "$R" systemctl disable systemd-networkd.service systemd-networkd-wait-online.service 2>/dev/null || true
 chroot "$R" systemctl enable NetworkManager 2>/dev/null || true
+# Armbian's drop-in on apt-daily-upgrade.service waits with
+# systemd-networkd-wait-online and fails the job when that fails; with
+# networkd off that is every time. Wait with nm-online and do not fail,
+# as Debian's own unit does.
+mkdir -p "$R/etc/systemd/system/apt-daily-upgrade.service.d"
+cat >"$R/etc/systemd/system/apt-daily-upgrade.service.d/zz-tyc4a-wait-online.conf" <<EOF
+[Service]
+ExecStartPre=
+ExecStartPre=-/usr/bin/nm-online -q -x -t 30
+EOF
 # The kernel, device tree and U-Boot packages of the board the base image
 # was made for must never be reinstalled: their U-Boot would be written
 # into the eMMC at the wrong place. Held, not removed: removal runs their

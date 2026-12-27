@@ -237,6 +237,11 @@ rkdeveloptool reset
 ```sh
 # 网络只由 NetworkManager 管：停掉 systemd-networkd 和开机空等网络的那个服务（它要等满 20 秒才放弃）
 systemctl disable --now systemd-networkd-wait-online.service systemd-networkd.socket systemd-networkd.service
+# Armbian 给 apt-daily-upgrade 加的预步骤是 systemd-networkd-wait-online，networkd 停了它每次都超时失败。
+# 换成用 NetworkManager 等、失败不算错（文件名要排在 Armbian 那个片段之后）
+mkdir -p /etc/systemd/system/apt-daily-upgrade.service.d
+printf '[Service]\nExecStartPre=\nExecStartPre=-/usr/bin/nm-online -q -x -t 30\n' > /etc/systemd/system/apt-daily-upgrade.service.d/zz-tyc4a-wait-online.conf
+systemctl daemon-reload
 # 原厂内核的 FIQ 调试串口留下的登录服务：主线内核没有那个设备，它每次开机白等 90 秒，
 # 期间排在 multi-user.target 之后的温度守卫起不来。要 mask 而不是 disable：5.10 的命令行里
 # 有 console=ttyFIQ0，每次启动 5.10，systemd 的 getty 生成器都会把它重新启用

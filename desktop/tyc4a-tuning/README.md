@@ -3,7 +3,7 @@
 记录时间 2026-12-21，2026-12-26 更新；作者 ZCode（GLM），执行端 user。
 
 把 Z96A 镜像里那一组 `z96a-*` 桌面适配，按 TYC4A 的硬件和 XFCE 桌面重做成一个 deb 包。
-**2026-12-26 晚装到了设备上**（主线 7.3 内核，现在是版本 1.7）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备、亮度键在跑；
+**2026-12-26 晚装到了设备上**（主线 7.3 内核，现在是版本 1.8）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备、亮度键在跑；
 等级实测的见下面"上机结果"，没验证的也列在那里。亮度键和合盖这一晚上查出来的问题、连同我自己的错，记在
 [`reports/brightness-7.3-20261226/`](../../reports/brightness-7.3-20261226/README.md)。
 
@@ -47,6 +47,8 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 
 ## 版本
 
+- **1.8**（2026-12-28）：`tyc4a-geoip-timezone` 改到 `multi-user.target` 之后运行。它联网查时区要 13 秒，之前排在目标之前，
+  开机“结束”和温度守卫的启动都被它拖到 28 秒；改完预计 15 秒上下，**要在下次启动时量**。
 - **1.7**（2026-12-27）：ADB 默认关闭（需求 D09、AP-21）。开关是 `/etc/default/tyc4a-tuning` 里的 `TYC4A_ADB`，默认 `off`：
   单元不再自启，udev 拉起它时脚本在开关不是 `on` 的情况下什么都不做。要用 ADB：`apt install adbd`，把开关设成 `on`，
   `systemctl restart tyc4a-adb`。之前它开机自启又一直失败（系统里没有 `adbd`）。
@@ -77,7 +79,7 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 ## 构建
 
 ```sh
-./build.sh                 # out/tyc4a-tuning_1.7_all.deb
+./build.sh                 # out/tyc4a-tuning_1.8_all.deb
 python3 tests/brightness-keys-loop.py     # 不用设备：用假设备跑亮度键服务的主循环
 ```
 
@@ -87,7 +89,7 @@ python3 tests/brightness-keys-loop.py     # 不用设备：用假设备跑亮度
 
 ```sh
 apt install adbd                       # 可选，ADB 用；默认是关的，见下面“ADB”
-dpkg -i --force-confnew tyc4a-tuning_1.7_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
+dpkg -i --force-confnew tyc4a-tuning_1.8_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
 systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio tyc4a-brightness-keys
 ```
 

@@ -3,7 +3,11 @@ Description=Time zone of the TYC4A from its public IP address
 # The mainline kernel only: on the same root filesystem the 5.10 system
 # has its own services for these (install-kernel.sh gives them <7).
 ConditionKernelVersion=>=7
-After=network-online.target
+# After multi-user.target on purpose. A unit the target wants runs before
+# the target unless it says otherwise, and these lookups took 13 seconds on
+# the board: the target, and with it everything ordered after it (the
+# thermal guard), waited that long for the time zone.
+After=network-online.target multi-user.target
 Wants=network-online.target
 
 [Service]
