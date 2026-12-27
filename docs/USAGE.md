@@ -231,7 +231,6 @@ rkdeveloptool reset
 
 亮度键和合盖靠桌面适配包（1.4 起）：两个亮度键每按一下调 6%，按住连续调，配置 `/etc/default/tyc4a-brightness-keys`；合盖关背光、开盖恢复，配置 `/etc/default/tyc4a-lid-blank`（合盖时屏幕反而亮着就设 `TYC4A_LID_INVERT=1`）。改完 `systemctl restart tyc4a-brightness-keys tyc4a-lid-blank`。来由见 [`reports/brightness-7.3-20261226/`](../reports/brightness-7.3-20261226/README.md)。
 
-内屏每次亮屏时，键盘和触摸板会断 1.5 秒左右：这块板子上面板一上电，键盘的 USB Hub 就掉线，半秒后回来。**还没有修**；试过的绕法（熄屏不断面板电）会让内屏不出图，已撤回。见 [`reports/hub-drop-20261226/`](../reports/hub-drop-20261226/README.md)。
 
 系统的几处设置不在调包里，设备上要手工做一遍（镜像构建脚本里已经带了禁用 networkd 和 hold 两项）：
 
@@ -248,6 +247,13 @@ apt install adbd && sed -i 's/^TYC4A_ADB=.*/TYC4A_ADB=on/' /etc/default/tyc4a-tu
 
 动 networkd 之前先确认 WiFi 确实是 NetworkManager 在管（`networkctl list` 里 wlan0 是 unmanaged），并且挂一个两分钟后自动恢复的任务再动手。
 软件源：这台设备所在的网络访问中科大镜像一律 403，换成了阿里云；别处不一定需要。
+
+本地播放器是 Parole（XFCE 自带，基于 GStreamer，默认走硬解）。mpv 和 VLC 在这个内核上只能软解。
+量视频路径：`tools/video/make-test-clips.sh` 生成测试片，`tools/video/playstats.py <文件> 20` 走 playbin 报告帧率、丢帧和 CPU，见 [tools/video/README.md](../tools/video/README.md)。
+现在的结果：1080p30 的 H.264 满帧；1080p60 放不了（解码端的整帧拷贝和显示端都有问题，见 [`reports/player-20261227/`](../reports/player-20261227/README.md)）。
+
+键盘和触摸板在**每次亮屏和开机时**会断 1.5 秒左右：内核每次给内屏面板上电，键盘的 USB Hub 就掉线，半秒后回来。
+**还没有修**；试过的绕法（熄屏不断面板电）会让内屏不出图，已撤回。见 [`reports/hub-drop-20261226/`](../reports/hub-drop-20261226/README.md)。
 
 ```sh
 # 内核（Linux 7.3）和部署包

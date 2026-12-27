@@ -1,9 +1,9 @@
 # tyc4a-hub-monitor：记录“隔一会儿出一次”的毛病周围的上下文
 
-2026-12-26 晚，键盘和触摸板共用的 USB Hub（`usb 4-1`，Terminus Technology，键盘 `6080:8060` 在它的 2 号口）
+2026-12-26 晚，键盘和触摸板共用的 USB Hub（`1a40:0101`，Terminus Technology；总线和设备号会变，12-26 是 `usb 4-1`，重启后是 `usb 3-1`；键盘 `6080:8060` 在它的 2 号口）
 自己从总线上掉了四次，原因一时看不出来。于是写了这个记录器，把下一次断开前后的上下文都记下来。
-它记下的那一次（23:05:46）指向“屏幕唤醒”，再往下查到内屏面板上电时 Hub 掉线；和 HDMI 的关系没查清，
-试过的绕法已撤回，问题还没解决。见 [`reports/hub-drop-20261226/`](../../reports/hub-drop-20261226/README.md)。
+它记下的那一次（23:05:46）指向“屏幕唤醒”，再往下查到内屏面板每次上电 Hub 都掉线；
+还没解决。见 [`reports/hub-drop-20261226/`](../../reports/hub-drop-20261226/README.md)。
 
 留着它，是因为这类“隔一会儿出一次”的毛病下次还会有：先记完整上下文，再做只变一个变量的实验。
 这个脚本只读，不修任何东西。
@@ -32,7 +32,8 @@ tail -f /root/tyc4a-hub-monitor.log
 ## 下一次断开时怎么读
 
 ```sh
-grep -n 'usb 4-1' /root/tyc4a-hub-monitor.log        # Hub 的 remove / add，带时间戳
+grep -n -E 'usb [0-9]-[0-9](\.[0-9])?: USB disconnect' /root/tyc4a-hub-monitor.log   # Hub 的掉线，带时间戳
+journalctl -k -b <启动编号> | grep -c 'USB disconnect'          # 数某一次启动里的次数；不带 -b 只给当前这次启动
 ```
 
 往上翻断开前那 3–5 秒：有没有人碰键盘或触摸板（`keys=` / `pointer=` 的计数）、盖子有没有动（`switch`）、

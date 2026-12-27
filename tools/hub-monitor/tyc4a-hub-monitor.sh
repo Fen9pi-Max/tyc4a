@@ -2,7 +2,8 @@
 # Log what goes on around a fault that comes and goes. Written for the USB hub
 # of keyboard and touchpad dropping off the bus (2026-12-26 22:22 .. 22:51,
 # four times); what it logged pointed at the screen waking up, and the cause
-# was traced to the internal panel being powered on; not fixed
+# was traced to the internal panel being powered on, every time, with or
+# without HDMI; not fixed
 # (reports/hub-drop-20261226/). Everything here only reads.
 #
 #   /root/tyc4a-hub-monitor.log
@@ -123,6 +124,6 @@ while :; do
 		Battery) ps="$ps battery=$(rd $s/capacity)% $(rd $s/status) $(rd $s/voltage_now)" ;;
 		esac
 	done
-	echo "$(date '+%T') temp=$(rd /sys/class/thermal/thermal_zone0/temp) pmic-temp=$(rd /sys/class/thermal/thermal_zone1/temp) backlight=$(rd /sys/class/backlight/backlight-edp/brightness)/$(rd /sys/class/backlight/backlight-edp/bl_power) load=$(cut -d' ' -f1-3 /proc/loadavg)$ps usb4-1=$(ls /sys/bus/usb/devices/ | grep -c '^4-1')"
+	echo "$(date '+%T') temp=$(rd /sys/class/thermal/thermal_zone0/temp) pmic-temp=$(rd /sys/class/thermal/thermal_zone1/temp) backlight=$(rd /sys/class/backlight/backlight-edp/brightness)/$(rd /sys/class/backlight/backlight-edp/bl_power) load=$(cut -d' ' -f1-3 /proc/loadavg)$ps hub=$(for d in /sys/bus/usb/devices/*-*; do [ -f "$d/idVendor" ] && [ "$(rd $d/idVendor)" = 1a40 ] && [ "$(rd $d/idProduct)" = 0101 ] && basename "$d" && break; done)"
 	sleep 10
 done
