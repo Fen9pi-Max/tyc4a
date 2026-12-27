@@ -1,5 +1,0 @@
-# The panel of the TYC4A is kept powered while a monitor is on the HDMI port:
-# powering it on with the HDMI output running drops the USB hub of keyboard
-# and touchpad. What and why is in /usr/local/bin/tyc4a-panel-power.
-ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card*-HDMI-*", RUN+="/usr/local/bin/tyc4a-panel-power"
-ACTION=="add", SUBSYSTEM=="dp-aux", DRIVERS=="panel-simple-dp-aux|panel-edp", RUN+="/usr/local/bin/tyc4a-panel-power"

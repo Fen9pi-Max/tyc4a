@@ -15,8 +15,16 @@ systemctl enable tyc4a-thermal-guard.service tyc4a-lid-blank.service \
 udevadm control --reload 2>/dev/null || true
 # The backlight that is there already gets the rule at boot; give it the rule now too.
 udevadm trigger --action=add --subsystem-match=backlight 2>/dev/null || true
-# The panel power rule, for what is plugged in already.
-/usr/local/bin/tyc4a-panel-power || true
+# 1.5 kept the panel powered while a monitor was on HDMI, so that the USB hub
+# of keyboard and touchpad would not drop at screen-on. With the panel kept
+# powered the internal screen showed nothing when it came back (seen on the
+# board), and the hub drops without HDMI as well: withdrawn in 1.6. A panel
+# that 1.5 left powered goes back to powering down as usual.
+rm -f /etc/udev/rules.d/91-tyc4a-panel-power.rules /usr/local/bin/tyc4a-panel-power \
+	/etc/default/tyc4a-panel-power
+for d in /sys/devices/platform/*edp*/aux-*edp; do
+	[ -e "$d/power/control" ] && echo auto > "$d/power/control"
+done
 
 echo "tyc4a-tuning: the services start at the next boot, or with:"
 echo "  systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio tyc4a-brightness-keys"

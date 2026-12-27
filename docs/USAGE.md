@@ -231,7 +231,7 @@ rkdeveloptool reset
 
 亮度键和合盖靠桌面适配包（1.4 起）：两个亮度键每按一下调 6%，按住连续调，配置 `/etc/default/tyc4a-brightness-keys`；合盖关背光、开盖恢复，配置 `/etc/default/tyc4a-lid-blank`（合盖时屏幕反而亮着就设 `TYC4A_LID_INVERT=1`）。改完 `systemctl restart tyc4a-brightness-keys tyc4a-lid-blank`。来由见 [`reports/brightness-7.3-20261226/`](../reports/brightness-7.3-20261226/README.md)。
 
-接着 HDMI 显示器的时候，熄屏不会切断内屏面板的电源（`tyc4a-tuning` 1.5 起）：这块板子上 HDMI 输出工作时给面板上电，键盘和触摸板会断 1.5 秒。更在意熄屏功耗的话，在 `/etc/default/tyc4a-panel-power` 里设 `TYC4A_KEEP_PANEL_POWERED=0`，然后手动执行一次 `/usr/local/bin/tyc4a-panel-power`。见 [`reports/hub-drop-20261226/`](../reports/hub-drop-20261226/README.md)。
+内屏每次亮屏时，键盘和触摸板会断 1.5 秒左右：这块板子上面板一上电，键盘的 USB Hub 就掉线，半秒后回来。**还没有修**；试过的绕法（熄屏不断面板电）会让内屏不出图，已撤回。见 [`reports/hub-drop-20261226/`](../reports/hub-drop-20261226/README.md)。
 
 ```sh
 # 内核（Linux 7.3）和部署包

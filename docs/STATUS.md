@@ -27,7 +27,7 @@
 亮度键和合盖息屏 12-26 晚查清并修好：亮度键在设备树里是 F10/F11、用户态没人处理（内核补丁 `0006` + `tyc4a-tuning` 1.4），
 `tyc4a-lid-blank` 从 12-21 起因 ioctl 编码写反从未生效，也在 1.4 修掉；注入事件验证通过，真实按键、真实合盖、声音试听、HDMI 画面等用户确认。
 记在 [`reports/brightness-7.3-20261226/`](../reports/brightness-7.3-20261226/README.md)。
-同一个晚上还查清了一个板级的毛病：HDMI 输出工作时给内屏面板上电，键盘和触摸板的 USB Hub 会掉线 1.5 秒；`tyc4a-tuning` 1.5 起接着 HDMI 时熄屏不断面板电，见 [`reports/hub-drop-20261226/`](../reports/hub-drop-20261226/README.md)。
+同一个晚上还查到一个没解决的问题：内屏面板上电时键盘和触摸板的 USB Hub 会掉线 1.5 秒；试过的绕法（`tyc4a-tuning` 1.5，熄屏不断面板电）会让内屏亮屏后不出图，1.6 已撤回，**问题还没解决**：触发点是面板上电，和 HDMI 的关系没查清，见 [`reports/hub-drop-20261226/`](../reports/hub-drop-20261226/README.md)。
 
 ## 两条内核线
 

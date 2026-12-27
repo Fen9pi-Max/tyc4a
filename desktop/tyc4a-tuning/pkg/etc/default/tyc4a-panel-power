@@ -1,7 +1,0 @@
-# Powering the panel on while the HDMI output is running drops the USB hub
-# of keyboard and touchpad for half a second (tyc4a-panel-power says more).
-# While a monitor is on HDMI the panel is therefore kept powered when the
-# screen is off, which costs some power then. Set to 0 to have the panel
-# power down as usual and live with the keyboard dropping out each time the
-# screen comes back.
-TYC4A_KEEP_PANEL_POWERED=1

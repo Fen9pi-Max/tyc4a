@@ -120,3 +120,24 @@ Traced with the function tracer (clock: mono). Times are relative to the first h
    +0.0480 ms cpu000 Xorg     analogix_dp_init_analog_func             <- 
    +0.0490 ms cpu000 Xorg     analogix_dp_set_analog_power_down        <- 
    +0.1000 ms cpu000 kworker/0:2 hub_event                                <- 
+
+## 6. 2026-12-27 00:00 .. 00:15, HDMI monitor unplugged (kernel: HDMI-A-1 disconnected, disabled)
+
+### a. screen off 6 s, then on, eDP only: two cycles
+[1] off 6 s: vop=suspended hdmi=unsupported edp=suspended panel=suspended
+[1] on  6 s: vop=active    hdmi=unsupported edp=active    panel=active     hub disconnects at this wake: 1
+[2] off 6 s: vop=suspended hdmi=unsupported edp=suspended panel=suspended
+[2] on  6 s: vop=active    hdmi=unsupported edp=active    panel=active     hub disconnects at this wake: 1
+kernel: [ 6267.191464] usb 4-1: USB disconnect, device number 85 / [ 6280.147591] usb 4-1: USB disconnect, device number 87
+
+### b. the panel alone powers on while the screen is off
+screen off: panel=suspended gpio0_c4=lo vop=suspended edp=suspended
+panel forced on (no eDP, no VOP): panel=active gpio0_c4=hi vop=suspended   hub disconnects: 1
+panel back to auto: panel=suspended gpio0_c4=lo                           hub disconnects: 0
+
+### c. what the user saw with tyc4a-tuning 1.5 (panel kept powered, HDMI connected): "the main screen shows nothing, HDMI shows"
+Software at 00:00:09: eDP-1 connected 1920x1080+0+0; X "Monitor is On"; brightness 120, bl_power 0; PWM enabled 11750/25000 ns;
+gpio-20 (GPIO0_C4) out hi, gpio-23 (GPIO0_C7) out hi; Video Port1 ACTIVE 1920x1080p60; no kernel display message since 23:45:25.
+After control=auto and one full power-off and power-on: the user confirms the internal screen shows a picture.
+
+### d. the udev rule of 1.5: runs on a synthetic change trigger (control on -> auto with HDMI disconnected), but did not run on the real unplug
