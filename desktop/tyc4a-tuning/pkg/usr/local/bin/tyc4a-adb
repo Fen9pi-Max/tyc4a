@@ -8,7 +8,15 @@
 # The port is USB 2 only, so the gadget is kept at high speed. adbd is
 # started before the gadget is bound to the controller: the endpoints
 # have to exist before the host sees the device.
+#
+# Off unless TYC4A_ADB=on in /etc/default/tyc4a-tuning: ADB gives a shell
+# on the laptop to anyone with a USB cable, so it stays off until it is
+# asked for. udev starts this service whenever the USB device controller
+# shows up; with ADB off that does nothing.
 set -euo pipefail
+
+# shellcheck source=/dev/null
+[ -r /etc/default/tyc4a-tuning ] && . /etc/default/tyc4a-tuning
 
 GADGET=${GADGET_NAME:-tyc4a-adb}
 DIR=/sys/kernel/config/usb_gadget/$GADGET
@@ -23,6 +31,7 @@ udc() { ls /sys/class/udc 2>/dev/null | head -n 1; }
 bound() { [ -s "$DIR/UDC" ] && [ -n "$(cat "$DIR/UDC")" ] && pgrep -x adbd >/dev/null; }
 
 start() {
+	[ "${TYC4A_ADB:-off}" = on ] || { say "off: TYC4A_ADB is not on in /etc/default/tyc4a-tuning"; exit 0; }
 	[ "$(id -u)" = 0 ] || die "run as root"
 	[ -x "$ADBD" ] || die "no $ADBD: apt install adbd"
 	modprobe libcomposite 2>/dev/null || true

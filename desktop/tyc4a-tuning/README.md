@@ -3,7 +3,7 @@
 记录时间 2026-12-21，2026-12-26 更新；作者 ZCode（GLM），执行端 user。
 
 把 Z96A 镜像里那一组 `z96a-*` 桌面适配，按 TYC4A 的硬件和 XFCE 桌面重做成一个 deb 包。
-**2026-12-26 晚装到了设备上**（主线 7.3 内核，现在是版本 1.6）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备、亮度键在跑；
+**2026-12-26 晚装到了设备上**（主线 7.3 内核，现在是版本 1.7）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备、亮度键在跑；
 等级实测的见下面"上机结果"，没验证的也列在那里。亮度键和合盖这一晚上查出来的问题、连同我自己的错，记在
 [`reports/brightness-7.3-20261226/`](../../reports/brightness-7.3-20261226/README.md)。
 
@@ -47,6 +47,9 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 
 ## 版本
 
+- **1.7**（2026-12-27）：ADB 默认关闭（需求 D09、AP-21）。开关是 `/etc/default/tyc4a-tuning` 里的 `TYC4A_ADB`，默认 `off`：
+  单元不再自启，udev 拉起它时脚本在开关不是 `on` 的情况下什么都不做。要用 ADB：`apt install adbd`，把开关设成 `on`，
+  `systemctl restart tyc4a-adb`。之前它开机自启又一直失败（系统里没有 `adbd`）。
 - **1.6**（2026-12-27）：**撤回 1.5**。1.5 让面板在接着 HDMI 时熄屏也不断电，是为了不让键盘的 USB Hub 在亮屏时掉线。
   用户看到的是内屏亮屏后不出图（软件读数全正常）；1.5 的验收只核对了读数，没有人看屏幕。另外它的 udev 规则在真实
   热插拔时不触发（内核的事件发在 `card1` 上，不在连接器上）。1.6 删掉规则、脚本和配置文件，postinst 把 1.5 留下的
@@ -74,7 +77,7 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 ## 构建
 
 ```sh
-./build.sh                 # out/tyc4a-tuning_1.5_all.deb
+./build.sh                 # out/tyc4a-tuning_1.7_all.deb
 python3 tests/brightness-keys-loop.py     # 不用设备：用假设备跑亮度键服务的主循环
 ```
 
@@ -83,20 +86,32 @@ python3 tests/brightness-keys-loop.py     # 不用设备：用假设备跑亮度
 ## 安装
 
 ```sh
-apt install adbd                       # 可选，ADB 用
-dpkg -i --force-confnew tyc4a-tuning_1.5_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
+apt install adbd                       # 可选，ADB 用；默认是关的，见下面“ADB”
+dpkg -i --force-confnew tyc4a-tuning_1.7_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
 systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio tyc4a-brightness-keys
 ```
 
 升级安装后已经起来的服务不会自己重启，要带上 `restart` 那一行（或重启）。
 
-六个服务开机自启：
+### ADB
+
+默认关闭。要用：
+
+```sh
+apt install adbd
+sed -i 's/^TYC4A_ADB=.*/TYC4A_ADB=on/' /etc/default/tyc4a-tuning
+systemctl restart tyc4a-adb      # 或者把 Type-C 口重新插一次，udev 会拉起它
+```
+
+关掉：把开关改回 `off`，再 `systemctl stop tyc4a-adb`。
+
+六个服务，五个开机自启，ADB 默认关闭：
 
 | 服务 | 作用 |
 | --- | --- |
 | `tyc4a-thermal-guard` | 温度限频 |
 | `tyc4a-lid-blank` | 合盖关背光 |
-| `tyc4a-adb` | ADB gadget，USB 设备控制器出现时由 udev 拉起 |
+| `tyc4a-adb` | ADB gadget，默认关闭；打开后 USB 设备控制器出现时由 udev 拉起 |
 | `tyc4a-geoip-timezone` | 联网后按时区服务器设时区；`/etc/default/tyc4a-tuning` 里 `TYC4A_GEOIP=off` 关掉 |
 | `tyc4a-audio` | ALSA 默认设备指向 RK809 |
 | `tyc4a-brightness-keys` | 亮度键调面板背光（不依赖桌面） |
@@ -116,6 +131,6 @@ systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio tyc4a-brightne
 | 键盘的 USB Hub | **没解决**：内屏面板上电时键盘和触摸板的 USB Hub 掉线，半秒后回来，所以每次亮屏断 1.5 秒左右。和 HDMI 的关系没查清；1.5 的绕法让内屏不出图，1.6 撤回。见 [`reports/hub-drop-20261226/`](../../reports/hub-drop-20261226/README.md) |
 | `tyc4a-audio` | 在跑，日志：`ALSA default is card 1 (rockchiprk809co)`。12-26 晚放了两段测试音（扬声器、耳机）并录了一段回放，**听到什么等用户说**；驱动的插孔开关报"没插耳机"；麦克风底噪正常，单麦在左声道。wireplumber 规则里的节点名（`alsa_output.platform-rk809-*`）没有单独对过 |
 | `tyc4a-geoip-timezone` | 执行过一次；时区对不对没看 |
-| `tyc4a-adb` | **失败**：系统里没有 `adbd`（`apt install adbd`）。板子当 KVM 用（HID gadget）和 ADB 抢同一个控制器，那套脚本启动前要先 `systemctl stop tyc4a-adb` |
+| `tyc4a-adb` | **默认关闭**（1.7，需求 D09）：单元不自启，开关不是 `on` 时脚本什么都不做（已在设备上看到）。打开它的那条路**没有上机试过**。板子当 KVM 用（HID gadget）和 ADB 抢同一个控制器，那套脚本启动前要先 `systemctl stop tyc4a-adb` |
 | Chromium 参数 | **已上机**（带窗口，桌面用户 `z`）：默认参数下 GPU 进程已经用的是硬件（打开 `card1`、`renderD128`，Mesa 的 `libgallium`），但要先失败一次再退到 GLES；加 `--use-angle=gles` 后零报错。`glxgears` 在桌面上 79.5 FPS。**网页视频解码仍是软件的** |
 | 5.10 下 | 六个服务带了 `>=7` 的条件，**没有回到 5.10 验证过它们确实没跑**。`/etc/default/cpufrequtils` 是共用的，5.10 下也会变成 performance；原文件备份在设备的 `/root/tyc4a-before-tuning-20261226/` |

@@ -2,3 +2,8 @@
 #
 # Time zone from the public IP address (tyc4a-geoip-timezone): on or off.
 TYC4A_GEOIP=on
+
+# ADB on the Type-C port (tyc4a-adb): off or on. Off until asked for: it
+# gives a shell on the laptop to anyone with a USB cable. On needs the
+# package adbd: apt install adbd
+TYC4A_ADB=off

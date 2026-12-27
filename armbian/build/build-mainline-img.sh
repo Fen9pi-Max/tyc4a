@@ -150,6 +150,12 @@ printf 'network:\n  version: 2\n  renderer: NetworkManager\n' >"$R/etc/netplan/1
 rm -f "$R/etc/netplan/10-dhcp-all-interfaces.yaml"
 chroot "$R" systemctl disable systemd-networkd.service systemd-networkd-wait-online.service 2>/dev/null || true
 chroot "$R" systemctl enable NetworkManager 2>/dev/null || true
+# The kernel, device tree and U-Boot packages of the board the base image
+# was made for must never be reinstalled: their U-Boot would be written
+# into the eMMC at the wrong place. Held, not removed: removal runs their
+# maintainer scripts.
+chroot "$R" apt-mark hold linux-image-current-rockchip64 linux-dtb-current-rockchip64 \
+	linux-u-boot-rock-5b-current armbian-bsp-cli-rock-5b-current 2>/dev/null || true
 # The first login assistant of Armbian would want to create a user of
 # its own and turn the autologin off; the image has its user.
 rm -f "$R/root/.not_logged_yet" "$R"/etc/profile.d/armbian-check-first-login.sh* 2>/dev/null || true

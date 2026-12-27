@@ -1,5 +1,5 @@
 Package: tyc4a-tuning
-Version: 1.6
+Version: 1.7
 Architecture: all
 Maintainer: Fen9pi-Max <Fen9pi-Max@users.noreply.github.com>
 Section: admin
@@ -8,6 +8,7 @@ Depends: python3, curl, jq, alsa-utils, wireplumber
 Recommends: adbd, bluez, chromium
 Description: Desktop tuning for the TYC4A laptop
  Thermal frequency guard, performance governor, GPU minimum frequency,
- backlight off when the lid is closed, brightness keys, ADB on the Type-C port, time zone
+ backlight off when the lid is closed, brightness keys, ADB on the Type-C port
+ (off until asked for), time zone
  from the public IP address, analog audio as the default, and a few
  Chromium settings. Done in the way of the Sunniwell Z96A image.
