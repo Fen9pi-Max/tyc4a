@@ -237,6 +237,9 @@ rkdeveloptool reset
 ```sh
 # 网络只由 NetworkManager 管：停掉 systemd-networkd 和开机空等网络的那个服务（它要等满 20 秒才放弃）
 systemctl disable --now systemd-networkd-wait-online.service systemd-networkd.socket systemd-networkd.service
+# 原厂内核的 FIQ 调试串口留下的登录服务：主线内核没有那个设备，它每次开机白等 90 秒，
+# 期间排在 multi-user.target 之后的温度守卫起不来
+systemctl disable serial-getty@ttyFIQ0.service
 # apt 能直连以后，把指向连不上的代理的那份配置挪走
 mkdir -p /root/tyc4a-before-tuning && mv /etc/apt/apt.conf.d/95proxy /root/tyc4a-before-tuning/
 # 重装这几个包会把错误的 U-Boot 写进 eMMC：hold 住，不卸载（卸载会跑它们的脚本）
