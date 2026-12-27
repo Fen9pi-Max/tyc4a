@@ -14,4 +14,6 @@ GST_PLUGIN_FEATURE_RANK=v4l2slh264dec:0 python3 tools/video/playstats.py <文件
 python3 tools/video/playstats.py <文件> 20 glimagesink                              # 换一个视频输出
 ```
 
+- `pipestats.py <文件> [秒数] [转换元件]`：显式管线 `filesrc ! qtdemux ! h264parse ! v4l2slh264dec ! <转换> ! fpsdisplaysink`，报同样的几项，外加用了哪些视频设备。第三个参数给 `v4l2convert` 是走板上的 RGA，给空串是不加转换元件。
+
 要在桌面会话里跑（视频输出要 X）。结果记在 [`reports/player-20261227/`](../../reports/player-20261227/README.md)。
