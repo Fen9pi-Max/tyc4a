@@ -157,10 +157,11 @@ Z96A 的公开文档（`yjun123/e-waste`，`sunniwell-z96a`）写明 TYC4A 是�
 | 16 | U-Boot 1.4G | 改 `APLL_HZ` | **产物**：选项 `ROCKCHIP_RK3568_CPU_BOOST`，先升压再升频，默认关 | `u-boot-mainline/patches/0002` |
 | 17 | loader / maskrom 命令 | 自定义命令 | **产物**：主线里本来就有启动模式框架，补了两个命令 | `u-boot-mainline/patches/0001` |
 | 18 | ATF 2.14 | 主线 | **产物**：主线 v2.14，`PLAT=rk3568`，编进 FIT | `u-boot-mainline/` |
-| 19 | 默认 adb | USB gadget + 自带的 adbd | **上机失败**：设备上没有 `adbd` 包，服务起不来 | `desktop/tyc4a-tuning/` |
+| 19 | 默认 adb | USB gadget + 自带的 adbd | **默认关闭**（`tyc4a-tuning` 1.7，12-27 已上机）：单元不自启，`/etc/default/tyc4a-tuning` 里 `TYC4A_ADB=off` 时脚本什么都不做；之前它开机自启又一直失败（设备上没有 `adbd`）。打开它的路没有上机试过 | `desktop/tyc4a-tuning/` |
 | 20 | 流畅度 | 服务顺序、缓存放内存、Chromium 参数 | **部分上机**：`tyc4a-tuning` 1.4 装到设备，performance 策略和 GPU 最低频生效（策略的对照实验：空闲后第一次启动快 10–12%）；Chromium 参数已上机（1.2 加 `--use-angle=gles`）；缓存放内存装了没验证。启动服务顺序没有对应的改动（XFCE 下没发现问题） | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
 | 21 | XFCE 镜像 | 两种镜像 | **产物**：`build-mainline.sh` 一条命令出 XFCE 镜像（7.3 内核、新 FIT、桌面适配包） | [`build-mainline.sh`](../build-mainline.sh) |
 | 22 | 不超频开关 | `MAX_SPEED=1992000` | **产物**：同一个文件（现在写的是 2208000，这台的设备树不超频，最高本来就是 1992000） | `desktop/tyc4a-tuning/` |
+| 23 | 系统服务：网络、软件源、Rock 5B 的包 | 系统基础 | **设备上已做**（12-27，手工做的，不在包里）：只留 NetworkManager 管 WiFi，`systemd-networkd` 和空等 20 秒的 `networkd-wait-online` 已停用（开机时间省下多少要下次重启才量）；apt 的代理挪走、软件源从中科大换到阿里云（中科大对这个网络的地址一律 403）；四个 Rock 5B 专用的包已 hold。镜像构建脚本里 hold 那一步是这次加的，没有重编镜像验证 | `armbian/build/build-mainline-img.sh`、[`docs/USAGE.md`](USAGE.md) |
 
 ## 四、方案
 
@@ -308,3 +309,4 @@ Hub 掉线仍是没解决的问题，见 [`reports/hub-drop-20261226/`](../repor
 | 2026-12-27 | **更正：Hub 掉线的绕法撤回** | 用户报告“主屏幕不显示，HDMI 显示”：1.5 让面板熄屏时保持供电，内屏亮屏后不出图，而软件读数（X 已输出、视频端口 ACTIVE、背光 PWM 47%、使能脚为高、无链路错误）全部正常——**1.5 的验收只核对了读数，没有人看屏幕**。改回按需断电并完整上电一次后用户确认内屏有画面。随后在 HDMI 已拔掉的情况下测：只亮内屏 2/2 掉线，屏幕关着单独让面板上电 1/1 掉线，**所以触发点是面板上电本身，不需要 HDMI**，与 12-26 的“只开内屏不掉线”矛盾、后者至今解释不了；19:31–22:23 那几次启动里面板同样上电却没掉过，怀疑和“开机时接着 HDMI 显示器”有关（猜测，没验证）。1.5 的 udev 规则在真实热插拔时也不触发。`tyc4a-tuning` 1.6 撤回绕法并装到设备；**每次亮屏键盘和触摸板仍会断 1.5 秒，问题没解决**。报告已重写：`reports/hub-drop-20261226/` |
 | 2026-12-27 | Hub 掉线：重启验证 | 用户同意后不接 HDMI 重启（15:09）。这次启动里开机探测面板、桌面起来都不掉，关屏再亮屏 3 次（面板每次都真的断电再上电）也 **0 掉线**。**已验证：不接 HDMI 开机，面板上电不掉线**；掉线和“这次启动过程中接过 HDMI”有关。还没分清的是：开机时就接着才算还是开机后插上也算，以及 HDMI 留下的是什么状态。要用户插上 HDMI 再测 |
 | 2026-12-27 | Hub 掉线：HDMI 发送器单独工作不掉线 | 用户确认不接 HDMI 的启动里内屏有画面、键盘能用。同一个启动里用调试接口强制 HDMI 连接器“已连接”、用 xrandr 加自定义 1080p 模式，让 HDMI 发送器对着空气发信号（视频端口 0 ACTIVE），关屏亮屏 2 次 **0 掉线**；关掉输出后 2 次 0；恢复后 2 次 0。四组合起来（**已验证**）：掉线要“真实的显示器接着，并且 HDMI 在向它发信号”，发送器单独工作不留状态；那个状态在拔掉显示器后留到重启。下一步要用户把显示器插上再测 |
+| 2026-12-27 | **B-03 设备侧：网络、软件源、hold、ADB** | 动手前先在回复里说清改什么、怎么回来。`networkctl` 显示 wlan0 由 NetworkManager 管、networkd 里只剩一个过期的有线配置，`networkd-wait-online` 每次开机空等 20.3 秒后失败。挂了 150 秒自动恢复的任务再停用 networkd、它的 socket 和 wait-online：地址没变、DNS 正常、新 SSH 会话能连，取消任务；查过没有单元会在开机时把它拉回来。apt 的代理 `192.168.2.78:7890` 连不上，备份后挪走；之后发现中科大镜像对设备的所有请求都 403（构建机走另一条出口，是 200），把 Debian 和 Armbian 的源换到阿里云（备份在同目录），`apt-get update` 9 秒拉完 15.5 MB。四个 Rock 5B 包 `apt-mark hold`。ADB：`tyc4a-tuning` 1.7 把它改成默认关闭（`TYC4A_ADB` 开关，postinst 不再启用单元），装到设备后看到单元不自启、udev 式拉起只是空转。镜像构建脚本加了 hold 那一步，**没有重编镜像验证**。备份都在设备的 `/root/tyc4a-before-tuning-20261227/` |

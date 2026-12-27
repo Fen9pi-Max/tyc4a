@@ -233,6 +233,22 @@ rkdeveloptool reset
 
 内屏每次亮屏时，键盘和触摸板会断 1.5 秒左右：这块板子上面板一上电，键盘的 USB Hub 就掉线，半秒后回来。**还没有修**；试过的绕法（熄屏不断面板电）会让内屏不出图，已撤回。见 [`reports/hub-drop-20261226/`](../reports/hub-drop-20261226/README.md)。
 
+系统的几处设置不在调包里，设备上要手工做一遍（镜像构建脚本里已经带了禁用 networkd 和 hold 两项）：
+
+```sh
+# 网络只由 NetworkManager 管：停掉 systemd-networkd 和开机空等网络的那个服务（它要等满 20 秒才放弃）
+systemctl disable --now systemd-networkd-wait-online.service systemd-networkd.socket systemd-networkd.service
+# apt 能直连以后，把指向连不上的代理的那份配置挪走
+mkdir -p /root/tyc4a-before-tuning && mv /etc/apt/apt.conf.d/95proxy /root/tyc4a-before-tuning/
+# 重装这几个包会把错误的 U-Boot 写进 eMMC：hold 住，不卸载（卸载会跑它们的脚本）
+apt-mark hold linux-image-current-rockchip64 linux-dtb-current-rockchip64 linux-u-boot-rock-5b-current armbian-bsp-cli-rock-5b-current
+# ADB 默认是关的（tyc4a-tuning 1.7 起）；要打开：
+apt install adbd && sed -i 's/^TYC4A_ADB=.*/TYC4A_ADB=on/' /etc/default/tyc4a-tuning && systemctl restart tyc4a-adb
+```
+
+动 networkd 之前先确认 WiFi 确实是 NetworkManager 在管（`networkctl list` 里 wlan0 是 unmanaged），并且挂一个两分钟后自动恢复的任务再动手。
+软件源：这台设备所在的网络访问中科大镜像一律 403，换成了阿里云；别处不一定需要。
+
 ```sh
 # 内核（Linux 7.3）和部署包
 cd kernel-7.3 && scripts/prepare-tree.sh && scripts/make-config.sh && JOBS=8 scripts/build.sh stage
