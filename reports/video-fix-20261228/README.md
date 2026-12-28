@@ -4,7 +4,8 @@
 A 的产物和检查记在 [`kernel-7.3/README.md`](../../kernel-7.3/README.md) 的"2026-12-28"一节，**还没有上机**；
 B 和 D 这一天在设备上做完了，结论在这里。证据：[`evidence-gst.txt`](evidence-gst.txt)、
 [`chromium-summary.txt`](chromium-summary.txt)、[`chromium-off.txt`](chromium-off.txt)、[`chromium-on.txt`](chromium-on.txt)、
-[`chromium-off.log`](chromium-off.log)、[`chromium-on.log`](chromium-on.log)。
+[`chromium-off.log`](chromium-off.log)、[`chromium-on.log`](chromium-on.log)、
+[`chromium-vulkan-compositing.log`](chromium-vulkan-compositing.log)。
 
 设备：主线内核 7.3.7-tyc4a（12-26 编的那份，没有 VDPU346），Debian 13，Mesa 25.0.7，Chromium 156.0.8078.129。
 测量时桌面锁着、屏保盖着窗口，没人在屏幕前：**画面没有人看过**，这里的数字都是解码端、显示端的帧率和 CPU。
@@ -67,14 +68,21 @@ B 和 D 这一天在设备上做完了，结论在这里。证据：[`evidence-g
      （`video_decoder_pipeline.cc` 里那条 Linux 分支还留着 `TODO(wenst@) Test with full Chromium Browser`）。
 4. 管线报 5 次 `ImageProcessor error`，回落软解。
 
-Vulkan 那条路这一天没有试：设备上没有装 `mesa-vulkan-drivers`。按 Chromium 的逻辑，Vulkan 下 NV12 算可直接渲染，第 1 步就不会要转换器。
-Mesa 的文档（<https://docs.mesa3d.org/drivers/panfrost.html>）把 Mali-G52（Bifrost v7）列在 PanVK 的支持表里，Vulkan 1.3；
-并注明在支持还是实验性的 GPU 上驱动默认拒绝加载，要设 `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`。
-走这条路等于把 Chromium 的整套 GPU 栈换成 Vulkan，没有人在屏幕前看不了，留作下一步。
+Vulkan 路线当天下午也试了（`chromium-summary.txt` 第 4 节）。按 Chromium 的逻辑，Vulkan 下 NV12 算可直接渲染，第 1 步就不会要转换器。
+为实验装了 `mesa-vulkan-drivers` 25.0.7（里面有 G52 的 PanVK；Mesa 文档 <https://docs.mesa3d.org/drivers/panfrost.html> 把 G52 列为 Bifrost v7，
+并注明实验性的 GPU 上默认拒绝加载，要设 `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1`），两种组合都不行，试完已卸掉：
+
+| 组合 | 结果 |
+| --- | --- |
+| ANGLE 走 Vulkan（`--use-angle=vulkan`） | ANGLE 要求 Vulkan ≥ 1.1，PanVK 在 G52 上报的版本更低（`Internal Vulkan error (-9)`），GPU 进程初始化失败后退回软件 GL；没有硬解 |
+| 合成走 Vulkan、GL 不变（`--use-vulkan=native`） | NV12 确实被当作可渲染，转换器不再挂出，解码器直接建起 NV12；接着 GPU 进程给这帧建共享图像时找不到能处理 `Y_UV 420` 的 GL 后端（`Could not find SharedImageBackingFactory`），上下文丢失、GPU 进程崩溃，视频停在 0.8 秒报 `PIPELINE_ERROR_DECODE` |
+
+**结论**：在这套图形栈（X11、Mesa 25.0.7 的 Panfrost、Chromium 的 ANGLE）上，Chromium 的硬解不是参数能解决的：
+GL 这边导入不了 NV12，Vulkan 这边驱动版本不够。要等 Chromium 或 Mesa/ANGLE 的代码有变化。
 
 **调包怎么处理**：`tyc4a-tuning` 1.9 保留了开关 `TYC4A_CHROMIUM_HWDEC`，**默认 `off`**，原因写在 `/etc/chromium.d/zz-tyc4a-perf` 里。
 它只在存在主线内核的无状态解码器时才加参数（`tests/chromium-flags.sh` 在构建机上验过 7 种情况）。
-以后 Debian 的 Chromium 修了这两处，把开关改成 `on` 就行。
+以后 Chromium 或 Mesa/ANGLE 把这两处修好，把开关改成 `on` 就行。
 
 ## 这一天我自己的错（按时间）
 
@@ -85,9 +93,12 @@ Mesa 的文档（<https://docs.mesa3d.org/drivers/panfrost.html>）把 Mali-G52�
 3. GStreamer 包第一次编的时候补丁路径没处理（上游的前缀 `subprojects/gst-plugins-bad/`），13 分钟的依赖白等；第二次 `dch` 调了两次，
    版本号成了 `+tyc4a2`。两次都在装到设备之前发现。
 4. 设备上重装调包时被我手工改过的配置文件挡住，包在"已解开未配置"停了约一分钟，带 `--force-confnew` 重装后正常。
+5. 报告初稿里写"PanVK 在 2024 年去掉了对 G52 这一代（v6）的支持"，是凭记忆写的。查证后是两处都错：G52 是 Bifrost v7，PanVK 的支持表里有它。
+   已改正。所以 Vulkan 路线其实值得试——于是有了上面那两行。
 
 ## 下一步
 
 1. A 上机：从 TF 卡试启动带 VDPU346 的内核，需要人插卡；上机后用 `h265-1080p30/60` 两段片子量 `v4l2slh265dec`。
 2. C：Wayland 下的零拷贝显示，要人在设备前。
 3. 等用户：屏幕亮着时看 1080p60（`~/Videos/tyc4a-test/h264-1080p60.mp4`，用 Parole 放）是不是流畅；画面对不对。
+4. Chromium 的硬解：等上游（Chromium 的 V4L2 帧布局、NV12 的导入；或 PanVK 的版本），这里不再追。

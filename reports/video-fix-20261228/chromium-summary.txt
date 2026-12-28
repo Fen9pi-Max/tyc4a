@@ -85,3 +85,30 @@ An earlier measurement the same day said the flag left the video not playing wit
 a fault of the first version of the tool (it read the CPU time from the wrong fields of
 /proc/<pid>/stat and had the video muted, which stops decoding when the window is not visible).
 Withdrawn.
+
+======================================================================
+== 4. Vulkan, tried the same afternoon after mesa-vulkan-drivers 25.0.7-2+deb13u1 (PanVK for the G52) was installed for the experiment
+======================================================================
+Environment for both: PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1 (the driver refuses to load without it:
+"panvk is not a conformant Vulkan implementation, testing use only").
+
+-- ANGLE on Vulkan:
+     --enable-features=Vulkan,DefaultANGLEVulkan,PreferV4L2VideoAcceleration --use-angle=vulkan --use-vulkan=native
+   video playing (software), 36 frames/s through the <video>, CPU 250% (renderer 142%, GPU process 97%).
+   Log (the full log was overwritten by the next run; the lines, repeated for every GPU process start):
+     vk_renderer.cpp:2759 (initialize): ANGLE Requires a minimum Vulkan device version of 1.1
+     Display.cpp:1505 (initialize): ANGLE Display::initialize error 0: Internal Vulkan error (-9): The requested
+       version of Vulkan is not supported by the driver or is otherwise incompatible for implementation-specific reasons
+     gl_display.cc:613] eglInitialize Vulkan failed with error EGL_NOT_INITIALIZED
+     viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+   => the GPU process ends in software GL; no hardware decoding.
+
+-- Vulkan for compositing, GL left as it is (the wrapper's --use-angle=gles):
+     --enable-features=Vulkan,PreferV4L2VideoAcceleration --use-vulkan=native --disable-vulkan-surface
+   With a Vulkan context NV12 counts as renderable: no converter is inserted, the decoder is set up
+   directly (0 x 'ImageProcessor error'). Then the GPU process cannot make the frame into a shared
+   image (no backing factory for Y_UV 420 with GL usage), the context is lost, the GPU process
+   crashes and the video stops at 0.8 s with PIPELINE_ERROR_DECODE. CPU 0.9%.
+   Full log: chromium-vulkan-compositing.log
+
+mesa-vulkan-drivers was removed again after the experiment.

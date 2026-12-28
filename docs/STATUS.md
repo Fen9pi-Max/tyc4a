@@ -31,7 +31,7 @@
 视频（12-28）：GStreamer 的协商修复上了机——1080p 的 H.264 硬解不再逐帧拷贝（解码 33 → 90 帧/秒），
 **1080p60 本地播放从卡死变成能放**（屏幕上 37 帧/秒，剩下的是 X11 显示端的 CPU 拷贝，要换 Wayland）；
 H.265 解码器的内核补丁编出来了、**没有上机**（`kernel-7.3/patches/0007`–`0011`）；
-Chromium 的网页视频仍是软解，经 V4L2 硬解试过不行（Chromium 自己的转换器失败后回落），开关默认关。
+Chromium 的网页视频仍是软解，经 V4L2 硬解试过不行（Chromium 自己的转换器失败后回落），Vulkan 路线也试了两种，都不行；开关默认关。
 画面都还没有人看过（测量时桌面锁着）。数字和经过在 [`reports/video-fix-20261228/`](../reports/video-fix-20261228/README.md)，
 进度见 [`ADAPTATION.md`](ADAPTATION.md) 第五节。
 

@@ -1,0 +1,26 @@
+find: 无法恢复初始工作目录: /root: 权限不够
+[355222:355222:1228VERBOSE1:media/gpu/vaapi/vaapi_wrapper.cc:1750] GetHandle(): Either VADisplayStateSingleton::PreSandboxInitialization() hasn't been called or that method failed to find a suitable render node
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+[355222:355222:1228WARNING:sandbox/policy/linux/sandbox_linux.cc:405] InitializeSandbox() called with multiple threads in process gpu-process.
+[355222:355355:1228VERBOSE2:media/gpu/v4l2/v4l2_video_decoder.cc:185] V4L2VideoDecoder(): 
+[355222:355355:1228VERBOSE1:media/gpu/v4l2/v4l2_device.cc:129] Open(): No devices supporting H264 for type: 0
+[355222:355355:1228VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:470] InitializeBackend(): Using a stateless API for profile: h264 high and fourcc: S264
+[355222:355355:1228VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:589] SetupInputFormat(): Input (OUTPUT queue) Fourcc: S264
+[355222:355355:1228VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:627] AllocateInputBuffers(): Requesting: 17 OUTPUT buffers of type V4L2_MEMORY_MMAP
+[355222:355355:1228VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:778] SetExtCtrlsInit(): Setting EXT_CTRLS for H264
+[355222:355355:1228VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:660] SetupOutputFormat(): Output (CAPTURE queue) candidate: NV12
+[355222:355355:1228VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:1210] ContinueChangeResolution(): Requesting: 6 CAPTURE buffers of type V4L2_MEMORY_MMAP
+[355222:355222:1228ERROR:gpu/command_buffer/service/shared_image/shared_image_factory.cc:1101] Could not find SharedImageBackingFactory with params: usage: Gles2Read|RasterRead|DisplayRead, format: (Y_UV, 420, 8unorm, ExtSamplerOn), share_between_threads: 0, gmb_type: platform, size: 1920x1080, debug_label: MailboxVideoFrameConverter
+[1228/100749.361161:WARNING:third_party/crashpad/crashpad/snapshot/linux/exception_snapshot_linux.cc:264] fpsimd not found
+[355222:355222:1228ERROR:components/viz/service/gl/exit_code.cc:13] Restarting GPU process due to unrecoverable error. Context was lost.
+[355280:12:1228WARNING:media/mojo/clients/mojo_video_decoder.cc:481] DecoderStatus::5
+[355161:355161:1228ERROR:content/browser/gpu/gpu_process_host.cc:1044] GPU process exited unexpectedly: exit_code=8704
+[355161:355161:1228WARNING:content/browser/gpu/gpu_process_host.cc:1503] The GPU process has crashed 1 time(s)
+[355357:355357:1228VERBOSE1:media/gpu/vaapi/vaapi_wrapper.cc:1750] GetHandle(): Either VADisplayStateSingleton::PreSandboxInitialization() hasn't been called or that method failed to find a suitable render node
+WARNING: panvk is not a conformant Vulkan implementation, testing use only.
+[355357:355357:1228WARNING:sandbox/policy/linux/sandbox_linux.cc:405] InitializeSandbox() called with multiple threads in process gpu-process.
+[355161:355161:1228WARNING:content/browser/gpu/gpu_process_host.cc:1066] Reinitialized the GPU process after a crash. The reported initialization time was 600 ms
+[355280:1:1228WARNING:base/types/expected_internal.h:358] DecoderStatus::108
+[355280:1:1228WARNING:media/renderers/video_renderer_impl.cc:623] PipelineStatus::PIPELINE_ERROR_DECODE
+[355357:355357:1228ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[355357:355357:1228ERROR:gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.

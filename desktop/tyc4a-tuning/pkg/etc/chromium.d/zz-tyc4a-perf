@@ -44,7 +44,10 @@ unset _cache
 # (3655712 against 3133440 bytes for 1920x1088). It then falls back to
 # software decoding. The video plays, at the CPU cost it has without the
 # switch (about 240% of one core for 1080p30, measured with the window
-# covered). The other ANGLE backends do not help either.
+# covered). The other ANGLE backends do not help either, nor Vulkan:
+# on the G52 the PanVK driver is older than ANGLE requires, and with
+# only the compositor on Vulkan the GPU process cannot make the frame
+# into a shared image and crashes.
 #
 # The switch stays: should a later Chromium get this right, on is all it
 # takes. It only acts where such a decoder exists: a video device of the

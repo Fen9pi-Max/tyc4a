@@ -52,7 +52,8 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 
 所以 1.9 加的开关 `TYC4A_CHROMIUM_HWDEC` **默认 `off`**。开关只在存在主线内核的无状态解码器时才加参数，逻辑在
 `tests/chromium-flags.sh` 里验过。以后 Chromium 修了，改成 `on` 就行，下次启动 Chromium 生效。
-可能走得通的下一步是让 Chromium 走 Vulkan（Vulkan 下 NV12 可以直接渲染），要把整套 GPU 栈换掉，得人在设备前做。
+可能走得通的下一步没有了：Vulkan 路线当天也试了两种（为实验装过 `mesa-vulkan-drivers`，试完卸掉）——ANGLE 走 Vulkan 要 Vulkan 1.1 以上，
+PanVK 在 G52 上不到；合成走 Vulkan 时 NV12 可渲染了，但 GL 这边建不出这帧的共享图像，GPU 进程崩溃。要等 Chromium 或 Mesa/ANGLE 的代码有变化。
 
 ## 版本
 
