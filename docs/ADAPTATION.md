@@ -257,7 +257,7 @@ Hub 掉线仍是没解决的问题，见 [`reports/hub-drop-20261226/`](../repor
 | CPU 策略 | ondemand | **performance**；空闲后第一次启动快 10–12%（4 轮对照），空闲 21 °C | `tyc4a-tuning` 1.1，`/etc/default/cpufrequtils` |
 | GPU 最低频 | 没有 devfreq 节点 | **400 MHz** | `tyc4a-tuning` 的 udev 规则（`udevadm test` 命中） |
 | zram | 无 | **1.96 GB 交换**（系统自带的 `armbian-zram-config`） | 系统自带 |
-| 视频解码 | **没用上**，没有用户态 | **H.264 / MPEG2 / VP8 的硬解可用**（GStreamer `v4l2codecs`）：对齐 16 行的分辨率 1088p 115 帧/秒、CPU 几乎不占；**1080p 被元件的一步软件整帧拷贝拖慢**（39 帧/秒，占一个核，比软解还慢）。**H.265 / VP9 / AV1 没有驱动**，只能软解 | Debian 的 `gstreamer1.0-plugins-bad`；分析在 [`reports/vpu-7.3-20261226/`](../reports/vpu-7.3-20261226/README.md) |
+| 视频解码 | **没用上**，没有用户态 | **H.264 / MPEG2 / VP8 的硬解可用**（GStreamer `v4l2codecs`）：对齐 16 行的分辨率 1088p 115 帧/秒、CPU 几乎不占；**1080p 被元件的一步软件整帧拷贝拖慢**（39 帧/秒，占一个核，比软解还慢）。**H.265 / VP9 / AV1 没有驱动**，只能软解。**12-28：H.265 解码器（VDPU346）的驱动补丁 `0007`–`0011` 打进 7.3 并编出来了，产物，没有上机**；1080p 拷贝的上游修复正在往 Debian 的 GStreamer 包里回移 | Debian 的 `gstreamer1.0-plugins-bad`；分析在 [`reports/vpu-7.3-20261226/`](../reports/vpu-7.3-20261226/README.md)；VDPU346 见 [`kernel-7.3/README.md`](../kernel-7.3/README.md) 的"2026-12-28"一节 |
 | 本地播放器（Parole） | 没装播放器 | **1080p30 H.264 硬解满帧不丢**，播放进程 0.86 核；**1080p60 卡死**（解码端的拷贝和显示端的 X 软件拷贝各是一道坎） | Debian 的 parole；[`reports/player-20261227/`](../reports/player-20261227/README.md) |
 | Chromium 网页视频 | 软解 | 软解（GPU 合成和光栅化在硬件上） | 要厂商 MPP 内核驱动 + 特制 Chromium，没做 |
 | eMMC | 178 MB/s | 173 MB/s | — |
@@ -265,16 +265,15 @@ Hub 掉线仍是没解决的问题，见 [`reports/hub-drop-20261226/`](../repor
 | 桌面适配包 | — | `tyc4a-tuning` 1.4 装到设备：温度守卫、合盖息屏、声音默认设备、亮度键在跑（合盖和亮度键 12-26 晚才第一次真正生效，之前 ioctl 编码写反）；`tyc4a-adb` 失败（没有 `adbd`） | [`desktop/tyc4a-tuning/`](../desktop/tyc4a-tuning/README.md) |
 | 亮度键、合盖 | 没反应（键码是 F10/F11，也没人处理） | **注入验证通过**：亮度键每按一下 15/255，下限 6%、上限 100%；合盖关背光、开盖恢复，10 毫秒内。真实按键和真实合盖等用户试 | 内核补丁 `0006`；`tyc4a-tuning` 1.4 |
 
-还没做的，按值不值得排：
+还没做的，按值不值得排（12-28 用户定了顺序：A 内核打 VDPU346 → B 回移 GStreamer 修复 → D Chromium 开关；C Wayland 显示等人在设备前再做）：
 
-1. **视频里的 H.265**：最常见的高清片源，现在只能软解。三条路：
-   - 给主线的 rkvdec 驱动打 VDPU346 补丁（Christian Hewitt 的系列，没有合入主线）：只有 H.264 和 H.265 的硬解，最大 4096×2304，
-     比移植 MPP 小得多。这一条是 2026-12-26 按需求规格 v1.0 的调研补上的，仓库这边没有独立核对过，也没有试过。
-   - 把厂商的 MPP 驱动移植到 7.3（Z96A 的做法）：还有硬编和 VP9。和上一条互斥，两套驱动抢同一块硬件。
-   - 等主线有 RK3566 的 RKVDEC2。
-   不管走哪条，1080p 的那步软件拷贝（第 2 项）都还在。
-2. **1080p 硬解的那步软件拷贝**：改 GStreamer 的 `v4l2codecs` 元件（用裁剪元数据代替拷贝），或者走零拷贝的显示路径。上游的事。
-3. **Chromium 网页视频硬解**：依赖 1。
+1. **视频里的 H.265**：最常见的高清片源，现在只能软解。走的是第一条路：
+   - 给主线的 rkvdec 驱动打 VDPU346 补丁：**12-28 已做**（Daniel Golle 的系列第 6 版，5 个补丁，作为 `kernel-7.3/patches/0007`–`0011`，
+     编译、设备树校验、QEMU 冒烟都过，**没有上机**）。只有 H.264 和 H.265 的硬解，最大 4096×2304。
+   - 把厂商的 MPP 驱动移植到 7.3（Z96A 的做法）：还有硬编和 VP9。和上一条互斥，两套驱动抢同一块硬件。没做。
+   - 等主线有 RK3566 的 RKVDEC2：就是等上面那个系列合入。
+2. **1080p 硬解的那步软件拷贝**：上游 2026-11 修了（提交 `4360044a32f3`，1.28.9 起才有），Debian 13 的 1.26.2 没有。12-28 在做回移：在 Debian 13 的容器里带着这一个补丁重编 `gstreamer1.0-plugins-bad`。
+3. **Chromium 网页视频硬解**：不依赖 1 也能做（H.264 走 Hantro）：`--enable-features=PreferV4L2VideoAcceleration`，12-28 在做；H.265 的网页视频要等 1 上机。
 4. ~~超频~~：12-26 晚上机试过，在原厂 ATF 下不生效（时钟走 SCMI，固件不放行表外频率）。要超频先得动引导固件——这是给 U-Boot/ATF 那条线的新理由。
 5. 5.10 那一列的计划（给仓库 12-20 编的 5.10 内核换上 Panfrost 等）留作回到 5.10 时的参考，设备不再以 5.10 为主，没有做。
 
@@ -318,3 +317,4 @@ Hub 掉线仍是没解决的问题，见 [`reports/hub-drop-20261226/`](../repor
 | 2026-12-28 | **开机 28 秒确认；两处更正** | 屏蔽 getty 后再重启：systemd **28.1 秒**，登录界面 13.9 秒、网络 14.1 秒、温度守卫 27.9 秒启动。其中 13 秒是 `tyc4a-geoip-timezone` 联网查时区占的，它排在 `multi-user.target` 之前；`tyc4a-tuning` 1.8 把它改到目标之后（效果要在下次启动时量）。U-Boot 开机菜单的 30 秒超时用户决定先不改。**更正一**：之前写的“没有失败的服务”是打印命令把单元名截掉了，实际 `dnsmasq.service` 一直失败（53 端口被占，需求文档里记过的旧问题，不属本规格）。**更正二**：停用 networkd 让 `apt-daily-upgrade.service` 在定时器触发时失败（Armbian 的覆盖片段用 `systemd-networkd-wait-online` 做预步骤）；它停在预步骤、没有执行升级；已加覆盖片段改用 `nm-online`，设备上验证预步骤通过。镜像构建脚本加了同一份片段，没有重编验证。顺带修了调包的构建：回归测试留下的字节码缓存会让 `build.sh` 失败 |
 | 2026-12-28 | B-14 清理（部分） | 设备上 `/lib/modules` 里没有任何启动项使用的三个目录（`5.10.160-g13dab87d7491`、`5.10.160-g2532afe3ad9f`、`6.18.45-current-rockchip64`，4508 个文件）先打包成 `/root/tyc4a-before-tuning-20261227/old-modules-20261228.tar.xz`（52 MB，文件数逐个核对）再删；留着 `5.10.160+`（回退条目的内核）和 `7.3.7-tyc4a`（3495 个模块完整）。`/root` 下四个旧的 7.3 解包目录（各 213 MB）和旧版本的调包删掉。构建机上 11 月的 `tyc4a-diag-listen.service` 停用并删除。**没做**：`/boot` 里无关的内核文件（等决定 D14）、默认项去掉 `earlycon`（要改启动配置，用户说先不动引导这头） |
 | 2026-12-28 | **视频方案调研和实测** | 用户说看不出流畅度，让联网找方案。三路调研（解码端、显示端、H.265 与 Chromium）加设备实测，报告 `reports/video-plan-20261228/`。**1080p60 放不了是两处瓶颈**：(1) GStreamer 1.26.2 的 `v4l2codecs` 在码流带 `codec_data` 时、输出垫链上之前就协商，`has_videometa` 为假，裁剪的流逐帧软件拷贝（源码和设备日志都对上）；上游 2026-11 修了（MR 12917/12940），1.28.9 起才有，Debian 13 没有，回移约 40 行。显式管线绕不开，只有 `v4l2convert` 不拷贝但 RGA 更慢（24.6 对 29.6 帧/秒）。(2) X11 的显示走 CPU 拷贝，上限约 35 帧/秒；`glimagesink` 拿到的是硬件 GL 但只有 0.6–8 帧/秒，这个桌面上不可用。**H.265**：VDPU346 v6（5 个补丁）没进 7.3，打上即可，GStreamer 1.26.2 自带 `v4l2slh265dec`（以前文档说只能移植 MPP，不对）。**Chromium**：加 `PreferV4L2VideoAcceleration` 后日志显示无状态解码器对 `/dev/video1` 初始化成功。测试时屏保开着、窗口被盖住，一度以为这个桌面上 Chromium 不播视频，已撤回。方案 A（内核打 VDPU346）、B（回移 GStreamer 补丁）、C（Wayland 零拷贝显示）、D（Chromium 开关）**等用户定** |
+| 2026-12-28 | **A：内核加上 VDPU346（H.265 解码器），产物** | 用户定顺序 A → B → D。从 linux-rockchip 列表的网页存档取 Daniel Golle 系列 v6 的 5 个补丁（存档把 `@` 写成 " at "，拼 mbox 时还原），`git am` 到 7.3.7 的树上：第 4 个在 `rk356x-base.dtsi` 里和 Z96A 的 eDP PHY 节点撞了上下文，手工合；导出为 `kernel-7.3/patches/0007`–`0011`。增量编译通过（3495 个模块；`rockchip-vdec.ko` 认 `rockchip,rk3568-vdec`；dtb 里有 `vdec`、`vdec_mmu`、SRAM 三个节点，时钟 400 MHz）。检查：设备树绑定校验四个变体各 3 条已知 LED 告警、新节点没有报出，并做了对照（把解码器的 `clocks` 删掉再查，报出 3 条）；QEMU 冒烟通过；在临时目录里用基线源码包加 `patches/` 重建，树对象和开发树逐字节一致。**没有上机**：设备上跑的还是 12-26 的内核包（它的 `rockchip-vdec.ko` 不认这颗解码器）；上机要从 TF 卡试启动，需要人插卡，eMMC 的默认项没动。记在 [`kernel-7.3/README.md`](../kernel-7.3/README.md) 的"2026-12-28"一节 |
