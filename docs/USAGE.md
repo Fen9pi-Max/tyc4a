@@ -258,8 +258,25 @@ apt install adbd && sed -i 's/^TYC4A_ADB=.*/TYC4A_ADB=on/' /etc/default/tyc4a-tu
 软件源：这台设备所在的网络访问中科大镜像一律 403，换成了阿里云；别处不一定需要。
 
 本地播放器是 Parole（XFCE 自带，基于 GStreamer，默认走硬解）。mpv 和 VLC 在这个内核上只能软解。
-量视频路径：`tools/video/make-test-clips.sh` 生成测试片，`tools/video/playstats.py <文件> 20` 走 playbin 报告帧率、丢帧和 CPU，见 [tools/video/README.md](../tools/video/README.md)。
-现在的结果：1080p30 的 H.264 满帧；1080p60 放不了（解码端的整帧拷贝和显示端都有问题，见 [`reports/player-20261227/`](../reports/player-20261227/README.md)）。
+**Debian 13 自带的 GStreamer 1.26.2 有一个毛病**：1080p（编码高度 1088）的硬解要为每一帧做软件整帧拷贝，1080p60 放不了。
+设备上 2026-12-28 换成了带回移修复的包（`1.26.2-3+deb13u4+tyc4a1`，[`desktop/gst-plugins-bad-tyc4a/`](../desktop/gst-plugins-bad-tyc4a/README.md)）：
+
+```sh
+# 构建机上（第一次约 20 分钟，之后 4 分钟；产物在 out/）
+cd desktop/gst-plugins-bad-tyc4a && ./build.sh
+# 设备上：两个包必须一起装；Debian 的原版包留一份在设备上，退回去就是 dpkg -i 那两个
+apt-get download gstreamer1.0-plugins-bad libgstreamer-plugins-bad1.0-0    # 先留底（放进一个目录）
+dpkg -i gstreamer1.0-plugins-bad_1.26.2-3+deb13u4+tyc4a1_arm64.deb libgstreamer-plugins-bad1.0-0_1.26.2-3+deb13u4+tyc4a1_arm64.deb
+# Debian 以后更新这个源码包时 apt upgrade 会把它换掉，修复随之消失：重跑 build.sh 再装一遍
+```
+
+换过之后的结果：1080p60 的解码从 33 帧/秒到 90 帧/秒，经 playbin 放 1080p60 从卡死到屏幕上 37 帧/秒
+（剩下的是 XvImageSink 的 CPU 拷贝，换 Wayland 才能解决）；见 [`reports/video-fix-20261228/`](../reports/video-fix-20261228/README.md)。
+Chromium 的网页视频是软解，经 V4L2 硬解试过不行（同一个报告）。
+
+量视频路径：`tools/video/make-test-clips.sh` 生成测试片，`tools/video/playstats.py <文件> 20` 走 playbin 报告帧率、丢帧和 CPU，
+`tools/video/chromium-decode-test.sh` 量 Chromium，见 [tools/video/README.md](../tools/video/README.md)。
+12-27 的基线在 [`reports/player-20261227/`](../reports/player-20261227/README.md)。
 
 键盘和触摸板在**每次亮屏和开机时**会断 1.5 秒左右：内核每次给内屏面板上电，键盘的 USB Hub 就掉线，半秒后回来。
 **还没有修**；试过的绕法（熄屏不断面板电）会让内屏不出图，已撤回。见 [`reports/hub-drop-20261226/`](../reports/hub-drop-20261226/README.md)。
@@ -271,6 +288,8 @@ cd kernel-7.3 && scripts/prepare-tree.sh && scripts/make-config.sh && JOBS=8 scr
 cd ../u-boot-mainline && scripts/prepare-tree.sh && JOBS=8 scripts/build.sh
 # 桌面适配包
 cd ../desktop/tyc4a-tuning && ./build.sh
+# 带着协商修复的 GStreamer 包（视频硬解 1080p 不再逐帧拷贝）
+cd ../gst-plugins-bad-tyc4a && ./build.sh
 # 整个镜像（XFCE）
 cd ../.. && ./build-mainline.sh --loader <原厂 loader@0x40.bin> --tarball <rootfs.tar.gz>
 ```

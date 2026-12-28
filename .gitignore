@@ -42,3 +42,6 @@ __pycache__/
 # 一键构建的缓存和产物
 /cache/
 /out/
+
+# 回编的 GStreamer 包：源码树、构建目录和产物
+/desktop/gst-plugins-bad-tyc4a/out/
