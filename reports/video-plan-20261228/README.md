@@ -76,6 +76,10 @@ Debian 13 里要用 labwc 做合成器。`kmssink` 能直接扫描输出，但�
 
   不加开关时日志里没有任何 V4L2 的行。GPU 进程要能读写 `/dev/video1` 和 `/dev/media0`，桌面用户在 `video` 组里，权限是够的。
 - **没验证的**：真正解码下去时的画面、CPU 和帧率。原因在下面。
+- **当天下午的更正：这个开关做不到硬解。** 量了播放才看到，上面那三行之后紧跟的是转换器失败
+  （`Importing NV12 buffers is not supported`、`Failed to map input FrameResource`），管线报错后回落软解，
+  CPU 和不加开关一样。本报告里凡是按“开关有效”推出来的话（方案 D 一行）都不成立。
+  经过和数字在 [`reports/video-fix-20261228/`](../video-fix-20261228/README.md)。
 - H.265：源码里 H.265 的无状态后端是编进去的（`enable_hevc_parser_and_hw_decoder`），等内核有了 H.265 解码器才能试。
 
 ### 我在测试里绕的弯（记下来，免得再犯）
@@ -92,7 +96,7 @@ Chromium 的“被遮挡的窗口降速”在起作用。无头模式下同一�
 | **A. 内核打 VDPU346**（任务 B-04） | 给 7.3.7 打那 5 个补丁，作为补丁 `0007` | H.265 硬解（需求里是“必须”）；H.264 也可以改走 rkvdec | 重编内核约 25 分钟；从 TF 卡试启动需要人在设备前插卡；解码出错时的 oops 是已知问题 | `gst-inspect-1.0 v4l2slh265dec`；用 `h265-1080p30/60` 两段测试片量帧率和 CPU |
 | **B. 回移 GStreamer 的协商修复** | 把 MR 12940（约 40 行）打到 Debian 的 1.26.2 源码包上重建 `gstreamer1.0-plugins-bad` | 去掉解码端的逐帧拷贝；1080p 省一个核的 CPU；60 帧的解码上限从 40 提到 100 以上 | 在构建机上编一个 Debian 包；之后 Debian 更新这个包时要跟着重打 | 日志里不再有“copying frames”；`1080p60` 用 `decrate.py` 量解码上限 |
 | **C. Wayland 会话做零拷贝显示**（任务 B-07） | 装 labwc，登录 XFCE 的 Wayland 会话，播放器用 `waylandsink` | 显示端的 CPU 拷贝，60 帧能满帧 | XFCE 的 Wayland 会话是实验性的，有些功能不工作；要人在设备前看 | 60 帧片子的帧率和 CPU |
-| **D. Chromium 开硬解** | 启动参数加 `--enable-features=PreferV4L2VideoAcceleration`（放进调包的 `/etc/chromium.d/`） | 网页视频 H.264 硬解 | 很小 | 桌面解锁后看画面、`chrome://gpu`、播放时占不占 `/dev/video1` |
+| **D. Chromium 开硬解**（下午实测：**不行**，回落软解；开关留在调包里，默认关。见 [`video-fix-20261228/`](../video-fix-20261228/README.md)） | 启动参数加 `--enable-features=PreferV4L2VideoAcceleration`（放进调包的 `/etc/chromium.d/`） | 网页视频 H.264 硬解 | 很小 | 桌面解锁后看画面、`chrome://gpu`、播放时占不占 `/dev/video1` |
 
 A 和 B、D 互不依赖。**只做 B 不做 C，1080p60 仍然到不了满帧**（显示端上限约 35 帧）。
 A 做完之后 H.264 可以选走 rkvdec，那时 B 的问题对 H.264 就绕开了——两边都做最稳。

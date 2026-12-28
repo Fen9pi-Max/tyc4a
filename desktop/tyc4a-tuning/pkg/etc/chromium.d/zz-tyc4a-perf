@@ -8,10 +8,8 @@
 # Then the HTTP cache goes to /run (memory) with a fixed size, so that
 # the eMMC is not written to while browsing.
 #
-# What is not here: hardware video decoding. The Chromium of the Z96A
-# image is a special build (+rkmpp) that goes through Rockchip's MPP,
-# and that needs the vendor MPP kernel driver; neither is available for
-# this kernel and this distribution. See README.md.
+# Then hardware video decoding through V4L2, where it works (off on
+# this Chromium, see below).
 
 # ANGLE on top of OpenGL ES, straight away. Left to itself Chromium first
 # tries ANGLE on desktop GL, which fails here (Mesa's Panfrost gives 3.1,
@@ -30,3 +28,38 @@ export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --disk-cache-size=268435456"
 export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --num-raster-threads=4"
 
 unset _cache
+
+# Hardware video decoding in Chromium: off, because it does not work
+# here yet. Measured on the board on 2026-12-28 with
+# tools/video/chromium-decode-test.sh of the tyc4a-opensource repository.
+#
+# Debian's Chromium has the stateless V4L2 decoder built in, but prefers
+# VA-API, and without a VA-API driver that is software decoding. With the
+# switch on it tries V4L2: the H.264 decoder of the mainline kernel
+# (/dev/video1, Hantro) is set up with NV12 output, and then Chromium
+# cannot hand the frames on. NV12 is not a format its GL path renders
+# directly on this Mesa/Panfrost stack, so it inserts a converter, and
+# both of its converters fail: the GL one cannot import NV12 buffers,
+# the CPU one is given a frame layout larger than the buffer
+# (3655712 against 3133440 bytes for 1920x1088). It then falls back to
+# software decoding. The video plays, at the CPU cost it has without the
+# switch (about 240% of one core for 1080p30, measured with the window
+# covered). The other ANGLE backends do not help either.
+#
+# The switch stays: should a later Chromium get this right, on is all it
+# takes. It only acts where such a decoder exists: a video device of the
+# mainline Hantro or rkvdec driver (hantro-vpu: H.264; rockchip-vdec:
+# H.264 and H.265, kernel patches 0007-0011). It takes effect at the
+# next start of Chromium.
+. /etc/default/tyc4a-tuning 2>/dev/null || true
+
+_hwdec=
+for _drv in /sys/class/video4linux/video*/device/driver; do
+	case "$(basename "$(readlink -f "$_drv" 2>/dev/null)")" in
+	hantro-vpu | rockchip-vdec) _hwdec=1 ;;
+	esac
+done
+if [ "${TYC4A_CHROMIUM_HWDEC:-off}" = on ] && [ -n "$_hwdec" ]; then
+	export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --enable-features=PreferV4L2VideoAcceleration"
+fi
+unset _hwdec _drv

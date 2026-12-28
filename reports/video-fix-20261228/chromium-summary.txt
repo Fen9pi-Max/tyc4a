@@ -1,0 +1,87 @@
+# Chromium 156.0.8078.129-1~deb13u1 on the device, 2026-12-28: video decode test
+# tool: tools/video/chromium-decode-test.sh; kernel 7.3.7-tyc4a; Mesa 25.0.7-2+deb13u1 (Panfrost); desktop locked, screensaver covering the window
+# clips: /home/z/Videos/tyc4a-test/h264-1080p30.mp4 in a looping <video> element
+
+======================================================================
+== 1. the package as shipped (tyc4a-tuning 1.9, TYC4A_CHROMIUM_HWDEC=off): software decoding
+======================================================================
+################ device as installed: switch off
+== flags of the browser process: from /etc/chromium.d first, then the ones this test adds
+== the video, from the window title
+  10 s: T pos=8.2s paused=false frames=246 dropped=6 1920x1080 vis=visible
+  20 s: T pos=19.7s paused=false frames=591 dropped=13 1920x1080 vis=visible
+  frames a second between the two: 34
+== decoder, from the log (0 x 'ImageProcessor error')
+VERBOSE1:media/gpu/vaapi/vaapi_wrapper.cc:1750] GetHandle(): Either VADisplayStateSingleton::PreSandboxInitialization() hasn't been called or that method failed to find a suitable render nod
+== CPU time of the browser processes between the two moments
+  149.5%  total, 10 processes (100% is one core)
+  136.1%  renderer  pid 343709
+    5.9%  browser   pid 343586
+    4.2%  gpu       pid 343657
+    3.1%  utility   pid 343738
+log kept as /run/user/1000/tyc4a-chromium-last.log
+
+======================================================================
+== 2. the same run with --enable-features=PreferV4L2VideoAcceleration: V4L2 decoder set up, converters fail, falls back to software
+======================================================================
+################ switch on (flag given by hand)
+== flags of the browser process: from /etc/chromium.d first, then the ones this test adds
+== the video, from the window title
+  10 s: T pos=8.2s paused=false frames=248 dropped=10 1920x1080 vis=visible
+  20 s: T pos=19.5s paused=false frames=585 dropped=37 1920x1080 vis=visible
+  frames a second between the two: 33
+== decoder, from the log (5 x 'ImageProcessor error')
+VERBOSE1:media/gpu/vaapi/vaapi_wrapper.cc:1750] GetHandle(): Either VADisplayStateSingleton::PreSandboxInitialization() hasn't been called or that method failed to find a suitable render nod
+VERBOSE2:media/gpu/v4l2/v4l2_video_decoder.cc:185] V4L2VideoDecoder(): 
+VERBOSE1:media/gpu/v4l2/v4l2_device.cc:129] Open(): No devices supporting H264 for type: 0
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:470] InitializeBackend(): Using a stateless API for profile: h264 high and fourcc: S264
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:589] SetupInputFormat(): Input (OUTPUT queue) Fourcc: S264
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:627] AllocateInputBuffers(): Requesting: 17 OUTPUT buffers of type V4L2_MEMORY_MMAP
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:778] SetExtCtrlsInit(): Setting EXT_CTRLS for H264
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:660] SetupOutputFormat(): Output (CAPTURE queue) candidate: NV12
+ERROR:media/gpu/chromeos/gl_image_processor_backend.cc:313] Importing NV12 buffers is not supported
+VERBOSE2:media/gpu/chromeos/libyuv_image_processor_backend.cc:127] CreateWithTaskRunner(): 
+VERBOSE2:media/gpu/chromeos/libyuv_image_processor_backend.cc:233] CreateWithTaskRunner(): LibYUVImageProcessorBackend created for converting from PortConfig(format:NV12, size:1920x1088, pla
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:1210] ContinueChangeResolution(): Requesting: 6 CAPTURE buffers of type V4L2_MEMORY_MMAP
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+WARNING:media/gpu/v4l2/v4l2_video_decoder_backend_stateless.cc:130] There is/are 2 pending CAPTURE queue buffers pending dequeuing. This might be fine or a problem depending on the destructi
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+== CPU time of the browser processes between the two moments
+  145.4%  total, 10 processes (100% is one core)
+  133.2%  renderer  pid 345314
+    5.1%  browser   pid 345198
+    4.2%  gpu       pid 345274
+    2.9%  utility   pid 345350
+log kept as /run/user/1000/tyc4a-chromium-last.log
+
+======================================================================
+== 3. other runs the same day (summaries)
+======================================================================
+Flags given by hand            decoder tried       video            CPU of the browser processes, 10 s to 20 s
+                                                                       (renderer / GPU process / total; 100% is one core)
+
+none (software)                                    playing          187% / 37% / 238%
+PreferV4L2VideoAcceleration     V4L2 S264 -> NV12   playing          186% / 37% / 237%
+PreferV4L2... + --use-angle=default                 same failures  playing          181% / 36% / 231%
+PreferV4L2... + --use-angle=gl    not tried        playing          152% / 87% / 252%
+--use-angle=gl alone (control)   not tried          playing          151% / 92% / 256%   (run before the one above)
+none (software), later           -                  playing          136% /  6% / 150%   (run 1 above)
+PreferV4L2VideoAcceleration      V4L2, fails        playing          133% /  4% / 145%   (run 2 above)
+
+The share of the GPU process differs between periods (37% in the first, 4-6% later): the desktop
+changed state in between (screensaver, screen off). Within each period the pair with and without the
+flag is the same, which is the comparison that matters.
+
+An earlier measurement the same day said the flag left the video not playing with 0% CPU. That was
+a fault of the first version of the tool (it read the CPU time from the wrong fields of
+/proc/<pid>/stat and had the video muted, which stops decoding when the window is not visible).
+Withdrawn.

@@ -1,0 +1,15 @@
+################ device as installed: switch off
+== flags of the browser process: from /etc/chromium.d first, then the ones this test adds
+== the video, from the window title
+  10 s: T pos=8.2s paused=false frames=246 dropped=6 1920x1080 vis=visible
+  20 s: T pos=19.7s paused=false frames=591 dropped=13 1920x1080 vis=visible
+  frames a second between the two: 34
+== decoder, from the log (0 x 'ImageProcessor error')
+VERBOSE1:media/gpu/vaapi/vaapi_wrapper.cc:1750] GetHandle(): Either VADisplayStateSingleton::PreSandboxInitialization() hasn't been called or that method failed to find a suitable render nod
+== CPU time of the browser processes between the two moments
+  149.5%  total, 10 processes (100% is one core)
+  136.1%  renderer  pid 343709
+    5.9%  browser   pid 343586
+    4.2%  gpu       pid 343657
+    3.1%  utility   pid 343738
+log kept as /run/user/1000/tyc4a-chromium-last.log

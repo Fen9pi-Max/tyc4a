@@ -1,0 +1,38 @@
+################ switch on (flag given by hand)
+== flags of the browser process: from /etc/chromium.d first, then the ones this test adds
+== the video, from the window title
+  10 s: T pos=8.2s paused=false frames=248 dropped=10 1920x1080 vis=visible
+  20 s: T pos=19.5s paused=false frames=585 dropped=37 1920x1080 vis=visible
+  frames a second between the two: 33
+== decoder, from the log (5 x 'ImageProcessor error')
+VERBOSE1:media/gpu/vaapi/vaapi_wrapper.cc:1750] GetHandle(): Either VADisplayStateSingleton::PreSandboxInitialization() hasn't been called or that method failed to find a suitable render nod
+VERBOSE2:media/gpu/v4l2/v4l2_video_decoder.cc:185] V4L2VideoDecoder(): 
+VERBOSE1:media/gpu/v4l2/v4l2_device.cc:129] Open(): No devices supporting H264 for type: 0
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:470] InitializeBackend(): Using a stateless API for profile: h264 high and fourcc: S264
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:589] SetupInputFormat(): Input (OUTPUT queue) Fourcc: S264
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:627] AllocateInputBuffers(): Requesting: 17 OUTPUT buffers of type V4L2_MEMORY_MMAP
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:778] SetExtCtrlsInit(): Setting EXT_CTRLS for H264
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:660] SetupOutputFormat(): Output (CAPTURE queue) candidate: NV12
+ERROR:media/gpu/chromeos/gl_image_processor_backend.cc:313] Importing NV12 buffers is not supported
+VERBOSE2:media/gpu/chromeos/libyuv_image_processor_backend.cc:127] CreateWithTaskRunner(): 
+VERBOSE2:media/gpu/chromeos/libyuv_image_processor_backend.cc:233] CreateWithTaskRunner(): LibYUVImageProcessorBackend created for converting from PortConfig(format:NV12, size:1920x1088, pla
+VERBOSE1:media/gpu/v4l2/v4l2_video_decoder.cc:1210] ContinueChangeResolution(): Requesting: 6 CAPTURE buffers of type V4L2_MEMORY_MMAP
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+VERBOSE1:media/gpu/chromeos/video_decoder_pipeline.cc:1043] OnError(): ImageProcessor error
+WARNING:media/gpu/v4l2/v4l2_video_decoder_backend_stateless.cc:130] There is/are 2 pending CAPTURE queue buffers pending dequeuing. This might be fine or a problem depending on the destructi
+VERBOSE1:media/gpu/chromeos/libyuv_image_processor_backend.cc:281] ProcessFrame(): Failed to map input FrameResource
+== CPU time of the browser processes between the two moments
+  145.4%  total, 10 processes (100% is one core)
+  133.2%  renderer  pid 345314
+    5.1%  browser   pid 345198
+    4.2%  gpu       pid 345274
+    2.9%  utility   pid 345350
+log kept as /run/user/1000/tyc4a-chromium-last.log

@@ -28,9 +28,12 @@
 `tyc4a-lid-blank` 从 12-21 起因 ioctl 编码写反从未生效，也在 1.4 修掉；注入事件验证通过，真实按键、真实合盖、声音试听、HDMI 画面等用户确认。
 记在 [`reports/brightness-7.3-20261226/`](../reports/brightness-7.3-20261226/README.md)。
 同一个晚上还查到一个没解决的问题：内屏面板上电时键盘和触摸板的 USB Hub 会掉线 1.5 秒；试过的绕法（`tyc4a-tuning` 1.5，熄屏不断面板电）会让内屏亮屏后不出图，1.6 已撤回，**问题还没解决**：面板每一次上电（开机第 8 秒、每次亮屏）都掉线，接不接 HDMI 都一样，**原厂 5.10 内核上也是一样**（12-27 夜切过去实测：开机 1 次，亮屏 3/3），是板子自带的，见 [`reports/hub-drop-20261226/`](../reports/hub-drop-20261226/README.md)。
-视频（12-28）：H.264 1080p30 本地硬解满帧；1080p60 放不了，是 GStreamer 1.26.2 的一步软件整帧拷贝加 X11 的 CPU 拷贝两处瓶颈
-（[`reports/video-plan-20261228/`](../reports/video-plan-20261228/README.md)）。按用户定的顺序在做：**H.265 解码器的内核补丁已编出来、没有上机**
-（`kernel-7.3/patches/0007`–`0011`）；GStreamer 的上游修复在往 Debian 的包里回移；Chromium 的 V4L2 开关在做。进度见 [`ADAPTATION.md`](ADAPTATION.md) 第五节。
+视频（12-28）：GStreamer 的协商修复上了机——1080p 的 H.264 硬解不再逐帧拷贝（解码 33 → 90 帧/秒），
+**1080p60 本地播放从卡死变成能放**（屏幕上 37 帧/秒，剩下的是 X11 显示端的 CPU 拷贝，要换 Wayland）；
+H.265 解码器的内核补丁编出来了、**没有上机**（`kernel-7.3/patches/0007`–`0011`）；
+Chromium 的网页视频仍是软解，经 V4L2 硬解试过不行（Chromium 自己的转换器失败后回落），开关默认关。
+画面都还没有人看过（测量时桌面锁着）。数字和经过在 [`reports/video-fix-20261228/`](../reports/video-fix-20261228/README.md)，
+进度见 [`ADAPTATION.md`](ADAPTATION.md) 第五节。
 
 ## 两条内核线
 

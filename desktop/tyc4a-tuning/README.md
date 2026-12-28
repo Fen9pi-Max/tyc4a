@@ -1,9 +1,9 @@
 # tyc4a-tuning：桌面适配包
 
-记录时间 2026-12-21，2026-12-26 更新；作者 ZCode（GLM），执行端 user。
+记录时间 2026-12-21，2026-12-26、12-28 更新；作者 ZCode（GLM），执行端 user。
 
 把 Z96A 镜像里那一组 `z96a-*` 桌面适配，按 TYC4A 的硬件和 XFCE 桌面重做成一个 deb 包。
-**2026-12-26 晚装到了设备上**（主线 7.3 内核，现在是版本 1.8）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备、亮度键在跑；
+**2026-12-26 晚装到了设备上**（主线 7.3 内核，现在是版本 1.9）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备、亮度键在跑；
 等级实测的见下面"上机结果"，没验证的也列在那里。亮度键和合盖这一晚上查出来的问题、连同我自己的错，记在
 [`reports/brightness-7.3-20261226/`](../../reports/brightness-7.3-20261226/README.md)。
 
@@ -23,7 +23,7 @@ Z96A 镜像里的做法都读过原件，下面的实现是照着同样的机制
 | `z96a-adb` | `tyc4a-adb` | Type-C 口上的 ADB gadget，用 Debian 仓库的 `adbd`，不自带二进制 |
 | `z96a-geoip-timezone`（GNOME 的定位开关） | `tyc4a-geoip-timezone` | XFCE 没有那个开关，改成开机联网后设一次 |
 | `z96a-ensound`、`speaker-route.service`、wireplumber 的 lua | `tyc4a-audio`、`51-tyc4a-rk809-stereo.lua`、`51-tyc4a-bt-priority.lua` | 模拟输出强制立体声并当默认设备；蓝牙耳机连上时优先 |
-| `zz-z96a-perf` | `zz-tyc4a-perf` | Chromium：留用 `/dev/shm`，缓存放到内存里 |
+| `zz-z96a-perf` | `zz-tyc4a-perf` | Chromium：留用 `/dev/shm`，缓存放到内存里，ANGLE 走 GLES；V4L2 硬解的开关（默认关，见下面"Chromium 硬解"） |
 | `90-z96a-xdg-cache` | `90-tyc4a-xdg-cache` | 会话的缓存目录放到内存 |
 | `20-z96a-runtime-dir.conf` | `20-tyc4a-runtime-dir.conf` | `/run/user` 放宽到 1 GB |
 
@@ -38,15 +38,27 @@ Z96A 镜像里的做法都读过原件，下面的实现是照着同样的机制
 - **没能绕开“亮屏时键盘和触摸板断 1.5 秒”**。这块板子上内屏面板一上电，键盘的 USB Hub 就掉线；1.5 试过让面板熄屏时
   不断电，结果内屏亮屏时不出图，1.6 撤回。见 [`reports/hub-drop-20261226/`](../../reports/hub-drop-20261226/README.md)。
 
-### 没有做的：Chromium 硬解
+### Chromium 硬解：试过，默认关着
 
 Z96A 镜像的硬件解码是这样一条链：内核里带着**厂商的 MPP 驱动**（镜像的模块目录里有 `drivers/video/rockchip/mpp`，主线内核之外另编的），
 用户态是 `librockchip-mpp` 和 `libv4l-rkmpp`（Ubuntu PPA 的 noble 包），再加一个打了 `+rkmpp` 补丁的 Chromium（132）。
-TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有那两个包，Chromium 也没有那个构建。
-要做的话得把厂商驱动移植到 7.3、自己编 Chromium，排在后面。
+TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有那两个包，Chromium 也没有那个构建。那条路没有走。
+
+**12-28 试了另一条**：Debian 的 Chromium（156）自己带着无状态 V4L2 解码器，不需要 MPP。加
+`--enable-features=PreferV4L2VideoAcceleration` 之后，GPU 进程确实把 `/dev/video1`（主线的 Hantro，H.264）建起来、设成 NV12 输出，
+**但帧交不出去**：这个 GL 栈上 Chromium 不把 NV12 当可直接渲染的格式，要挂一个转换器，而它的两个转换器都失败
+（GL 的导入不了 NV12；CPU 的 LibYUV 拿到的帧布局比缓冲区大）。于是回落软解，视频照常放，CPU 和不加参数一样。
+换 ANGLE 后端也不行。经过、源码位置和证据在 [`reports/video-fix-20261228/`](../../reports/video-fix-20261228/README.md)。
+
+所以 1.9 加的开关 `TYC4A_CHROMIUM_HWDEC` **默认 `off`**。开关只在存在主线内核的无状态解码器时才加参数，逻辑在
+`tests/chromium-flags.sh` 里验过。以后 Chromium 修了，改成 `on` 就行，下次启动 Chromium 生效。
+可能走得通的下一步是让 Chromium 走 Vulkan（Vulkan 下 NV12 可以直接渲染），要把整套 GPU 栈换掉，得人在设备前做。
 
 ## 版本
 
+- **1.9**（2026-12-28）：`zz-tyc4a-perf` 加 Chromium 经 V4L2 硬解的开关，`/etc/default/tyc4a-tuning` 里的 `TYC4A_CHROMIUM_HWDEC`。
+  **默认关**：在设备上量过，加了参数解码器建得起来、帧交不出去，回落软解，和没加一样（见上面"Chromium 硬解"）。
+  开关留着，是为了 Chromium 修好之后改一个字就能用。
 - **1.8**（2026-12-28）：`tyc4a-geoip-timezone` 改到 `multi-user.target` 之后运行。它联网查时区要 13 秒，之前排在目标之前，
   开机“结束”和温度守卫的启动都被它拖到 28 秒；改完预计 15 秒上下，**要在下次启动时量**。
 - **1.7**（2026-12-27）：ADB 默认关闭（需求 D09、AP-21）。开关是 `/etc/default/tyc4a-tuning` 里的 `TYC4A_ADB`，默认 `off`：
@@ -79,8 +91,9 @@ TYC4A 上三样都没有：主线内核没有 MPP 驱动，Debian trixie 没有�
 ## 构建
 
 ```sh
-./build.sh                 # out/tyc4a-tuning_1.8_all.deb
+./build.sh                 # out/tyc4a-tuning_1.9_all.deb
 python3 tests/brightness-keys-loop.py     # 不用设备：用假设备跑亮度键服务的主循环
+sh tests/chromium-flags.sh                # 不用设备：Chromium 的开关和判断逻辑，7 种情况
 ```
 
 只有脚本和配置，任何 Debian/Ubuntu 机器上都能打包。打包前每个脚本都过一遍语法检查。
@@ -89,7 +102,7 @@ python3 tests/brightness-keys-loop.py     # 不用设备：用假设备跑亮度
 
 ```sh
 apt install adbd                       # 可选，ADB 用；默认是关的，见下面“ADB”
-dpkg -i --force-confnew tyc4a-tuning_1.8_all.deb   # 系统里已有 /etc/default/cpufrequtils 时要带 --force-confnew
+dpkg -i --force-confnew tyc4a-tuning_1.9_all.deb   # 系统里已有的配置文件被改过时要带 --force-confnew，否则 dpkg 停在提问上
 systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio tyc4a-brightness-keys
 ```
 
@@ -134,5 +147,5 @@ systemctl restart tyc4a-adb      # 或者把 Type-C 口重新插一次，udev �
 | `tyc4a-audio` | 在跑，日志：`ALSA default is card 1 (rockchiprk809co)`。12-26 晚放了两段测试音（扬声器、耳机）并录了一段回放，**听到什么等用户说**；驱动的插孔开关报"没插耳机"；麦克风底噪正常，单麦在左声道。wireplumber 规则里的节点名（`alsa_output.platform-rk809-*`）没有单独对过 |
 | `tyc4a-geoip-timezone` | 执行过一次；时区对不对没看 |
 | `tyc4a-adb` | **默认关闭**（1.7，需求 D09）：单元不自启，开关不是 `on` 时脚本什么都不做（已在设备上看到）。打开它的那条路**没有上机试过**。板子当 KVM 用（HID gadget）和 ADB 抢同一个控制器，那套脚本启动前要先 `systemctl stop tyc4a-adb` |
-| Chromium 参数 | **已上机**（带窗口，桌面用户 `z`）：默认参数下 GPU 进程已经用的是硬件（打开 `card1`、`renderD128`，Mesa 的 `libgallium`），但要先失败一次再退到 GLES；加 `--use-angle=gles` 后零报错。`glxgears` 在桌面上 79.5 FPS。**网页视频解码仍是软件的** |
+| Chromium 参数 | **已上机**（带窗口，桌面用户 `z`）：默认参数下 GPU 进程已经用的是硬件（打开 `card1`、`renderD128`，Mesa 的 `libgallium`），但要先失败一次再退到 GLES；加 `--use-angle=gles` 后零报错。`glxgears` 在桌面上 79.5 FPS。**网页视频解码是软件的**。12-28 试过经 V4L2 硬解：解码器建得起来、帧交不出去、回落软解，`tools/video/chromium-decode-test.sh` 量到加不加开关 CPU 都一样（约 240% 对 237%，窗口被盖住时）。开关默认关（1.9，已在设备上） |
 | 5.10 下 | 六个服务带了 `>=7` 的条件，**没有回到 5.10 验证过它们确实没跑**。`/etc/default/cpufrequtils` 是共用的，5.10 下也会变成 performance；原文件备份在设备的 `/root/tyc4a-before-tuning-20261226/` |

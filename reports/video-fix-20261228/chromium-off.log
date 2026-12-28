@@ -1,0 +1,17 @@
+find: 无法恢复初始工作目录: /root: 权限不够
+[343657:343657:1228VERBOSE1:media/gpu/vaapi/vaapi_wrapper.cc:1750] GetHandle(): Either VADisplayStateSingleton::PreSandboxInitialization() hasn't been called or that method failed to find a suitable render node
+[343657:343657:1228WARNING:sandbox/policy/linux/sandbox_linux.cc:405] InitializeSandbox() called with multiple threads in process gpu-process.
+[343586:343636:1228WARNING:dbus/exported_object.cc:302] Unknown method: message_type: MESSAGE_METHOD_CALL
+destination: org.mpris.MediaPlayer2.chromium.instance343586
+path: /org/mpris/MediaPlayer2
+interface: org.mpris.MediaPlayer2.Playlists
+member: GetPlaylists
+sender: :1.48
+signature: uusb
+serial: 418
+
+uint32_t 0
+uint32_t 5
+string "Played"
+bool true
+

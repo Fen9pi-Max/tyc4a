@@ -7,3 +7,9 @@ TYC4A_GEOIP=on
 # gives a shell on the laptop to anyone with a USB cable. On needs the
 # package adbd: apt install adbd
 TYC4A_ADB=off
+
+# Chromium decodes video in the hardware (V4L2, H.264): off or on. Off,
+# because it does not work with this Chromium yet: it falls back to
+# software decoding (see /etc/chromium.d/zz-tyc4a-perf). Takes effect at
+# the next start of Chromium.
+TYC4A_CHROMIUM_HWDEC=off
