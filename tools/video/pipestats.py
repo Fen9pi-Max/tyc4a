@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Explicit pipeline: filesrc ! qtdemux ! h264parse ! v4l2slh264dec ! <converter> ! fpsdisplaysink.
 
-    pipestats.py <file> <seconds> [converter element]     default converter: v4l2convert; "" = none
+    pipestats.py <file> <seconds> [converter element]     default converter: v4l2convert; "" = none;
+                                                                  "sink=NAME" wraps NAME as the video sink
 
 Prints, every two seconds and as the total: frames that left the decoder, the
 frame rate at the sink and frames dropped per second (steady state), CPU of
@@ -75,11 +76,14 @@ sink = Gst.ElementFactory.make("fpsdisplaysink"); sink.set_property("text-overla
 for e in (src, demux, parse, dec, sink):
     pipeline.add(e)
 src.link(demux)
+if conv.startswith("sink="):                                  # wrap another sink inside fpsdisplaysink
+    sink.set_property("video-sink", Gst.ElementFactory.make(conv[5:]))
+    conv = ""
 parse.link(dec)
+sink.connect("fps-measurements", measured)
 chain = [dec]
 if conv:
     c = Gst.ElementFactory.make(conv); pipeline.add(c); chain.append(c)
-sink.connect("fps-measurements", measured)
 sink.connect("element-added", lambda b, c: print("video sink in use:", c.get_factory().get_name(), flush=True))
 dec.get_static_pad("src").add_probe(Gst.PadProbeType.BUFFER, count)
 demux.connect("pad-added", lambda d, p: p.link(parse.get_static_pad("sink")) if p.get_current_caps() and p.get_current_caps().get_structure(0).get_name().startswith("video/") else None)
