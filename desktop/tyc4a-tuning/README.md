@@ -3,7 +3,7 @@
 记录时间 2026-12-21，2026-12-26、12-28 更新；作者 ZCode（GLM），执行端 user。
 
 把 Z96A 镜像里那一组 `z96a-*` 桌面适配，按 TYC4A 的硬件和 XFCE 桌面重做成一个 deb 包。
-**2026-12-26 晚装到了设备上**（主线 7.3 内核，现在是版本 1.9）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备、亮度键在跑；
+**2026-12-26 晚装到了设备上**（主线 7.3 内核，现在是版本 1.10）：性能策略、GPU 最低频、温度守卫、合盖息屏、声音默认设备、亮度键在跑；
 等级实测的见下面"上机结果"，没验证的也列在那里。亮度键和合盖这一晚上查出来的问题、连同我自己的错，记在
 [`reports/brightness-7.3-20261226/`](../../reports/brightness-7.3-20261226/README.md)。
 
@@ -57,6 +57,9 @@ PanVK 在 G52 上不到；合成走 Vulkan 时 NV12 可渲染了，但 GL 这边
 
 ## 版本
 
+- **1.10**（2026-12-29）：串口登录服务的波特率钉在 1500000（`serial-getty@ttyS2.service.d/10-baud.conf`）。
+  系统自带的启动参数是“只在 115200…9600 这几个速率里保留现有速率，否则回到 9600”：开机第一次能保住控制台的 1500000，
+  登录失败一次、服务重启之后就变成 9600，和串口网页终端（1500000）对不上，全是乱码。**上机已验证**（见下面"串口"）。
 - **1.9**（2026-12-28）：`zz-tyc4a-perf` 加 Chromium 经 V4L2 硬解的开关，`/etc/default/tyc4a-tuning` 里的 `TYC4A_CHROMIUM_HWDEC`。
   **默认关**：在设备上量过，加了参数解码器建得起来、帧交不出去，回落软解，和没加一样（见上面"Chromium 硬解"）。
   开关留着，是为了 Chromium 修好之后改一个字就能用。
@@ -92,7 +95,7 @@ PanVK 在 G52 上不到；合成走 Vulkan 时 NV12 可渲染了，但 GL 这边
 ## 构建
 
 ```sh
-./build.sh                 # out/tyc4a-tuning_1.9_all.deb
+./build.sh                 # out/tyc4a-tuning_1.10_all.deb
 python3 tests/brightness-keys-loop.py     # 不用设备：用假设备跑亮度键服务的主循环
 sh tests/chromium-flags.sh                # 不用设备：Chromium 的开关和判断逻辑，7 种情况
 ```
@@ -147,6 +150,7 @@ systemctl restart tyc4a-adb      # 或者把 Type-C 口重新插一次，udev �
 | 键盘的 USB Hub | **没解决**：内屏面板上电时键盘和触摸板的 USB Hub 掉线，半秒后回来，所以每次亮屏断 1.5 秒左右。和 HDMI 的关系没查清；1.5 的绕法让内屏不出图，1.6 撤回。见 [`reports/hub-drop-20261226/`](../../reports/hub-drop-20261226/README.md) |
 | `tyc4a-audio` | 在跑，日志：`ALSA default is card 1 (rockchiprk809co)`。12-26 晚放了两段测试音（扬声器、耳机）并录了一段回放，**听到什么等用户说**；驱动的插孔开关报"没插耳机"；麦克风底噪正常，单麦在左声道。wireplumber 规则里的节点名（`alsa_output.platform-rk809-*`）没有单独对过 |
 | `tyc4a-geoip-timezone` | 执行过一次；时区对不对没看 |
+| 串口登录服务（`serial-getty@ttyS2`） | **1.10 已上机**：波特率钉在 1500000，服务重启两次后仍是 1500000；从构建机的串口网页服务发回车，板子应答登录提示符。之前登录失败一次后就变成 9600，全是乱码（12-29 用户在串口上登录失败时暴露） |
 | `tyc4a-adb` | **默认关闭**（1.7，需求 D09）：单元不自启，开关不是 `on` 时脚本什么都不做（已在设备上看到）。打开它的那条路**没有上机试过**。板子当 KVM 用（HID gadget）和 ADB 抢同一个控制器，那套脚本启动前要先 `systemctl stop tyc4a-adb` |
 | Chromium 参数 | **已上机**（带窗口，桌面用户 `z`）：默认参数下 GPU 进程已经用的是硬件（打开 `card1`、`renderD128`，Mesa 的 `libgallium`），但要先失败一次再退到 GLES；加 `--use-angle=gles` 后零报错。`glxgears` 在桌面上 79.5 FPS。**网页视频解码是软件的**。12-28 试过经 V4L2 硬解：解码器建得起来、帧交不出去、回落软解，`tools/video/chromium-decode-test.sh` 量到加不加开关 CPU 都一样（约 240% 对 237%，窗口被盖住时）。开关默认关（1.9，已在设备上） |
 | 5.10 下 | 六个服务带了 `>=7` 的条件，**没有回到 5.10 验证过它们确实没跑**。`/etc/default/cpufrequtils` 是共用的，5.10 下也会变成 performance；原文件备份在设备的 `/root/tyc4a-before-tuning-20261226/` |

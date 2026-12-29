@@ -29,6 +29,12 @@ rm -f /etc/udev/rules.d/91-tyc4a-panel-power.rules /usr/local/bin/tyc4a-panel-po
 for d in /sys/devices/platform/*edp*/aux-*edp; do
 	[ -e "$d/power/control" ] && echo auto > "$d/power/control"
 done
+# The serial console on the SD card pads, 1500000 baud from 1.10 on (the
+# drop-in for serial-getty@ttyS2). Under 5.10 that getty does not exist.
+# Start it again with the new rate, unless someone is logged in on it.
+if systemctl -q is-active serial-getty@ttyS2.service && ! who | grep -q ' ttyS2'; then
+	systemctl try-restart serial-getty@ttyS2.service >/dev/null 2>&1 || true
+fi
 
 echo "tyc4a-tuning: the services start at the next boot, or with:"
 echo "  systemctl restart tyc4a-thermal-guard tyc4a-lid-blank tyc4a-audio tyc4a-brightness-keys"

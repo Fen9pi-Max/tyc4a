@@ -33,6 +33,7 @@ import select
 import subprocess
 import sys
 import queue
+import termios
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -55,33 +56,57 @@ spam_started_at = 0.0
 
 
 # ---------------------------------------------------------------- 串口层
+# 端口设置: 1500000, 8N1, raw. raw 里已经关了回显和 XON/XOFF 流控。
+PORT_SETTINGS = [BAUD, "cs8", "-cstopb", "-parenb", "raw", "-echo"]
+
+
+def set_port(dev):
+    """把串口设成本服务要的样子。返回是否成功。"""
+    try:
+        subprocess.run(["stty", "-F", dev] + PORT_SETTINGS, check=True,
+                       capture_output=True, timeout=2)
+        return True
+    except Exception as e:
+        print(f"[serial] stty {dev} failed: {e}", flush=True)
+        return False
+
+
 def find_dev():
     """返回应使用的串口: 优先沿用当前设备(重扫描会 stty 干扰别的适配器);
     否则扫描 /dev/ttyUSB*, 返回第一个能 stty 成功的 (适配器重插后编号可能变)"""
     if current_dev and os.path.exists(current_dev):
         return current_dev
     for dev in sorted(glob.glob("/dev/ttyUSB*")):
-        try:
-            subprocess.run(["stty", "-F", dev, BAUD, "cs8", "-cstopb",
-                            "-parenb", "raw", "-echo"], check=True,
-                           capture_output=True, timeout=2)
+        if set_port(dev):
             return dev
-        except Exception:
-            continue
     return None
 
 
 def open_serial():
-    """打开串口并配好 termios; 失败则循环重试(适配器可能被拔插/换编号)"""
+    """打开串口并配好 termios; 失败则循环重试(适配器可能被拔插/换编号)
+
+    每次打开都重新设置端口, 沿用原来的设备名时也一样: 适配器拔掉再插上后,
+    内核给新设备的是默认设置 (9600 波特, 熟模式: 回显、行缓冲、XON/XOFF 流控)。
+    2026-12-29 就是这样: 适配器重插, 这里直接沿用了设备名、没有再 stty, 于是
+    收到的东西变成另一个波特率下的乱码, 板子发来的横幅被回显回板子 (登录名成了
+    "Armbian ... ttyS2"), 流控还把输出挂起, 页面上敲什么都发不出去。"""
     global serial_fd, current_dev
     while True:
         dev = find_dev()
         if dev:
+            if not set_port(dev):
+                time.sleep(2)
+                continue
             try:
                 fd = os.open(dev, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+                # 流控关掉之后, 之前被 XOFF 挂起的输出不会自己恢复
+                try:
+                    termios.tcflow(fd, termios.TCOON)
+                except OSError:
+                    pass
                 serial_fd = fd
                 current_dev = dev
-                print(f"[serial] using {dev} @{BAUD}", flush=True)
+                print(f"[serial] using {dev} @{BAUD}, port settings applied", flush=True)
                 return fd
             except OSError:
                 pass
