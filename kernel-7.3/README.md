@@ -75,7 +75,7 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
 | `scripts/dt-check.sh` | 把四个变体的设备树对着内核里的绑定校验一遍 |
 | `scripts/smoke-test.sh` | 在 QEMU 里把安装脚本、内核、initramfs 和守卫从头走一遍，见下 |
 | `scripts/smoke-test-card.sh` | 同上，走的是从 TF 卡试启动那条路：救援卡改成试启动卡、新内核装到卡上、从带分区表的卡启动两次、再退回去 |
-| `deploy/make-rescue-sd.sh` | 用设备启动分区里的 5.10 内核做一张救援卡镜像：原厂 U-Boot 先看 SD 卡，插着卡就起 5.10 |
+| `deploy/make-rescue-sd.sh` | 用设备启动分区里的 5.10 内核做一张救援卡镜像（128 MB）：原厂 U-Boot 先看 SD 卡，插着卡就起 5.10。`--also <启动项>` 再把一个启动项原样放到卡的菜单里，比如 eMMC 上那个 7.3 的条目；2026-12-29 做了一张带两个启动项的，用来自救一次起不来的设备（见 `out/` 之外的记录：调包试启动之后设备不联网也看不到串口）。**卡的这条路还没有在板子上试过** |
 
 不要绕过这些脚本直接在 `build/` 里跑 `make`：少了 `LOCALVERSION=`，内核版本串会多一个 `+`，编出来的模块就对不上目录名。
 `build.sh` 和 `dt-check.sh` 都会检查这一点。
@@ -125,7 +125,7 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
 | `initramfs/init` | 新的 initramfs：在设备现有那份（带着 busybox）后面追加一个只含它的 cpio。第一件事就是数启动次数；试启动期间把内核日志写到启动分区的 `7P3-boot.log` |
 | `trial-guard.sh`、`tyc4a-7p3-trial.service` | 真实根里的那一半：`--set-default` 之后开一个 20 分钟的计时器，不 `--confirm` 就回到旧内核 |
 | `make-test-sd.sh` | 在设备上运行：把卡槽里的救援卡改成试启动卡（5.10 的救援条目，留出放新内核的地方） |
-| `make-rescue-sd.sh` | 在构建机上运行：用设备启动分区的副本做救援卡镜像 |
+| `make-rescue-sd.sh` | 在构建机上运行：用设备启动分区的副本做救援卡镜像；`--also <启动项>` 加第二个启动项 |
 | `tyc4a-rtw88.conf` | WiFi 关掉深度省电（Z96A 也这么做） |
 | `usbdisk-gadget.sh` | U 盘 gadget，运行时找 USB 设备控制器（5.10 和这边的名字不同） |
 | `check-kernel.sh` | 上机之后的体检表：逐项报告外设在跑着的内核下的状态，只读 |
