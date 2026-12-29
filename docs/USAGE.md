@@ -299,7 +299,9 @@ cd ../.. && ./build-mainline.sh --loader <原厂 loader@0x40.bin> --tarball <roo
 
 ```sh
 # 构建机上：救援卡镜像，写到 TF 卡上（dd if=... of=/dev/sdX bs=4M conv=fsync），插进卡槽开机就是 5.10
-kernel-7.3/deploy/make-rescue-sd.sh <设备启动分区的副本>
+#   --also linux-7.3.7-tyc4a 把 eMMC 上那个 7.3 的启动项也放进卡的菜单（2026-12-29 做了一张这样的）
+#   这条路在板子上还没试过；写卡前先转储卡上原有的东西
+kernel-7.3/deploy/make-rescue-sd.sh <设备启动分区的副本> [--also <启动项>]
 
 # 设备上，5.10 系统里，卡留在卡槽，在解开部署包的目录里：
 ./make-test-sd.sh /dev/mmcblk1                        # 救援卡改成试启动卡：还是 5.10 的救援条目，留出放新内核的地方
@@ -311,6 +313,13 @@ mount /dev/mmcblk1p1 /mnt && less /mnt/7P3-boot.log
 
 守卫的规则见 [`kernel-7.3/README.md`](../kernel-7.3/README.md)。新内核确认能启动之后，才用 `./install-kernel.sh --set-default`（不带 `--boot`）
 把 eMMC 的默认项切过去。
+
+已装好的内核只换设备树时还有一条不动启动分区的路：`kernel-7.3/deploy/kexec-trial.sh`（kexec，会话到点自动重启回原样）。
+**2026-12-28 用过一次，没做成**：会话起来了但进不去。再用之前先读 [`reports/kexec-trial-20261228/`](../reports/kexec-trial-20261228/README.md)：
+要有两条进得去的路，并且串口要验证过能发。
+
+这台 Armbian 的 `/var/log` 在内存里，每天和正常关机时才写进 eMMC。设备被断电后要查“断电前发生了什么”，先看
+`/var/log.hdd` 里最后落盘到哪一刻，别指望日志是完整的。
 
 ## 救砖
 

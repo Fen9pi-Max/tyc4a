@@ -11,7 +11,8 @@
   报同样的几项，外加用了哪些视频设备。第三个参数：不给是 `v4l2convert`（走板上的 RGA），空串是不加转换元件，
   `sink=glimagesink` 这样是换 fpsdisplaysink 里面的视频输出。
 - `decrate.py <文件> <下游链> [秒数]`：关掉时钟，量解码器每秒最多能出多少帧。下游链里可以带属性，如 `"videoconvert ! fakesink sync=false"`。
-  窗口要比片子短：片子放完了还在计时，数字就偏低（20 秒的 1080p30 片子有 600 帧，解码上了 90 帧/秒之后 8 秒窗口就放完了）。
+  文件名以 `h265-` 开头就用 `h265parse` 和 `v4l2slh265dec`，其余用 H.264 的；H.265 的解码器元件只在系统里有对应驱动时才注册，
+  没有就报“no element”。片子在窗口内放完了就按放到结尾算，并注明；另外报告解码器有没有打过“copying frames”。
 - `chromium-decode-test.sh [片段] [给 Chromium 的其它参数]`：Chromium 放一个片段（网页里的 `<video>`，循环），
   报告视频是否在放、每秒过了多少帧（从窗口标题里读）、日志里走了哪个解码器、浏览器进程占的 CPU。经 `/usr/bin/chromium` 启动，
   所以 `/etc/chromium.d` 里桌面适配包放的东西是生效的；第二个参数给空串、后面的参数就是加给 Chromium 的。
