@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: (GPL-2.0-or-later OR BSD-2-Clause)
+/*
+ * The vdpu346 video decoder of RK3566/RK3568 as an overlay, for a device
+ * tree that is running already.
+ *
+ * These are the three nodes that patches/0010 and patches/0011 add to
+ * rk356x-base.dtsi, word for word. The kernel on the device was built
+ * before those patches, and the patches change nothing but the device
+ * tree and one module file (rockchip-vdec.ko): with this overlay and
+ * that module the board has what the new kernel package would have given
+ * it, without anything on the boot partition being touched. The overlay
+ * lives in memory, a reboot takes it back.
+ *
+ * The tree of the board has to carry __symbols__ for "cru" and "power",
+ * as every tree built with the kernel does; scripts/make-vdec-overlay.sh
+ * checks that against the tree of the board.
+ */
+/dts-v1/;
+/plugin/;
+
+/* the reset ids are in the clock header too */
+#include <dt-bindings/clock/rk3568-cru.h>
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+#include <dt-bindings/power/rk3568-power.h>
+
+/ {
+	fragment@0 {
+		target-path = "/";
+
+		__overlay__ {
+			sram@fdcc0000 {
+				compatible = "mmio-sram";
+				reg = <0x0 0xfdcc0000 0x0 0xb000>;
+				ranges = <0x0 0x0 0xfdcc0000 0xb000>;
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				vdec_sram: codec-sram@0 {
+					reg = <0x0 0xb000>;
+					pool;
+				};
+			};
+
+			vdec: video-codec@fdf80100 {
+				compatible = "rockchip,rk3568-vdec";
+				reg = <0x0 0xfdf80100 0x0 0x100>,
+				      <0x0 0xfdf80200 0x0 0x500>,
+				      <0x0 0xfdf80700 0x0 0x100>;
+				reg-names = "link", "function", "cache";
+				interrupts = <GIC_SPI 91 IRQ_TYPE_LEVEL_HIGH>;
+				clocks = <&cru ACLK_RKVDEC>, <&cru HCLK_RKVDEC>,
+					 <&cru CLK_RKVDEC_CA>, <&cru CLK_RKVDEC_CORE>,
+					 <&cru CLK_RKVDEC_HEVC_CA>;
+				clock-names = "axi", "ahb", "cabac", "core", "hevc_cabac";
+				assigned-clocks = <&cru ACLK_RKVDEC>,
+						  <&cru CLK_RKVDEC_CORE>,
+						  <&cru CLK_RKVDEC_CA>,
+						  <&cru CLK_RKVDEC_HEVC_CA>;
+				assigned-clock-rates = <400000000>, <400000000>,
+						       <400000000>, <600000000>;
+				iommus = <&vdec_mmu>;
+				power-domains = <&power RK3568_PD_RKVDEC>;
+				resets = <&cru SRST_A_RKVDEC>, <&cru SRST_H_RKVDEC>,
+					 <&cru SRST_RKVDEC_CA>, <&cru SRST_RKVDEC_CORE>,
+					 <&cru SRST_RKVDEC_HEVC_CA>;
+				reset-names = "axi", "ahb", "cabac", "core", "hevc_cabac";
+				sram = <&vdec_sram>;
+			};
+
+			vdec_mmu: iommu@fdf80800 {
+				compatible = "rockchip,rk3568-iommu";
+				reg = <0x0 0xfdf80800 0x0 0x40>, <0x0 0xfdf80840 0x0 0x40>;
+				interrupts = <GIC_SPI 92 IRQ_TYPE_LEVEL_HIGH>;
+				clocks = <&cru ACLK_RKVDEC>, <&cru HCLK_RKVDEC>;
+				clock-names = "aclk", "iface";
+				power-domains = <&power RK3568_PD_RKVDEC>;
+				#iommu-cells = <0>;
+			};
+		};
+	};
+};

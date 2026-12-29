@@ -1,0 +1,145 @@
+# Evidence from the build host, 2026-12-29 23:3x. The tree of the board was taken from the device at 22:32
+# (/sys/firmware/fdt, boot of 19:12), saved here as board-running-20261229-2232.dtb.
+
+## sha256 of the input
+7a6e629fe6465e56cdad9cdbd8eeda0443deba07a1d08ef1962aa31b2c3b838f  out/vdec-overlay/board.dtb
+
+## symbols of the board's tree that the overlay names, and the nodes being absent
+		cru = "/clock-controller@fdd20000";
+		power = "/power-management@fdd90000/power-controller";
+nodes of the decoder in the tree of the board: 0
+
+## scripts/make-vdec-overlay.sh
+== 1. the overlay: dts/rk356x-vdec-overlay.dts
+  rk356x-vdec.dtbo: 2711 bytes, needs the symbols: cru power 
+== 2. dt-apply.ko, against the kernel in build/
+  dt-apply.ko: vermagic 7.3.7-tyc4a SMP preempt mod_unload aarch64, for the kernel of out/7.3.7-tyc4a
+== 3. the overlay on a copy of the tree of the board
+  checked: the board's tree is unchanged but for sram@fdcc0000, video-codec@fdf80100, iommu@fdf80800; they are those of the kernel build
+  symbols added: vdec, vdec_mmu, vdec_sram
+  dt-validate: the merged tree gets the same warnings as the tree of the board (21 known lines)
+== 4. that the check can fail
+  a changed clock rate:   differs from the tree of the kernel build: video-codec@fdf80100
+  a symbol the tree does not have: the merge fails (Failed to apply '/tmp/tyc4a-dtbo-OUfDGf/other-symbol.dtbo': FDT_ERR_NOTFOUND)
+== 5. the tree of the board, for the record
+  board.dtb: 126976 bytes, sha256 7a6e629fe6465e56...
+out: /root/tyc4a/tyc4a-opensource/kernel-7.3/out/vdec-overlay (rk356x-vdec.dtbo, dt-apply.ko, board.dtb, board.sha256)
+exit 0
+
+## scripts/smoke-test-dt-apply.sh
+== 1. two overlays and an initramfs
+== 2. the staged kernel in QEMU, once
+== 3. what the guest said
+  [init] kernel 7.3.7-tyc4a
+  [    1.690976] dt-apply: /unknown.dtbo was not applied: -EINVAL
+  [    1.730648] dt-apply: /unknown.dtbo was not applied: -EINVAL
+  insmod: can't insert '/dt-apply.ko': Invalid argument
+  [init] refused: the overlay that names a symbol the tree does not have
+  [    1.786671] dt-apply: no overlay given: insmod dt-apply.ko dtbo=<file.dtbo>
+  [    1.837453] dt-apply: no overlay given: insmod dt-apply.ko dtbo=<file.dtbo>
+  insmod: can't insert '/dt-apply.ko': Invalid argument
+  [init] refused: the module without an overlay
+  [    1.917792] dt-apply: /node.dtbo applied as overlay 3
+  [init] the node is in the live tree
+  [init] the platform device is there
+  [    2.164267] dt-apply: the overlay is taken back
+  [init] the node is gone
+  [init] the platform device is gone
+  [    1.690976] dt-apply: /unknown.dtbo was not applied: -EINVAL
+  [    1.730648] dt-apply: /unknown.dtbo was not applied: -EINVAL
+  [    1.786671] dt-apply: no overlay given: insmod dt-apply.ko dtbo=<file.dtbo>
+  [    1.837453] dt-apply: no overlay given: insmod dt-apply.ko dtbo=<file.dtbo>
+  [    1.917792] dt-apply: /node.dtbo applied as overlay 3
+  [    2.164267] dt-apply: the overlay is taken back
+  [init] result: PASS
+PASSED: dt-apply.ko applies an overlay to the staged kernel, makes its node and its device, and takes both back
+exit 0
+
+## deploy/vdec-trial.sh --pack
+trial.tar.gz: /root/tyc4a/tyc4a-opensource/kernel-7.3/out/vdec-overlay/trial.tar.gz (55713 bytes)
+  for Linux 7.3.7-tyc4a SMP preempt mod_unload aarch64, device tree out/vdec-overlay/board.dtb
+  sha256 d90ce5a4844836bf9f23428fe1e6cbc2a161c9f6abc3cab350276dc4a5abe3c5
+to the board: scp /root/tyc4a/tyc4a-opensource/kernel-7.3/out/vdec-overlay/trial.tar.gz root@<board>:/root/
+on the board: mkdir /root/tyc4a-vdec-trial && tar -xzf /root/trial.tar.gz -C /root/tyc4a-vdec-trial
+exit 0
+
+## the overlay, decompiled
+/dts-v1/;
+/plugin/;
+
+/ {
+
+	fragment@0 {
+		target-path = "/";
+
+		__overlay__ {
+
+			sram@fdcc0000 {
+				compatible = "mmio-sram";
+				reg = <0x00 0xfdcc0000 0x00 0xb000>;
+				ranges = <0x00 0x00 0xfdcc0000 0xb000>;
+				#address-cells = <0x01>;
+				#size-cells = <0x01>;
+
+				vdec_sram: codec-sram@0 {
+					reg = <0x00 0xb000>;
+					pool;
+					phandle = <0x02>;
+				};
+			};
+
+			vdec: video-codec@fdf80100 {
+				compatible = "rockchip,rk3568-vdec";
+				reg = <0x00 0xfdf80100 0x00 0x100 0x00 0xfdf80200 0x00 0x500 0x00 0xfdf80700 0x00 0x100>;
+				reg-names = "link", "function", "cache";
+				interrupts = <0x00 0x5b 0x04>;
+				clocks = <&cru>, <0x108>, <&cru>, <0x109>, <&cru>, <0x10a>, <&cru>, <0x10b>, <&cru>, <0x10c>;
+				clock-names = "axi", "ahb", "cabac", "core", "hevc_cabac";
+				assigned-clocks = <&cru>, <0x108>, <&cru>, <0x10b>, <&cru>, <0x10a>, <&cru>, <0x10c>;
+				assigned-clock-rates = <0x17d78400 0x17d78400 0x17d78400 0x23c34600>;
+				iommus = <&vdec_mmu>;
+				power-domains = <&power>, <0x0d>;
+				resets = <&cru>, <0x142>, <&cru>, <0x143>, <&cru>, <0x144>, <&cru>, <0x145>, <&cru>, <0x146>;
+				reset-names = "axi", "ahb", "cabac", "core", "hevc_cabac";
+				sram = <&vdec_sram>;
+				phandle = <0x03>;
+			};
+
+			vdec_mmu: iommu@fdf80800 {
+				compatible = "rockchip,rk3568-iommu";
+				reg = <0x00 0xfdf80800 0x00 0x40 0x00 0xfdf80840 0x00 0x40>;
+				interrupts = <0x00 0x5c 0x04>;
+				clocks = <&cru>, <0x108>, <&cru>, <0x109>;
+				clock-names = "aclk", "iface";
+				power-domains = <&power>, <0x0d>;
+				#iommu-cells = <0x00>;
+				phandle = <0x01>;
+			};
+		};
+	};
+
+	__symbols__ {
+		vdec_sram = "/fragment@0/__overlay__/sram@fdcc0000/codec-sram@0";
+		vdec = "/fragment@0/__overlay__/video-codec@fdf80100";
+		vdec_mmu = "/fragment@0/__overlay__/iommu@fdf80800";
+	};
+
+	__fixups__ {
+		cru = "/fragment@0/__overlay__/video-codec@fdf80100:clocks:0", "/fragment@0/__overlay__/video-codec@fdf80100:clocks:8", "/fragment@0/__overlay__/video-codec@fdf80100:clocks:16", "/fragment@0/__overlay__/video-codec@fdf80100:clocks:24", "/fragment@0/__overlay__/video-codec@fdf80100:clocks:32", "/fragment@0/__overlay__/video-codec@fdf80100:assigned-clocks:0", "/fragment@0/__overlay__/video-codec@fdf80100:assigned-clocks:8", "/fragment@0/__overlay__/video-codec@fdf80100:assigned-clocks:16", "/fragment@0/__overlay__/video-codec@fdf80100:assigned-clocks:24", "/fragment@0/__overlay__/video-codec@fdf80100:resets:0", "/fragment@0/__overlay__/video-codec@fdf80100:resets:8", "/fragment@0/__overlay__/video-codec@fdf80100:resets:16", "/fragment@0/__overlay__/video-codec@fdf80100:resets:24", "/fragment@0/__overlay__/video-codec@fdf80100:resets:32", "/fragment@0/__overlay__/iommu@fdf80800:clocks:0", "/fragment@0/__overlay__/iommu@fdf80800:clocks:8";
+		power = "/fragment@0/__overlay__/video-codec@fdf80100:power-domains:0", "/fragment@0/__overlay__/iommu@fdf80800:power-domains:0";
+	};
+
+	__local_fixups__ {
+
+		fragment@0 {
+
+			__overlay__ {
+
+				video-codec@fdf80100 {
+					iommus = <0x00>;
+					sram = <0x00>;
+				};
+			};
+		};
+	};
+};

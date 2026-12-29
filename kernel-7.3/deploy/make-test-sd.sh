@@ -1,4 +1,12 @@
 #!/bin/bash
+# DOES NOT WORK ON THIS BOARD (measured 2026-12-29, see
+# reports/sd-card-boot-20261229/): with the card this makes in the slot the
+# board still boots from the eMMC. The U-Boot on the eMMC has no pin
+# settings for the SD slot in its own device tree, so it cannot read the
+# card. No card at all is started while the eMMC holds a boot loader: the
+# boot ROM of the RK3566 tries the eMMC before the SD card (Pine64
+# Quartz64 documentation, Boot Order). Kept for the day there is a U-Boot
+# on the eMMC that can use the slot.
 # On the board, on the system that runs now, with the rescue card in the
 # SD slot: turn that card into the card the Linux 7.3 kernel is tried
 # from. Run as root, from the unpacked staging directory.

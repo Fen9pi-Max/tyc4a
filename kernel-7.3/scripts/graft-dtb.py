@@ -25,9 +25,12 @@ to be as in the running tree, and the grafted nodes, with their new phandle
 numbers put back, as in the built tree."""
 import os
 import re
-import subprocess
 import sys
 import tempfile
+
+# with python3 -I the directory of the script is not on the path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dtlib import LIST_PROPERTIES, decompile, parse, run_dtc
 
 args, dtc = [], "/root/tyc4a/tyc4a-opensource/kernel-7.3/build/scripts/dtc/dtc"
 argv = sys.argv[1:]
@@ -41,68 +44,8 @@ if len(args) != 3:
 running, built, out = args
 tmp = tempfile.mkdtemp(prefix="graft-dtb-")
 
-NODE_OPEN = re.compile(r"^\t*(?:(\w+): )?(\S+) \{$")
-PROPERTY = re.compile(r"^\t+(\S+) = (.*);$")
-# lists where a phandle comes first, then as many cells as the node it
-# points to asks for
-LIST_PROPERTIES = {"clocks": "clock-cells", "assigned-clocks": "clock-cells", "resets": "reset-cells",
-                   "power-domains": "power-domain-cells", "iommus": "iommu-cells", "sram": "sram-cells"}
-
-
-def run_dtc(fmt_in, fmt_out, src, dst):
-    r = subprocess.run([dtc, "-I", fmt_in, "-O", fmt_out, "-o", dst, src], capture_output=True, text=True)
-    if r.returncode:
-        sys.exit("dtc failed:\n" + r.stderr[-2000:])
-
-
-def decompile(dtb, name):
-    dts = os.path.join(tmp, name)
-    run_dtc("dtb", "dts", dtb, dts)
-    return open(dts).read()
-
-
-def parse(dts):
-    """Of a decompiled tree: for every top-level node its label and body
-    (the lines between its braces) as text; for every node its phandle by
-    number and its '#...-cells' properties, by path."""
-    phandles, cells_props, current = {}, {}, {}
-    stack, names, order = [], {}, []
-    top = None                     # the depth of the root node's children
-    for line in dts.split("\n"):
-        m = NODE_OPEN.match(line)
-        if m:
-            if not stack:
-                top = 2             # the root ("/ {") is depth 1
-            if len(stack) == top - 1:
-                # a top-level node opens: its body is everything up to its closing brace
-                order.append(m.group(2))
-                current = {"label": m.group(1), "lines": []}
-                names[m.group(2)] = current
-                stack.append(m.group(2))
-                continue
-            stack.append(m.group(2))
-        elif re.match(r"^\t*};$", line):
-            inner = len(stack) >= top        # the brace of a nested node: part of the body
-            stack.pop()
-            if not inner:
-                continue
-        elif not stack:
-            continue
-        path = "/" + "/".join(stack[1:])
-        if len(stack) >= top:
-            current["lines"].append(line)
-        m = PROPERTY.match(line)
-        if not m:
-            continue
-        if m.group(1) == "phandle":
-            phandles[int(m.group(2)[3:-1], 16)] = path
-        elif m.group(1).startswith("#") and m.group(1).endswith("-cells"):
-            cells_props.setdefault(path, {})[m.group(1)] = int(re.search(r"0x([0-9a-f]+)", m.group(2)).group(1), 16)
-    return {n: (names[n]["label"], "\n".join(names[n]["lines"])) for n in order}, phandles, cells_props
-
-
-run_dts = decompile(running, "running.dts")
-built_dts = decompile(built, "built.dts")
+run_dts = decompile(dtc, tmp, running, "running.dts")
+built_dts = decompile(dtc, tmp, built, "built.dts")
 run_blocks, run_ph, run_cells = parse(run_dts)
 built_blocks, built_ph, built_cells = parse(built_dts)
 used = {int(x, 16) for x in re.findall(r"phandle = <0x([0-9a-f]+)>;", run_dts)}
@@ -176,10 +119,10 @@ else:
     out_dts = out_dts[:-2] + grafted_text + "};\n"
 out_dts_path = os.path.join(tmp, "grafted.dts")
 open(out_dts_path, "w").write(out_dts)
-run_dtc("dts", "dtb", out_dts_path, out)
+run_dtc(dtc, "dts", "dtb", out_dts_path, out)
 
 # --- check its own work
-back_dts = decompile(out, "back.dts")
+back_dts = decompile(dtc, tmp, out, "back.dts")
 back_blocks, back_ph, _ = parse(back_dts)
 bad = []
 for name, block in run_blocks.items():

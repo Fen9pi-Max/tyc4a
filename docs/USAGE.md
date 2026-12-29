@@ -38,7 +38,7 @@
 | USB-A 转 USB-C **数据线** | 刷机和 MaskRom 救砖。插设备的 USB-C 口，USB-A 口是主机口，不能用来刷机 |
 | 功率足够的 USB-C 充电器（24 W 以上的 PD 头） | 供电不足时，负载一上来（点屏、USB 枚举、eMMC 上电）就会随机冻结 |
 | USB 网卡 | 板上没有以太网口 |
-| TF 卡 | 做救援卡 |
+| TF 卡 | 目前没有用：只放内核文件的卡这台机器不读，救援卡不成立（2026-12-29 实测，见 [`reports/sd-card-boot-20261229/`]） |
 | SD 卡槽转串口的小板（可选） | 全双工串口控制台，1500000 波特。代价是 SD 卡槽不能再用 |
 | HDMI 显示器和 USB 键盘（可选） | 本地看启动过程 |
 
@@ -298,9 +298,9 @@ cd ../.. && ./build-mainline.sh --loader <原厂 loader@0x40.bin> --tarball <roo
 新内核下 eMMC 不工作时标记文件和根分区都读不到，守卫数不了，设备就回不来了。**2026-12-29 更正：这条路实测不通。** 插着只放内核文件的卡，设备仍从 eMMC 启动——eMMC 上的 U-Boot 没给 SD 卡槽配引脚，读不到卡。现在没有可用的救援卡，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)。
 
 ```sh
-# 构建机上：救援卡镜像，写到 TF 卡上（dd if=... of=/dev/sdX bs=4M conv=fsync），插进卡槽开机就是 5.10
+# 构建机上：救援卡镜像，写到 TF 卡上（dd if=... of=/dev/sdX bs=4M conv=fsync）。原以为插进卡槽开机就是 5.10——不生效，见上面
 #   --also linux-7.3.7-tyc4a 把 eMMC 上那个 7.3 的启动项也放进卡的菜单（2026-12-29 做了一张这样的）
-#   这条路在板子上还没试过；写卡前先转储卡上原有的东西
+#   2026-12-29 在板子上试过：不生效。写卡前先转储卡上原有的东西
 kernel-7.3/deploy/make-rescue-sd.sh <设备启动分区的副本> [--also <启动项>]
 
 # 设备上，5.10 系统里，卡留在卡槽，在解开部署包的目录里：
@@ -311,11 +311,23 @@ reboot
 mount /dev/mmcblk1p1 /mnt && less /mnt/7P3-boot.log
 ```
 
-只是设备树不同（内核 Image 不变）时更简单：做一张试启动卡，默认项是“已装的内核 + 新设备树”。
-eMMC 上什么都不写，拔卡即回原样。卡用的是 SD 卡槽那几个焊盘，串口的线要摘掉，试的时候只有 SSH。
+只是设备树不同（内核 Image 不变）时，**不用卡**：把新节点做成设备树覆盖，运行中加进正在跑的设备树，不用再启动一次。
+不写启动分区、不装模块，卸载或重启就回原样。（下面的试启动卡 12-29 实测不生效，留着备查。）
 
 ```sh
-kernel-7.3/deploy/make-trial-sd.sh <设备启动分区的副本> <新设备树.dtb>   # 构建机上，然后 dd 到卡上
+# 构建机上。<设备的设备树.dtb> 是从设备上取的 /sys/firmware/fdt：ssh root@192.168.68.77 'cat /sys/firmware/fdt' > board.dtb
+kernel-7.3/scripts/make-vdec-overlay.sh board.dtb          # 编覆盖文件和 dt-apply.ko，并核对；产物在 kernel-7.3/out/vdec-overlay/
+kernel-7.3/deploy/vdec-trial.sh --pack board.dtb           # 打成 trial.tar.gz，拷到设备的 /root/
+kernel-7.3/scripts/smoke-test-dt-apply.sh                  # 不用设备：QEMU 里试 dt-apply.ko
+
+# 设备上，root：
+mkdir /root/tyc4a-vdec-trial && tar -xzf /root/trial.tar.gz -C /root/tyc4a-vdec-trial
+/root/tyc4a-vdec-trial/vdec-trial.sh --check      # 只读：内核版本对不对、设备树里符号在不在、现在有什么
+/root/tyc4a-vdec-trial/vdec-trial.sh --apply      # 加覆盖，再加载新的解码器模块
+/root/tyc4a-vdec-trial/vdec-trial.sh --measure    # v4l2slh265dec 在不在；h265 1080p30/60 的帧率
+/root/tyc4a-vdec-trial/vdec-trial.sh --takeback   # 撤掉；重启也一样回原样
+
+kernel-7.3/deploy/make-trial-sd.sh <设备启动分区的副本> <新设备树.dtb>   # 试启动卡：构建机上做，dd 到卡上。12-29 实测这张卡不生效
 ```
 
 守卫的规则见 [`kernel-7.3/README.md`](../kernel-7.3/README.md)。新内核确认能启动之后，才用 `./install-kernel.sh --set-default`（不带 `--boot`）

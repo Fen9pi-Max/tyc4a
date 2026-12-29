@@ -99,6 +99,7 @@ GL 这边导入不了 NV12，Vulkan 这边驱动版本不够。要等 Chromium �
 ## 下一步
 
 1. A 上机：从 TF 卡试启动带 VDPU346 的内核，需要人插卡；上机后用 `h265-1080p30/60` 两段片子量 `v4l2slh265dec`。
+   （12-29 实测：卡这条路不通；改走设备树覆盖，见 [`../vdec-overlay-20261229/`](../vdec-overlay-20261229/README.md)。）
 2. C：Wayland 下的零拷贝显示，要人在设备前。
 3. 等用户：屏幕亮着时看 1080p60（`~/Videos/tyc4a-test/h264-1080p60.mp4`，用 Parole 放）是不是流畅；画面对不对。
 4. Chromium 的硬解：等上游（Chromium 的 V4L2 帧布局、NV12 的导入；或 PanVK 的版本），这里不再追。

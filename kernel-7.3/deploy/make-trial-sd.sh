@@ -2,9 +2,10 @@
 # DOES NOT WORK ON THIS BOARD (measured 2026-12-29, see
 # reports/sd-card-boot-20261229/): with this card in the slot the board still
 # boots from the eMMC. The U-Boot on the eMMC has no pin settings for the SD
-# slot in its own device tree, so it cannot read the card. A card is only read
-# that carries a Rockchip loader at LBA 64, and that the BootROM starts by
-# itself. Kept for the day there is a U-Boot that can use the slot.
+# slot in its own device tree, so it cannot read the card. No card at all is
+# started while the eMMC holds a boot loader: the boot ROM of the RK3566
+# tries the eMMC before the SD card (Pine64 Quartz64 documentation, Boot
+# Order). Kept for the day there is a U-Boot on the eMMC that can use the slot.
 # Make a trial card image: the kernel that is installed on the eMMC, once
 # with a new device tree, started from the SD card slot. For when only the
 # device tree differs (and modules that are loaded by hand).

@@ -42,12 +42,26 @@ sdmmc0: mmc@fe2b0000 {
 就是这一下。它的控制台在 UART2 **M0**（`uart2m0_xfer`，GPIO0_C0/C1），不在 SD 焊盘上，
 所以这两件事不冲突——只是卡槽在它手里是坏的。
 
-Z96A 的 Armbian 镜像能从 SD 卡启动，走的是另一条路：卡的 LBA 64 起有 Rockchip 的引导程序，
-由 BootROM 直接启动，不经过 eMMC 上这个 U-Boot。这里做的卡只有内核文件，BootROM 不认它。
+**还有一层更前面的原因（有证据：别人的文档，没有在这块板子上单独做实验）：RK3566 的 BootROM 先试 eMMC，后试 SD 卡。**
+Pine64 Quartz64（同样是 RK3566）的文档“Boot Order”一节写明：BootROM 找有效引导块的顺序是 SPI NOR → SPI NAND → eMMC → SD 卡，
+都没有才进 USB（Maskrom）。barebox 的 RK3568 文档是同一回事：启动顺序不可配置，别的介质上有有效的引导程序就不进 Maskrom，
+要从 SD 启动就得把 eMMC 弄开路（EV 板上有按键，Quartz64 要拔 eMMC 模块）。Armbian 论坛里 Station M2（RK3566）的用户也是：
+eMMC 上有系统，SD 卡就不启动。所以只要 eMMC 上有引导程序，**卡里放什么 BootROM 都不读**，和卡里是内核文件还是完整镜像无关。
 
-**没排除的一种可能**：串口适配器的线当时是否全部摘掉。板子 TX 那根肯定摘了（开机日志没有上串口）；
-适配器 TX → 板子 RX（DAT1）那根如果还接着，卡也用不了。不过设备树这一条和每次开机都有的那句
-消息互相印证，是最站得住的解释。
+**2026-12-29 更正**：这里原来写的是“Z96A 的 Armbian 镜像能从 SD 卡启动，因为卡上有 Rockchip 的引导程序，BootROM 直接启动”。
+那是没验证过的说法，按上面的资料它是错的：那种镜像能从卡启动，只能在 eMMC 上还没有引导程序的时候（第一次刷机）。
+
+两层叠起来：BootROM 从 eMMC 起 → eMMC 上的 U-Boot 轮到试 SD 卡（`boot_targets` 里排第一）→ 它的设备树没给卡槽配引脚，读不到 → 回到 eMMC。
+所以在这块板子上，**任何只靠“插卡”的办法都不成立**。要让卡槽有用，只有两条路：换一个给卡槽配了引脚的 U-Boot
+（BootROM 仍然从 eMMC 起，但这个 U-Boot 会先读卡——写进 eMMC 就是下面第 3 条），或者把 eMMC 的引导区擦掉（破坏性的，退路只有 Maskrom）。
+
+串口适配器的线当时摘没摘干净，已经不重要：BootROM 不看卡，U-Boot 这一层又不配引脚，两种情况结果一样。
+（板子 TX 那根肯定摘了：开机日志没有上串口。）
+
+资料（2026-12-29 查的）：
+- Pine64 Quartz64 文档，Boot Order：<https://pine64.org/documentation/Quartz64/_full>
+- barebox，RK35xx：<https://www.barebox.org/doc/latest/boards/rk35xx.html>
+- Armbian 论坛，Station P2 / M2：<https://forum.armbian.com/topic/18852-board-bring-up-station-p2-rk3568-m2-rk3566/page/3>
 
 ## 这意味着什么
 
@@ -56,7 +70,7 @@ Z96A 的 Armbian 镜像能从 SD 卡启动，走的是另一条路：卡的 LBA 
 2. **现在没有救援卡。** 动 eMMC 的引导区或默认启动项，出了问题只能进 Maskrom（要拆机）。
    所以在有一条验证过的退路之前，**不要动 eMMC 的引导区和默认启动项**。
 3. 要让卡槽有用，得换一个给 SD 卡槽配了引脚的 U-Boot——比如本仓库为 TYC4A 编的主线 FIT
-   （`u-boot-mainline/`）。但把它写进 eMMC 本身就是需要退路的那一步；先有鸡还是先有蛋。
+   （`u-boot-mainline/`）：BootROM 还是先从 eMMC 起，但这个 U-Boot 会先读卡。把它写进 eMMC 本身就是需要退路的那一步；先有鸡还是先有蛋。
    可能的路：先在构建机上把 FIT 和启动顺序验到底；写入前后都转储比对；人在设备前，
    万一失败用 Maskrom（`rkdeveloptool`，USB）救。这要用户决定。
 

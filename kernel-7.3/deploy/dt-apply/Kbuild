@@ -1,0 +1,3 @@
+# The module that applies a device tree overlay at run time, built by
+# scripts/make-vdec-overlay.sh against build/ (out of tree, nothing lands here).
+obj-m += dt-apply.o

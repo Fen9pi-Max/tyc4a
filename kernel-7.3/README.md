@@ -75,7 +75,7 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
 | `scripts/dt-check.sh` | 把四个变体的设备树对着内核里的绑定校验一遍 |
 | `scripts/smoke-test.sh` | 在 QEMU 里把安装脚本、内核、initramfs 和守卫从头走一遍，见下 |
 | `scripts/check-wdt-keep.sh` | 不用设备：`wdt-keep.py` 里的两个 ioctl 请求号和内核头文件算出来的是否一致（编一个小程序对照） |
-| `scripts/smoke-test-card.sh` | 同上，走的是从 TF 卡试启动那条路：救援卡改成试启动卡、新内核装到卡上、从带分区表的卡启动两次、再退回去 |
+| `scripts/smoke-test-card.sh` | 同上，走的是从 TF 卡试启动那条路：救援卡改成试启动卡、新内核装到卡上、从带分区表的卡启动两次、再退回去。（**这条路在板子上不成立**：2026-12-29 实测，只放内核文件的卡它不读，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)）它检验的是脚本，不是板子从卡启动这件事 |
 | `deploy/make-rescue-sd.sh` | 用设备启动分区里的 5.10 内核做一张救援卡镜像（128 MB）：做出来的卡**在这块板子上不生效**（2026-12-29 实测，插着卡仍从 eMMC 启动：eMMC 上的 U-Boot 没给 SD 卡槽配引脚，读不到卡，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)）。`--also <启动项>` 再把一个启动项原样放到卡的菜单里，比如 eMMC 上那个 7.3 的条目；2026-12-29 做了一张带两个启动项的，用来自救一次起不来的设备（见 `out/` 之外的记录：调包试启动之后设备不联网也看不到串口）。**卡的这条路还没有在板子上试过** |
 
 不要绕过这些脚本直接在 `build/` 里跑 `make`：少了 `LOCALVERSION=`，内核版本串会多一个 `+`，编出来的模块就对不上目录名。
@@ -111,7 +111,7 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
   initramfs 在 QEMU 里启动真实的内核三次（virt 机型，没有根文件系统）。三次都走到 initramfs 的 init，守卫数到 1、2，
   第三次把默认项改回 `serial-v6`、删掉标记。这证明内核能起、两段归档拼起来的 initramfs 用的是新 init、守卫在真内核上管用；
   板子上的驱动它一点也没碰。
-- **从 TF 卡试启动的全程**（`smoke-test-card.sh`，2026-12-26）：eMMC 和 TF 卡都是回环设备。标签不对的卡被 `make-test-sd.sh` 拒绝；
+- **从 TF 卡试启动的全程**（`smoke-test-card.sh`，2026-12-26）（**这条路在板子上不成立**：2026-12-29 实测，只放内核文件的卡它不读，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)）。eMMC 和 TF 卡都是回环设备。标签不对的卡被 `make-test-sd.sh` 拒绝；
   救援卡（分区 63 MB、卡 256 MB）被重写成覆盖整卡的分区，上面的三个文件和 eMMC 的逐字节相同；`install-kernel.sh --boot <卡的分区>
   --set-default` 把新内核装到卡上，守卫的单元指向卡的分区；真内核在 QEMU 里从这张带分区表的卡启动两次，守卫在卡上数到 2，
   `7P3-boot.log` 写在卡上；`--set-default=previous` 把卡退回救援条目。同样没有碰板子上的驱动。
@@ -127,11 +127,12 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
 | `trial-guard.sh`、`tyc4a-7p3-trial.service` | 真实根里的那一半：`--set-default` 之后开一个 20 分钟的计时器，不 `--confirm` 就回到旧内核 |
 | `make-test-sd.sh` | 在设备上运行：把卡槽里的救援卡改成试启动卡（5.10 的救援条目，留出放新内核的地方） |
 | `make-rescue-sd.sh` | 在构建机上运行：用设备启动分区的副本做救援卡镜像；`--also <启动项>` 加第二个启动项 |
-| `make-trial-sd.sh` | 在构建机上运行：做一张**试启动卡**——已装的内核带新设备树从 SD 卡启动（默认项），卡上另有“已装的内核 + 旧设备树”和 5.10 救援两项。设计上拔卡即回 eMMC，eMMC 上什么都不写。**2026-12-29 晚做了一张并插上试了：设备仍从 eMMC 启动，卡不生效**（原因见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)）；**从 SD 卡先启动这件事在板子上还没验证过，这张卡是第一次** |
-| `kexec-trial.sh`、`kexec-trial-session.sh`、`wdt-keep.py`、`tyc4a-kexec-trial.service` | 在设备上运行：已装好的内核带另一份设备树用 kexec 再启动一次，不动启动分区。会话到点自动重启回原样。**2026-12-28 用过一次，没做成**：会话起来了但进不去，见下面“2026-12-28–29”一节。再用之前先读那一节 |
+| `make-trial-sd.sh` | 在构建机上运行：做一张**试启动卡**——已装的内核带新设备树从 SD 卡启动（默认项），卡上另有“已装的内核 + 旧设备树”和 5.10 救援两项。设计上拔卡即回 eMMC，eMMC 上什么都不写。**2026-12-29 晚做了一张并插上试了：设备仍从 eMMC 启动，卡不生效**（原因见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)） |
+| `kexec-trial.sh`、`kexec-trial-session.sh`、`wdt-keep.py`、`tyc4a-kexec-trial.service` | 在设备上运行：已装好的内核带另一份设备树用 kexec 再启动一次，不动启动分区。**2026-12-28、12-29 试了三次，都没做成，不建议再用**：见下面“2026-12-28–29”一节 |
 | `tyc4a-rtw88.conf` | WiFi 关掉深度省电（Z96A 也这么做） |
 | `usbdisk-gadget.sh` | U 盘 gadget，运行时找 USB 设备控制器（5.10 和这边的名字不同） |
 | `check-kernel.sh` | 上机之后的体检表：逐项报告外设在跑着的内核下的状态，只读 |
+| `vdec-trial.sh`、`dt-apply/` | 在设备上运行：解码器的三个节点用设备树覆盖加进正在跑的系统，新的解码器模块从文件加载。不写启动分区、不装模块，`--takeback` 或重启即回。见下面“2026-12-29 夜”一节 |
 
 安装脚本还给 5.10 系统里七个专用服务（codec 通路、三色灯、Type-C 和 VBUS 的补丁、合盖休眠、WiFi 自愈）加一个
 `ConditionKernelVersion=<7` 的 drop-in：它们只在 5.10 内核下运行，脚本本身不动，回到 5.10 就恢复。
@@ -211,7 +212,7 @@ initramfs 相对 5.10 那份还改了两处：等 180 秒找不到根就重启�
   据此做了补丁 `0003`，全量重编过（Image `062eb696…`）。后来的串口日志显示内核根本没走到 eMMC 那一步，
   所以这个怀疑没有被证实，`0003` 是否必要还不知道。
 - 为了让下一次失败有日志可看，把试启动改成从 TF 卡走：`deploy/make-test-sd.sh`、`install-kernel.sh --boot`（守卫的两半都到卡上数次数）、
-  initramfs 把内核日志写到卡上的 `7P3-boot.log`。连同 `scripts/smoke-test-card.sh` 一起留着，以后从卡上试还用得上。
+  initramfs 把内核日志写到卡上的 `7P3-boot.log`。连同 `scripts/smoke-test-card.sh` 一起留着。（**这条路在板子上不成立**：2026-12-29 实测，只放内核文件的卡它不读，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)），这一套在板子上没有生效过。
 
 ### 第二次试启动（17:39，串口接通之后）：定位到 I2C0 中断风暴
 
@@ -345,7 +346,8 @@ I2C0 被交到内核手上时第 18 位是挂起的，清不掉，于是无限�
 
 - **没有上过机。** 设备上现在跑的是 12-26 17:46 编的那份（包的 sha256 `f645a2d6…`），它的 `rockchip-vdec.ko` 不认 `rk3568-vdec`，
   `/dev/video` 里只有 Hantro 解码器和编码器。
-- 上机的路：TF 卡试启动（`deploy/make-test-sd.sh`，需要人在设备前插卡），或者 kexec（`deploy/kexec-trial.sh`，见下一节）；eMMC 上的默认启动项没有动。
+- 上机的路：TF 卡试启动和 kexec 都试过了，都不成（见下面两节）。现在走的是**设备树覆盖**：运行中把三个节点加进设备树、换上新的 `rockchip-vdec.ko`，
+  不动启动分区，卸载或重启就回原样（见下面“设备树覆盖”一节）。eMMC 上的默认启动项没有动。
 - 上机后要量的：`gst-inspect-1.0 v4l2slh265dec` 在不在；`h265-1080p30/60` 两段测试片的帧率和 CPU；H.264 走 rkvdec 是否可用。
 - 用户态这边不用另装：GStreamer 1.26.2 的 `v4l2codecs` 插件按系统里实际有的解码设备动态注册元件（`plugin.c`），
   H.265 解码器的驱动一加载，`v4l2slh265dec` 就会出现；之前写的“已经带着”没说清这个条件。mpv 和 VLC（FFmpeg）用不上它。
@@ -375,6 +377,33 @@ I2C0 被交到内核手上时第 18 位是挂起的，清不掉，于是无限�
   断电结束的会话几乎不留日志。试启动的单元现在每分钟让 ramlog 落盘。平时排障也要记得这一条。
 - `panel-edp.c:829` 的内核告警正常启动里也有，不是 kexec 带来的。
 
+## 2026-12-29 夜：插着 TF 卡仍从 eMMC 启动；改走设备树覆盖
+
+**卡这条路不通。** 试启动卡（`make-trial-sd.sh`）插上、断电重启，设备起来了，但跑的是 eMMC 的设备树（没有解码器节点）。
+只读取出 eMMC 上的引导程序看：Armbian 的 U-Boot 2026.01，给 Z96A 编的，`boot_targets` 里 SD 卡确实排在最前，
+但它的设备树里 SD 卡槽没有 `pinctrl-0`、没有 `cd-gpios`——焊盘不切到 SD 功能，每次开机都有的
+`Card did not respond to voltage select -110` 就是它试卡失败。所以只放内核文件的卡它读不到，**现在没有救援卡**。
+经过和证据见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)。
+仓库里所有“插卡就从卡启动、拔卡就回 eMMC”的说法都已更正。
+
+**换一条路：设备树覆盖。** 五个补丁改的只是三个设备树节点和一个模块文件，内核 Image 是同一个文件——那就不用再启动一次：
+系统运行的时候把三个节点加进正在跑的那棵树，再从文件加载新的 `rockchip-vdec.ko`。内核配置里有 `CONFIG_OF_OVERLAY=y`，
+但没有 configfs 那种接口，所以配了一个小模块 `dt-apply.ko`。不写引导区、不写启动分区、不装模块，卸载或重启即回。
+
+| 文件 | 作用 |
+| --- | --- |
+| `dts/rk356x-vdec-overlay.dts` | 三个节点（`sram@fdcc0000`、`video-codec@fdf80100`、`iommu@fdf80800`），和补丁 0010、0011 逐字一致，做成覆盖；引用 `cru`、`power` 两个符号 |
+| `scripts/make-vdec-overlay.sh <设备的设备树.dtb>` | 编覆盖文件（cpp 参数和 `dtc -@` 和内核编自己的设备树一样）、对着 `build/` 编 `dt-apply.ko`，然后核对。产物在 `out/vdec-overlay/` |
+| `scripts/check-dtbo.py`、`scripts/dtlib.py` | 核对：用 `fdtoverlay` 把覆盖并到设备那棵树的副本上，要求其余节点一字不变，三个节点和内核构建产物的一样（按引用指向的节点比，不比 phandle 的编号和属性的顺序）。`dtlib.py` 是它和 `graft-dtb.py` 共用的读设备树代码 |
+| `deploy/dt-apply/dt-apply.c` | `insmod dt-apply.ko dtbo=<文件>`：读文件、调 `of_overlay_fdt_apply()`，`rmmod` 时撤掉。加不上就 `insmod` 失败，不留东西 |
+| `scripts/smoke-test-dt-apply.sh` | QEMU 里用 `out/<版本>` 那份 Image（和设备上的是同一个文件）试这个模块 |
+| `deploy/vdec-trial.sh` | 上机：`--pack` 在构建机上打成 `trial.tar.gz`；设备上 `--check`（只读）→ `--apply`（覆盖，再加载新的解码器模块）→ `--measure`（`v4l2slh265dec` 在不在，h265 片子的帧率）→ `--takeback`。文件放 `/root/tyc4a-vdec-trial/` |
+
+**构建机上验证到的**（[`reports/vdec-overlay-20261229/`](../reports/vdec-overlay-20261229/README.md)）：设备那棵树（12-29 22:32 取的）有 `cru`、`power`
+两个符号；覆盖并进去以后其余节点不变，三个节点和内核构建产物的一样，`dt-validate` 的告警和设备那棵树相同（都是已知的 LED 那几条）。
+故意改错一处时钟频率、故意引用不存在的符号，核对都抓住了。`dt-apply.ko` 在 QEMU 里的冒烟通过：加得上，节点和平台设备出现，卸载后都消失；
+引用不存在的符号、不带参数都被拒绝。**上机还没有做**：`vdec-trial.sh` 在设备上一步都没跑过，要设备的登录凭据。
+
 ## 还没有验证的
 
 按风险从高到低。写**已上机**的是 2026-12-26 晚在设备上看到的，其余还没有结论：
@@ -390,5 +419,5 @@ I2C0 被交到内核手上时第 18 位是挂起的，清不掉，于是无限�
 | ramoops 能不能留到下一次启动 | 注册成功，但到现在没有留下过记录（几次失败都不是 panic），**没有验证过能读到** |
 | 重启 | 正常 `reboot` 通了两次（看门狗上弦和不上弦）；19:46 卡死过一次，见上 |
 | 视频解码 | **已上机**（`reports/vpu-7.3-20261226/`）：Hantro 的 H.264 / MPEG2 / VP8 硬解经 GStreamer `v4l2codecs` 可用，对齐 16 行的分辨率 CPU 几乎不占；1080p 因元件的软件整帧拷贝变慢（用户态的事）。H.265 / VP9 / AV1 主线在 RK3566 上没有驱动。**12-28：补丁 `0007`–`0011` 加了 H.265 解码器（VDPU346），编出来了、还没上机**，见下面"2026-12-28"一节 |
-| VDPU346（H.265） | **没有上机**。设备上跑的内核包是 12-26 编的（`f645a2d6…`），没有这个驱动。已知的上游问题：FFmpeg 的 V4L2 request HEVC 路径有 bug；解码出错时会导致 IOMMU 页错误甚至 Oops（上游的修复已排队、不在这五个补丁里）。所以上机试的时候只放正常的码流，串口要接着。12-28 用 kexec 试过一次，会话起来了但进不去，没量到；再见上面“2026-12-28–29”一节 |
+| VDPU346（H.265） | **没有上机**。设备上跑的内核包是 12-26 编的（`f645a2d6…`），没有这个驱动。已知的上游问题：FFmpeg 的 V4L2 request HEVC 路径有 bug；解码出错时会导致 IOMMU 页错误甚至 Oops（上游的修复已排队、不在这五个补丁里）。所以上机试的时候只放正常的码流，串口要接着。12-28、12-29 用 kexec 试了三次、12-29 夜试了 TF 卡，都没成；现在走设备树覆盖（上面“2026-12-29 夜”一节），构建机上验证过，**还没上机** |
 | 日常用的 `tyc4a` 变体 | 现在默认项是 `tyc4a-ser`（串口在，SD 卡槽不能用）。不带串口的 `tyc4a` 变体**还没在设备上启动过** |

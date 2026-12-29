@@ -37,7 +37,7 @@ Chromium 的网页视频仍是软解，经 V4L2 硬解试过不行（Chromium �
 试启动的东西已清掉，见 [`reports/kexec-trial-20261228/`](../reports/kexec-trial-20261228/README.md)。救援卡做了但不生效：只放内核文件的卡 eMMC 上的 U-Boot 读不到（12-29 实测），现在没有可用的救援卡，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)。
 12-29 晚串口网页终端修好：适配器重插后服务没重设端口（已改），设备的串口登录服务登录失败后会掉到 9600（调包 1.10 钉在 1500000），
 两端都上机验证过。之后又试了两次 kexec：`--dtb` 被 kexec 忽略（两次都跑的旧树）、加了 `-c` 之后 dtb 缺内存节点而 panic、
-复位后板子又是不启动直到断电。**kexec 不适合在这块板子上试内核，H.265 的新设备树至今没上过机。**
+复位后板子又是不启动直到断电。**kexec 不适合在这块板子上试内核，H.265 的新设备树至今没上过机。** 12-29 夜换了第四条路：设备树覆盖——系统运行的时候把三个节点加进去（小模块 `dt-apply.ko`），不动引导区和启动分区，重启即回。构建机上验证过（并进设备那棵树、和内核产物比对、QEMU 冒烟），**上机还没有做**，见 [`reports/vdec-overlay-20261229/`](../reports/vdec-overlay-20261229/README.md)。
 进度见 [`ADAPTATION.md`](ADAPTATION.md) 第五节。
 
 ## 两条内核线
@@ -207,7 +207,7 @@ QEMU 模拟不了 RK3566 的外设，这些只能证明"能编译、能启动到
 逐介质回退的启动顺序。源码里 11-20 的启动顺序改动在旧仓库里还没有提交，本仓库收录的是
 工作区里的最新版本。设计文档见 [`UBOOT-DESIGN.md`](UBOOT-DESIGN.md)。
 
-原厂 U-Boot 的启动顺序在配置上是 TF 卡在 eMMC 之前；**但 2026-12-29 实测，只放内核文件的卡它读不到**（它的设备树没给 SD 卡槽配引脚），救援卡的做法并不成立，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)。
+RK3566 的 BootROM 先试 eMMC、后试 SD 卡（Quartz64 文档），所以 BootROM 这一层卡不会被读；eMMC 上 U-Boot 的启动顺序在配置上是 TF 卡在 eMMC 之前，**但 2026-12-29 实测，只放内核文件的卡它读不到**（它的设备树没给 SD 卡槽配引脚）。救援卡的做法并不成立，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)。
 自研 U-Boot 把顺序进一步定为 USB → TF 卡 → eMMC，那一版只在构建机上组装过。
 
 ## 根文件系统与桌面

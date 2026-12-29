@@ -121,6 +121,9 @@ Kernel panic - not syncing: Failed to allocate page table page
 **结论先说：kexec 这条路不建议再走（见上一节）。** 要试新设备树，用 TF 卡（`install-kernel.sh --boot`、
 `make-test-sd.sh`），或者把它作为 eMMC 上一个非默认的启动项——两条路都要人在设备前。
 
+**2026-12-29 晚更正：TF 卡这条路也不通。** 插着试启动卡，设备仍从 eMMC 启动（[`../sd-card-boot-20261229/`](../sd-card-boot-20261229/README.md)）。
+后来改走设备树覆盖：运行中加节点，不用再启动一次（[`../vdec-overlay-20261229/`](../vdec-overlay-20261229/README.md)）。
+
 下面是当初的想法，留作记录：
 
 - 两条进得去的路，并且都是**发方向**验证过的：网络不能单独依靠（第一次就是关联了没地址）；

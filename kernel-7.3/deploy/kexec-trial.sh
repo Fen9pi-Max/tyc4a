@@ -48,13 +48,14 @@
 #    by hand: be at the board.
 #
 # Why not simply write the new device tree to the boot partition: the
-# loader's console is not on the serial pins that can be reached, so a
-# device tree that stops the kernel before the initramfs could only be
-# recovered from an SD card (deploy/make-rescue-sd.sh).
+# loader's console is not on the serial pins that can be reached, and a
+# device tree that stops the kernel before the initramfs could not be
+# recovered: a card with kernel files only is not read by this board
+# (2026-12-29, reports/sd-card-boot-20261229/).
 #
-# The trial from an SD card (install-kernel.sh --boot, make-test-sd.sh)
-# stays the way to try a kernel image that has not booted on the board
-# yet. This here is for one that has.
+# For a trial where only the device tree differs there is a way without
+# a second boot since: dt-apply.ko with an overlay (deploy/vdec-trial.sh).
+# This here is kept as the record of three trials that did not work.
 set -euo pipefail
 
 REL=$(uname -r)

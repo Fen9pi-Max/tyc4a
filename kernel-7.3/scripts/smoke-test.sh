@@ -15,7 +15,8 @@
 set -euo pipefail
 
 TOP=$(cd "$(dirname "$0")/.." && pwd)
-REL=${REL:-$(for d in "$TOP"/out/*/; do [ -f "$d/VERSION" ] && basename "$d"; done | sort -V | tail -1)}
+# (a directory in out/ without a VERSION, out/vdec-overlay for one, ends the loop with a failure otherwise, and pipefail takes that)
+REL=${REL:-$(for d in "$TOP"/out/*/; do if [ -f "$d/VERSION" ]; then basename "$d"; fi; done | sort -V | tail -1)}
 STAGE=$TOP/out/$REL
 WORK=$(mktemp -d /tmp/tyc4a-smoke-XXXXXX)
 LOOP=
