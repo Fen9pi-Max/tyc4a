@@ -10,7 +10,7 @@
 - `pipestats.py <文件> [秒数] [转换]`：显式管线 `filesrc ! qtdemux ! h264parse ! v4l2slh264dec ! <转换> ! fpsdisplaysink`，
   报同样的几项，外加用了哪些视频设备。第三个参数：不给是 `v4l2convert`（走板上的 RGA），空串是不加转换元件，
   `sink=glimagesink` 这样是换 fpsdisplaysink 里面的视频输出。
-- `decrate.py <文件> <下游链> [秒数]`：关掉时钟，量解码器每秒最多能出多少帧。下游链里可以带属性，如 `"videoconvert ! fakesink sync=false"`。
+- `decrate.py <文件> <下游链> [秒数]`：关掉时钟，量解码器每秒最多能出多少帧。下游链里可以带属性，如 `"videoconvert ! fakesink sync=false"`。它先等 2.5 秒再数，片子太短会量出 0 帧/秒（H.265 硬解约 400 帧/秒，600 帧的片子 1.5 秒就解完了）——要量就用 `ffmpeg -stream_loop 9 -c copy` 做 10 倍长的片子。
   文件名以 `h265-` 开头就用 `h265parse` 和 `v4l2slh265dec`，其余用 H.264 的；H.265 的解码器元件只在系统里有对应驱动时才注册，
   没有就报“no element”。片子在窗口内放完了就按放到结尾算，并注明；另外报告解码器有没有打过“copying frames”。
 - `chromium-decode-test.sh [片段] [给 Chromium 的其它参数]`：Chromium 放一个片段（网页里的 `<video>`，循环），

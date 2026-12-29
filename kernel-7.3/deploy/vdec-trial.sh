@@ -15,9 +15,11 @@
 #   ./vdec-trial.sh --measure    v4l2slh265dec, and the rate of the h265 clips
 #   ./vdec-trial.sh --stop       the decoder module out (the nodes stay until a start)
 #   ./vdec-trial.sh --install    for good: a service that does it at every start.
-#                                DO NOT USE YET: 2026-12-30 00:20 the board, started with this
-#                                service for the first time, answered ping and nothing else
-#                                for 12+ minutes (no ssh). Cause not known, no console.
+#                                On the board since 2026-12-30 00:19; at the first start with
+#                                it the service was done in one second (the journal of the
+#                                board says so). That night the board could not be reached on
+#                                port 22 for 13 minutes after the start, ping yes: not this
+#                                service, the cause was not found (reports/vdec-overlay-20261229/).
 #   ./vdec-trial.sh --remove     what --install did, back
 #
 # Nothing here writes to the boot partition or installs a kernel: the
@@ -170,7 +172,6 @@ case "${1:-}" in
 	;;
 --install)
 	# For good, at every start of the board. What is replaced is kept.
-	die "not until the start of the board with this service is understood and fixed (2026-12-30 00:20: ping yes, ssh no). --remove still works"
 	check
 	for f in vdec-up.sh tyc4a-vdec.service; do
 		[ -f "$HERE/$f" ] || die "$f is not next to this script (unpack the whole trial.tar.gz)"

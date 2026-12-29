@@ -312,7 +312,7 @@ mount /dev/mmcblk1p1 /mnt && less /mnt/7P3-boot.log
 ```
 
 只是设备树不同（内核 Image 不变）时，**不用卡**：把新节点做成设备树覆盖，运行中加进正在跑的设备树，不用再启动一次。
-不写启动分区、不装模块，卸载或重启就回原样。（下面的试启动卡 12-29 实测不生效，留着备查。）
+不用再启动一次，不写启动分区。试的那部分重启就回原样；`--install` 会装一个开机服务（设备上 2026-12-30 起已装）。覆盖不能在运行中撤（会让内核 oops）。
 
 ```sh
 # 构建机上。<设备的设备树.dtb> 是从设备上取的 /sys/firmware/fdt：ssh root@192.168.68.77 'cat /sys/firmware/fdt' > board.dtb
@@ -323,9 +323,11 @@ kernel-7.3/scripts/smoke-test-dt-apply.sh                  # 不用设备：QEMU
 # 设备上，root：
 mkdir /root/tyc4a-vdec-trial && tar -xzf /root/trial.tar.gz -C /root/tyc4a-vdec-trial
 /root/tyc4a-vdec-trial/vdec-trial.sh --check      # 只读：内核版本对不对、设备树里符号在不在、现在有什么
-/root/tyc4a-vdec-trial/vdec-trial.sh --apply      # 加覆盖，再加载新的解码器模块
-/root/tyc4a-vdec-trial/vdec-trial.sh --measure    # v4l2slh265dec 在不在；h265 1080p30/60 的帧率
-/root/tyc4a-vdec-trial/vdec-trial.sh --takeback   # 撤掉；重启也一样回原样
+/root/tyc4a-vdec-trial/vdec-trial.sh --apply      # 试：加覆盖，再加载新的解码器模块（到下次重启）
+/root/tyc4a-vdec-trial/vdec-trial.sh --measure    # v4l2slh265dec 在不在；片子量一下
+/root/tyc4a-vdec-trial/vdec-trial.sh --stop       # 只卸解码器模块。覆盖不能在运行中撤（会让内核 oops），靠重启
+/root/tyc4a-vdec-trial/vdec-trial.sh --install    # 长期：开机服务，不动引导区和启动分区（设备上已装）
+/root/tyc4a-vdec-trial/vdec-trial.sh --remove     # 撤掉 --install，然后重启
 
 kernel-7.3/deploy/make-trial-sd.sh <设备启动分区的副本> <新设备树.dtb>   # 试启动卡：构建机上做，dd 到卡上。12-29 实测这张卡不生效
 ```

@@ -1,0 +1,309 @@
+# Evidence from the board, 2026-12-29 23:41 to 2026-12-30 07:40. Device time is given in the lines themselves.
+# Parts 1-6 are the outputs as they were captured on the build host (ssh), unedited. Part 7 is transcribed
+# from the session output (rate, CPU and checksum runs). Boot of 2026-12-29 22:56 until 00:20:03, then the boot of 00:20:03.
+
+== 1. before anything (--check by hand, 23:41:47)
+7.3.7-tyc4a
+ 23:41:47 up 44 min,  2 users,  load average: 0.04, 0.03, 0.01
+--- tree
+64390bfff51befdb1446257b35a2443696fdd7d03129208c236dbe6b24acca05
+126976
+cru = /clock-controller@fdd20000
+power = /power-management@fdd90000/power-controller
+node sram@fdcc0000: not there
+node video-codec@fdf80100: not there
+node iommu@fdf80800: not there
+--- modules
+hantro_vpu            274432  0
+v4l2_jpeg              12288  1 hantro_vpu
+v4l2_vp9               20480  1 hantro_vpu
+v4l2_h264              16384  1 hantro_vpu
+v4l2_mem2mem           28672  2 hantro_vpu,rockchip_rga
+--- video devices
+/sys/class/video4linux/video0: rockchip-rga
+/sys/class/video4linux/video1: rockchip,rk3568-vpu-dec
+/sys/class/video4linux/video2: rockchip,rk3568-vepu-enc
+/sys/class/video4linux/video3: 720P USB Webcam2: 720P USB Webc
+/sys/class/video4linux/video4: 720P USB Webcam2: 720P USB Webc
+--- would udev load something for the new node?
+modprobe: FATAL: Module of:Nvideo-codecT(null)Crockchip,rk3568-vdec not found in directory /lib/modules/7.3.7-tyc4a
+--- installed decoder module
+/lib/modules/7.3.7-tyc4a/kernel/drivers/media/platform/rockchip/rkvdec/rockchip-vdec.ko
+c9daeb099c83973f
+0
+--- watchdog / pstore
+inactive
+RuntimeWatchdogUSec=0
+RebootWatchdogUSec=10min
+--- leftovers of earlier trials
+ls: 无法访问 '/usr/local/lib/tyc4a-kexec-trial': 没有那个文件或目录
+/root/tyc4a-7.3
+/root/tyc4a-before-tuning-20261226
+/root/tyc4a-before-tuning-20261227
+/root/tyc4a-before-tuning-20261228
+/root/tyc4a-desktop_2.0.1_arm64.deb
+/root/tyc4a-gst-ab
+/root/tyc4a-h265-trial
+/root/tyc4a-hub-monitor.log
+/root/tyc4a-hub-monitor.sh
+decrate.py
+h264-1080p30.mp4
+h264-1080p60.mp4
+--- clips
+总计 75424
+-rw-r--r-- 1 z z 13679382 12月27日 19:16 h264-1080p30.mp4
+-rw-r--r-- 1 z z 18242093 12月27日 19:16 h264-1080p60.mp4
+-rw-r--r-- 1 z z 17537369 12月27日 19:16 h264-1088p60.mp4
+-rw-r--r-- 1 z z 12606524 12月27日 19:16 h265-1080p30.mp4
+-rw-r--r-- 1 z z 15162461 12月27日 19:16 h265-1080p60.mp4
+--- boot partition
+grep: /boot/extlinux/extlinux.conf: 没有那个文件或目录
+/dev/mmcblk0p2 on / type ext4 (rw,relatime,errors=remount-ro,commit=120)
+--- mem / temp
+内存：          3920         582        2937          39         581        3338
+25555
+
+== 2. vdec-trial.sh --check (23:43:58)
+471a5056797dc10829af8111e638a1d6c59348f0f14c15da0ada02832125d02b
+ 
+65 
+4009 
+8600 
+2711 
+129624 
+8891 
+[vdec 23:43:58] the device tree is the one the overlay was checked against (9b082edfefc736c3...)
+[vdec 23:43:58] Linux 7.3.7-tyc4a, up 2820 s
+  node sram@fdcc0000: not there
+  node video-codec@fdf80100: not there
+  node iommu@fdf80800: not there
+  /dev/video0: rockchip-rga
+  /dev/video1: rockchip,rk3568-vpu-dec
+  /dev/video2: rockchip,rk3568-vepu-enc
+  /dev/video3: 720P USB Webcam2: 720P USB Webc
+  /dev/video4: 720P USB Webcam2: 720P USB Webc
+  /dev/video-dec1: 
+  v4l2slh265dec: not there
+  clock clk_rkvdec_hevc_ca 0
+  clock clk_rkvdec_core 0
+  clock clk_rkvdec_ca 0
+  clock aclk_rkvdec_pre 0
+  clock aclk_rkvdec 0
+  clock hclk_rkvdec_pre 0
+  clock hclk_rkvdec 0
+
+== 3. vdec-trial.sh --apply (23:44:14)
+23:44:14
+[vdec 23:44:14] the device tree is the one the overlay was checked against (9b082edfefc736c3...)
+[vdec 23:44:14] Linux 7.3.7-tyc4a, up 2836 s
+[vdec 23:44:14] applying the overlay
+[vdec 23:44:14] /root/tyc4a-vdec-trial/rk356x-vdec.dtbo applied as overlay 1
+[vdec 23:44:16] loading the decoder module
+  [   18.669992] wlan0: authenticated
+  [   18.672908] wlan0: associate with dc:d8:7c:57:3b:e7 (try 1/3)
+  [   18.680039] wlan0: RX AssocResp from dc:d8:7c:57:3b:e7 (capab=0x1511 status=0 aid=2)
+  [   18.687773] wlan0: associated
+  [   18.733768] wlan0: Limiting TX power to 30 (33 - 3) dBm as advertised by dc:d8:7c:57:3b:e7
+  [   28.832562] Bluetooth: hci0: Opcode 0x0c52 failed: -110
+  [   28.832582] Bluetooth: hci0: command 0x0c52 tx timeout
+  [ 2836.299068] dt_apply: loading out-of-tree module taints kernel.
+  [ 2836.305169] OF: overlay: WARNING: memory leak will occur if overlay removed, property: /__symbols__/vdec_sram
+  [ 2836.305230] OF: overlay: WARNING: memory leak will occur if overlay removed, property: /__symbols__/vdec
+  [ 2836.305257] OF: overlay: WARNING: memory leak will occur if overlay removed, property: /__symbols__/vdec_mmu
+  [ 2836.307006] platform fdf80100.video-codec: deferred probe timeout, ignoring dependency
+  [ 2836.309033] platform fdf80100.video-codec: Adding to iommu group 3
+  [ 2836.309242] dt-apply: /root/tyc4a-vdec-trial/rk356x-vdec.dtbo applied as overlay 1
+  node sram@fdcc0000: there
+  node video-codec@fdf80100: there
+  node iommu@fdf80800: there
+  device fdcc0000.sram: sram
+  device fdf80100.video-codec: rkvdec
+  device fdf80800.iommu: rk_iommu
+  module rockchip_vdec
+  module dt_apply
+  /dev/video0: rockchip-rga
+  /dev/video1: rockchip,rk3568-vpu-dec
+  /dev/video2: rockchip,rk3568-vepu-enc
+  /dev/video3: 720P USB Webcam2: 720P USB Webc
+  /dev/video4: 720P USB Webcam2: 720P USB Webc
+  /dev/video5: rkvdec
+  /dev/video-dec1: 
+  /dev/video-dec5: 
+  v4l2slh265dec: there
+  clock clk_rkvdec_hevc_ca 1
+  clock clk_rkvdec_core 1
+  clock clk_rkvdec_ca 1
+  clock aclk_rkvdec_pre 2
+  clock aclk_rkvdec 1
+  clock hclk_rkvdec_pre 1
+  clock hclk_rkvdec 1
+apply exit 0
+ 23:44:17 up 47 min,  2 users,  load average: 0.02, 0.03, 0.01
+
+== 4. vdec-trial.sh --measure (23:44:35): the first form of the script, with the short clips
+758
+23:44:35
+[vdec 23:44:35] v4l2slh265dec:
+  Factory Details:
+    Rank                     primary + 1 (257)
+    Long-name                V4L2 Stateless H.265 Video Decoder
+    Klass                    Codec/Decoder/Video/Hardware
+    Description              A V4L2 based H.265 video decoder
+    Author                   Nicolas Dufresne <nicolas.dufresne@collabora.com>
+    Documentation            https://gstreamer.freedesktop.org/documentation/v4l2codecs/v4l2slh265dec.html
+  
+[vdec 23:44:35] h265-1080p30, clock off:
+  
+  (python3:27955): GStreamer-Video-CRITICAL **: 23:44:36.270: gst_video_info_set_format_common: assertion 'format != GST_VIDEO_FORMAT_UNKNOWN' failed
+  no frames left the decoder in 0.0 s
+     0.0 decoded frames/s with v4l2slh265dec (0 frames in 0.0 s, to the end of the file)
+  decoder log: no 'copying frames'
+[vdec 23:44:38] h265-1080p60, clock off:
+  
+  (python3:27994): GStreamer-Video-CRITICAL **: 23:44:39.477: gst_video_info_set_format_common: assertion 'format != GST_VIDEO_FORMAT_UNKNOWN' failed
+   408.4 decoded frames/s with v4l2slh265dec (200 frames in 0.5 s, to the end of the file)
+  decoder log: no 'copying frames'
+[vdec 23:44:42] h264-1080p60, clock off:
+  
+  (python3:28033): GStreamer-Video-CRITICAL **: 23:44:43.152: gst_video_info_set_format_common: assertion 'format != GST_VIDEO_FORMAT_UNKNOWN' failed
+    91.2 decoded frames/s with v4l2slh264dec (399 frames in 4.4 s)
+  decoder log: no 'copying frames'
+[vdec 23:44:50] the last lines of the kernel log:
+  [   18.667154] wlan0: send auth to dc:d8:7c:57:3b:e7 (try 1/3)
+  [   18.669992] wlan0: authenticated
+  [   18.672908] wlan0: associate with dc:d8:7c:57:3b:e7 (try 1/3)
+  [   18.680039] wlan0: RX AssocResp from dc:d8:7c:57:3b:e7 (capab=0x1511 status=0 aid=2)
+  [   18.687773] wlan0: associated
+  [   18.733768] wlan0: Limiting TX power to 30 (33 - 3) dBm as advertised by dc:d8:7c:57:3b:e7
+  [   28.832562] Bluetooth: hci0: Opcode 0x0c52 failed: -110
+  [   28.832582] Bluetooth: hci0: command 0x0c52 tx timeout
+  [ 2836.299068] dt_apply: loading out-of-tree module taints kernel.
+  [ 2836.305169] OF: overlay: WARNING: memory leak will occur if overlay removed, property: /__symbols__/vdec_sram
+  [ 2836.305230] OF: overlay: WARNING: memory leak will occur if overlay removed, property: /__symbols__/vdec
+  [ 2836.305257] OF: overlay: WARNING: memory leak will occur if overlay removed, property: /__symbols__/vdec_mmu
+  [ 2836.307006] platform fdf80100.video-codec: deferred probe timeout, ignoring dependency
+  [ 2836.309033] platform fdf80100.video-codec: Adding to iommu group 3
+  [ 2836.309242] dt-apply: /root/tyc4a-vdec-trial/rk356x-vdec.dtbo applied as overlay 1
+measure exit 0
+--- kernel log since before the apply (new lines only)
+[ 2836.305169] OF: overlay: WARNING: memory leak will occur if overlay removed, property: /__symbols__/vdec_sram
+[ 2836.305230] OF: overlay: WARNING: memory leak will occur if overlay removed, property: /__symbols__/vdec
+[ 2836.305257] OF: overlay: WARNING: memory leak will occur if overlay removed, property: /__symbols__/vdec_mmu
+[ 2836.307006] platform fdf80100.video-codec: deferred probe timeout, ignoring dependency
+[ 2836.309033] platform fdf80100.video-codec: Adding to iommu group 3
+[ 2836.309242] dt-apply: /root/tyc4a-vdec-trial/rk356x-vdec.dtbo applied as overlay 1
+ 23:44:50 up 47 min,  2 users,  load average: 0.08, 0.05, 0.01
+
+== 5. vdec-trial.sh --takeback (00:10:02): rmmod dt_apply oopsed; the oops itself is in oops-on-removal-20261230.txt
+[vdec 00:10:02] decoder module out
+/root/tyc4a-vdec-trial/vdec-trial.sh: 第 98 行：44222 段错误               rmmod dt_apply
+takeback exit 139
+--- live tree after
+node sram@fdcc0000: gone
+node video-codec@fdf80100: gone
+node iommu@fdf80800: gone
+1
+video0
+video1
+video2
+video3
+video4
+v4l2slh265dec: not there, as before
+--- kernel log of the takeback
+[ 4384.610645]  el0t_64_sync_handler+0xa0/0xe8
+[ 4384.611023]  el0t_64_sync+0x198/0x1a0
+[ 4384.611359] Code: 94008a72 d10d3260 a9400402 f9000441 (f9000022) 
+[ 4384.611904] ---[ end trace 0000000000000000 ]---
+--- boot partition, read-only: default entry and the dtb it boots
+timeout 30
+default linux-7.3.7-tyc4a
+60fb92c6 /Image-7.3.7-tyc4a
+187b75ed /initrd-7.3.7-tyc4a.gz
+39169d36 /rk3566-tyc4a-ser-7.3.7-tyc4a.dtb
+ 00:10:03 up  1:13,  2 users,  load average: 0.47, 0.82, 0.79
+
+== 6. vdec-trial.sh --install, second run (00:19:37)
+[vdec 00:19:37] the device tree is the one the overlay was checked against (9b082edfefc736c3...)
+[vdec 00:19:37] Linux 7.3.7-tyc4a, up 4959 s
+[vdec 00:19:43] installed; kept: /root/tyc4a-before-vdec-20261230-0019
+[vdec 00:19:43] starting the service now
+Job for tyc4a-vdec.service failed because the control process exited with error code.
+See "systemctl status tyc4a-vdec.service" and "journalctl -xeu tyc4a-vdec.service" for details.
+  Starting tyc4a-vdec.service - TYC4A: the video decoder of the SoC (H.264 and H.265), by a device tree overlay...
+  dt-apply is loaded and the decoder is not in the tree: the overlay was not applied on this boot. Nothing to be done until the board is started again
+  tyc4a-vdec.service: Main process exited, code=exited, status=1/FAILURE
+  tyc4a-vdec.service: Failed with result 'exit-code'.
+  Failed to start tyc4a-vdec.service - TYC4A: the video decoder of the SoC (H.264 and H.265), by a device tree overlay.
+  node sram@fdcc0000: not there
+  node video-codec@fdf80100: not there
+  node iommu@fdf80800: not there
+  device fdcc0000.sram: sram
+  module dt_apply
+  /dev/video0: rockchip-rga
+  /dev/video1: rockchip,rk3568-vpu-dec
+  /dev/video2: rockchip,rk3568-vepu-enc
+  /dev/video3: 720P USB Webcam2: 720P USB Webc
+  /dev/video4: 720P USB Webcam2: 720P USB Webc
+  /dev/video-dec1: 
+  v4l2slh265dec: not there
+  service tyc4a-vdec: enabled, failed on this boot
+install exit 0
+--- what is where now
+-rw-r--r-- 760 
+-rwxr-xr-x 2125 
+  
+/lib/firmware/tyc4a/:  
+总计  
+-rw-r--r-- 2711 
+  
+/lib/modules/7.3.7-tyc4a/extra/:  
+总计  
+-rw-r--r-- 7720 
+d36da7bb /lib/modules/7.3.7-tyc4a/kernel/drivers/media/platform/rockchip/rkvdec/rockchip-vdec.ko
+README
+rockchip-vdec.ko
+Kept before the decoder went in (vdec-trial.sh --install), 2026-12-30 00:19.
+rockchip-vdec.ko was /lib/modules/7.3.7-tyc4a/kernel/drivers/media/platform/rockchip/rkvdec/rockchip-vdec.ko; back: install -m 644 /root/tyc4a-before-vdec-20261230-0019/rockchip-vdec.ko /lib/modules/7.3.7-tyc4a/kernel/drivers/media/platform/rockchip/rkvdec/rockchip-vdec.ko && depmod -a 7.3.7-tyc4a
+enabled
+failed
+dt-apply is loaded and the decoder is not in the tree: the overlay was not applied on this boot. Nothing to be done until the board is started again
+tyc4a-vdec.service: Main process exited, code=exited, status=1/FAILURE
+tyc4a-vdec.service: Failed with result 'exit-code'.
+Failed to start tyc4a-vdec.service - TYC4A: the video decoder of the SoC (H.264 and H.265), by a device tree overlay.
+
+== 7. transcribed: rates, CPU, checksums (the commands are in the README)
+Clips in /home/z/Videos/tyc4a-test, ffprobe: both HEVC Main, yuv420p (8 bit), 1920x1080, has_b_frames=2, encoder Lavf61.7.103
+  h265-1080p30: 600 frames, 30/1, 4.94 Mbit/s, level 120
+  h265-1080p60: 1200 frames, 60/1, 5.95 Mbit/s, level 123
+x10 clips made on the board with: ffmpeg -stream_loop 9 -i <clip> -c copy /tmp/vdec/h265x10-<...>.mp4
+
+decrate.py, 10 s window, whole machine CPU from /proc/stat over 6 s inside the window (4 cores = 400%), idle board 1%:
+  hw h265x10-1080p30:  407.1 decoded frames/s with v4l2slh265dec (4277 frames in 10.5 s) | CPU 15%
+  hw h265x10-1080p60:  406.1 decoded frames/s with v4l2slh265dec (4344 frames in 10.7 s) | CPU 14%
+  sw h265x10-1080p30:   52.8 decoded frames/s with avdec_h265   (550 frames in 10.4 s) | CPU 79%
+  sw h265x10-1080p60:   56.7 decoded frames/s with avdec_h265   (581 frames in 10.3 s) | CPU 78%
+  (a second run gave 407.1 / 410.6 fps for the hardware decoder)
+
+12000 frames of 1080p60 H.265 in one go (gst-launch ... ! v4l2slh265dec ! fakesink sync=false, pictures counted from the
+decoder's own "Output picture" lines): exit 0, 29.1 s, 12000 pictures (highest 1199) -> 412 frames/s; SoC 26.7 -> 28.9 C
+
+two decoders at once, 8 s each: h265 353.7 frames/s, h264 (Hantro, v4l2slh264dec) 55.0 frames/s; nothing in the kernel log
+
+checksums: every decoded frame as I420, sha256 over the whole stream (filesink to stdout | sha256)
+  h265-1080p30: software 17ed45a9d7a1e5d0bc78d30aef19c955466fa76e0dfea9b710f5f8f68f1acbfe 1866240000 bytes 600 frames
+               hardware 17ed45a9d7a1e5d0bc78d30aef19c955466fa76e0dfea9b710f5f8f68f1acbfe 1866240000 bytes 600 frames   IDENTICAL
+  h265-1080p60: software 4ecce6510f13d50a19de94aa5cbb12fc1160d86aaca58376e5245ff143ee0bc9 3732480000 bytes 1200 frames
+               hardware 4ecce6510f13d50a19de94aa5cbb12fc1160d86aaca58376e5245ff143ee0bc9 3732480000 bytes 1200 frames  IDENTICAL
+  (the hardware side goes v4l2slh265dec ! videoconvert ! video/x-raw,format=I420: about 4 frames/s on the CPU, 284 s for the clip.
+   A first attempt stopped at 630 frames: that was a timeout of 150 s, not the decoder, which had output all 1200 pictures)
+
+the boot of 2026-12-30 00:20:03, read at 07:35 on the board (journalctl):
+  00:20:04 systemd[1]: Starting tyc4a-vdec.service ...
+  00:20:04 tyc4a-vdec-up[587]: decoder up: video5
+  00:20:04 systemd[1]: Finished tyc4a-vdec.service ...
+  00:20:07 sshd[1071]: Server listening on 0.0.0.0 port 22.
+  00:20:07 systemd[1]: Started ssh.service
+  07:34:53 sshd-session[209579]: Connection closed by 192.168.68.57 port 58462   <- the first connection sshd logged from the build host
+  kernel, at the same boot: "OF: overlay: WARNING: memory leak will occur if overlay removed" x3, "platform fdf80100.video-codec: Adding to iommu group 3",
+  "dt-apply: /lib/firmware/tyc4a/rk356x-vdec.dtbo applied as overlay 1"; nothing else about the decoder; no oops in that boot
+  07:40: h265-1080p60.mp4 with fakesink: 1200 pictures in 3.2 s including the start-up; nothing in the kernel log
