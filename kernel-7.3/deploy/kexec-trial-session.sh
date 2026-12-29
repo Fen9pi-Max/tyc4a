@@ -88,13 +88,16 @@ else
 		run 6 python3 "$TOOLS/decrate.py" "$CLIPS/$clip.mp4" "fakesink sync=false" 4
 	done
 	run 25 bash -c "dmesg | tail -n 25"
-	if ip -4 -br addr show wlan0 2>/dev/null | grep -q -E 'inet [0-9]'; then
+	# "ip -br addr" prints the address without "inet ": wlan0 UP 192.168.68.77/24
+	if ip -4 -br addr show wlan0 2>/dev/null | grep -q -E '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/'; then
 		say "network is up: wlan0 has $(ip -4 -br addr show wlan0 | awk '{print $3}')"
 	else
-		# The session of 2026-12-28 associated but never got an address. The
-		# likeliest reason: the WiFi chip sits on SDIO and was not reset by
-		# the jump; the driver comes up, management frames work, data does
-		# not. So: the driver once more, and look again.
+		# The session of 2026-12-28 associated but never got an address (the
+		# one of 2026-12-29 did, so that is not a property of kexec here). A
+		# guess for the 12-28 case: the WiFi chip sits on SDIO and was not
+		# reset by the jump. So: the driver once more, and look again. On
+		# 12-29 this ran by mistake (the check above was wrong) and showed
+		# that the driver can be taken out and put in again without harm.
 		say "== network second chance: wlan0 has no address. The WiFi driver is taken out and put in again"
 		run 10 bash -c "nmcli device set wlan0 managed no; ip link set wlan0 down; modprobe -r rtw88_8822cs; sleep 2; modprobe rtw88_8822cs; sleep 3; nmcli device set wlan0 managed yes; echo driver loaded again: \$(lsmod | grep -c rtw88)"
 		sleep 25

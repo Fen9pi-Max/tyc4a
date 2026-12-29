@@ -314,9 +314,9 @@ mount /dev/mmcblk1p1 /mnt && less /mnt/7P3-boot.log
 守卫的规则见 [`kernel-7.3/README.md`](../kernel-7.3/README.md)。新内核确认能启动之后，才用 `./install-kernel.sh --set-default`（不带 `--boot`）
 把 eMMC 的默认项切过去。
 
-已装好的内核只换设备树时还有一条不动启动分区的路：`kernel-7.3/deploy/kexec-trial.sh`（kexec，会话到点自动重启回原样）。
-**2026-12-28 用过一次，没做成**：会话起来了但进不去。再用之前先读 [`reports/kexec-trial-20261228/`](../reports/kexec-trial-20261228/README.md)：
-要有两条进得去的路，并且串口要验证过能发。
+**不要用 kexec 在这块板子上试内核**（`kernel-7.3/deploy/kexec-trial.sh` 留着，开头写了原因）：kexec-tools 默认忽略 `--dtb`；
+加了 `-c` 之后给的 dtb 必须自己带上引导程序的修补（内存节点）；而且从 kexec 起来的内核一复位，板子就停在引导阶段，
+直到有人断电。2026-12-28 和 12-29 试了三次，都记在 [`reports/kexec-trial-20261228/`](../reports/kexec-trial-20261228/README.md)。
 
 这台 Armbian 的 `/var/log` 在内存里，每天和正常关机时才写进 eMMC。设备被断电后要查“断电前发生了什么”，先看
 `/var/log.hdd` 里最后落盘到哪一刻，别指望日志是完整的。

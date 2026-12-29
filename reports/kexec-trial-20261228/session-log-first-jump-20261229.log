@@ -1,0 +1,280 @@
+[trial 21:00:21, up 14s] session start
+[trial 21:00:21, up 14s] the board reboots by itself at about 21:20:21; to stay: systemctl stop tyc4a-kexec-trial-end.timer
+[trial 21:00:41, up 34s] == system
+[trial 21:00:41, up 35s] $ uname -r
+7.3.7-tyc4a
+[trial 21:00:41, up 35s] $ bash -c uptime; cat /proc/sys/kernel/random/boot_id
+ 21:00:41 up 0 min,  1 user,  load average: 2.00, 0.51, 0.17
+aaebd827-b2e9-495a-bd41-24e0c7dd9ed1
+[trial 21:00:41, up 35s] $ cat /proc/cmdline
+root=PARTUUID=aadfed43-83a7-49b5-9f96-e667753181f0 rootwait rw panic=15 console=ttyS2,1500000 console=tty1 mem_sleep_default=s2idle earlycon=uart8250,mmio32,0xfe660000 tyc4a_kexec_trial handle_boot_enabled=0
+[trial 21:00:41, up 35s] == network
+[trial 21:00:41, up 35s] $ ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+wlan0            UP             192.168.68.77/24 fe80::75d6:5381:22c:5058/64 
+[trial 21:00:41, up 35s] $ ip route
+default via 192.168.68.1 dev wlan0 proto dhcp src 192.168.68.77 metric 600 
+192.168.68.0/24 dev wlan0 proto kernel scope link src 192.168.68.77 metric 600 
+[trial 21:00:41, up 35s] $ nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device
+wlan0:wifi:connected:JDCwifi_3BE5
+lo:loopback:connected (externally):lo
+[trial 21:00:42, up 35s] $ bash -c journalctl -b -u NetworkManager --no-pager -o cat 2>/dev/null | tail -n 45
+<info>  [1798549220.1852] bus-manager: acquired D-Bus service "org.freedesktop.NetworkManager"
+Started NetworkManager.service - Network Manager.
+<info>  [1798549220.2046] device (lo): state change: disconnected -> prepare (reason 'none', managed-type: 'external')
+<info>  [1798549220.2056] device (lo): state change: prepare -> config (reason 'none', managed-type: 'external')
+<info>  [1798549220.2066] device (lo): state change: config -> ip-config (reason 'none', managed-type: 'external')
+<info>  [1798549220.2076] device (lo): state change: ip-config -> ip-check (reason 'none', managed-type: 'external')
+<info>  [1798549220.2324] modem-manager: oFono is not available
+<info>  [1798549220.2414] device (lo): state change: ip-check -> secondaries (reason 'none', managed-type: 'external')
+<info>  [1798549220.2446] device (lo): state change: secondaries -> activated (reason 'none', managed-type: 'external')
+<info>  [1798549220.2470] device (lo): Activation: successful, device activated.
+<info>  [1798549220.4822] device (wlan0): supplicant interface state: internal-starting -> disconnected
+<info>  [1798549220.4826] device (wlan0): state change: unavailable -> disconnected (reason 'supplicant-available', managed-type: 'full')
+<info>  [1798549220.9945] manager: startup complete
+<info>  [1798549224.6034] policy: auto-activating connection 'JDCwifi_3BE5' (bd912942-d0c6-4dad-8921-469741f74d07)
+<info>  [1798549224.6075] device (wlan0): Activation: starting connection 'JDCwifi_3BE5' (bd912942-d0c6-4dad-8921-469741f74d07)
+<info>  [1798549224.6100] device (wlan0): state change: disconnected -> prepare (reason 'none', managed-type: 'full')
+<info>  [1798549224.6128] manager: NetworkManager state is now CONNECTING
+<info>  [1798549224.6138] device (wlan0): state change: prepare -> config (reason 'none', managed-type: 'full')
+<info>  [1798549224.6166] device (wlan0): Activation: (wifi) access point 'JDCwifi_3BE5' has security, but secrets are required.
+<info>  [1798549224.6167] device (wlan0): state change: config -> need-auth (reason 'none', managed-type: 'full')
+<info>  [1798549224.6219] device (wlan0): state change: need-auth -> prepare (reason 'none', managed-type: 'full')
+<info>  [1798549224.6254] device (wlan0): state change: prepare -> config (reason 'none', managed-type: 'full')
+<info>  [1798549224.6275] device (wlan0): Activation: (wifi) connection 'JDCwifi_3BE5' has security, and secrets exist.  No new secrets needed.
+<info>  [1798549224.6279] Config: added 'ssid' value 'JDCwifi_3BE5'
+<info>  [1798549224.6280] Config: added 'scan_ssid' value '1'
+<info>  [1798549224.6281] Config: added 'bgscan' value 'simple:30:-65:300'
+<info>  [1798549224.6281] Config: added 'key_mgmt' value 'WPA-PSK WPA-PSK-SHA256 FT-PSK SAE FT-SAE'
+<info>  [1798549224.6282] Config: added 'auth_alg' value 'OPEN'
+<info>  [1798549224.6282] Config: added 'psk' value '<hidden>'
+<info>  [1798549225.5064] device (wlan0): supplicant interface state: disconnected -> authenticating
+<info>  [1798549225.5115] device (wlan0): supplicant interface state: authenticating -> associating
+<info>  [1798549225.5801] device (wlan0): supplicant interface state: associating -> completed
+<info>  [1798549225.5803] device (wlan0): Activation: (wifi) Stage 2 of 5 (Device Configure) successful. Connected to wireless network "JDCwifi_3BE5"
+<info>  [1798549225.5822] device (wlan0): state change: config -> ip-config (reason 'none', managed-type: 'full')
+<info>  [1798549225.5860] dhcp4 (wlan0): activation: beginning transaction (timeout in 45 seconds)
+<info>  [1798549225.6150] dhcp4 (wlan0): state changed new lease, address=192.168.68.77, acd pending
+<info>  [1798549225.7483] dhcp4 (wlan0): state changed new lease, address=192.168.68.77
+<info>  [1798549225.7557] policy: set 'JDCwifi_3BE5' (wlan0) as default for IPv4 routing and DNS
+<info>  [1798549225.7916] device (wlan0): state change: ip-config -> ip-check (reason 'none', managed-type: 'full')
+<info>  [1798549225.7995] device (wlan0): state change: ip-check -> secondaries (reason 'none', managed-type: 'full')
+<info>  [1798549225.8011] device (wlan0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+<info>  [1798549225.8050] manager: NetworkManager state is now CONNECTED_SITE
+<info>  [1798549225.8068] device (wlan0): Activation: successful, device activated.
+<info>  [1798549225.8088] manager: NetworkManager state is now CONNECTED_GLOBAL
+<info>  [1798549230.3361] agent-manager: agent[b4d9bec3ab6029fc,:1.27/org.freedesktop.nm-applet/1000]: agent registered
+[trial 21:00:42, up 35s] $ bash -c journalctl -b -k --no-pager -o cat 2>/dev/null | grep -i -E 'rtw8|wlan0|mmc2' | tail -n 25
+mmc_host mmc2: card is non-removable.
+mmc_host mmc2: Bus speed = 375000Hz (req 400000Hz, actual 375000HZ div = 0)
+mmc_host mmc2: Bus speed = 50000000Hz (req 50000000Hz, actual 50000000HZ div = 0)
+mmc2: new high speed SDIO card at address 0001
+rtw88_8822cs mmc2:0001:1: Firmware version 9.9.15, H2C version 15
+rtw88_8822cs mmc2:0001:1: WOW Firmware version 9.9.4, H2C version 15
+Modules linked in: rtw88_8822cs(+) rtw88_8822c panel_edp(+) rtw88_sdio rtw88_core mac80211 cfg80211 leds_pwm snd_soc_simple_card snd_soc_simple_card_utils display_connector tcpci_rt1711h libarc4 rockchip_rng hantro_vpu rtc_rk808 v4l2_jpeg rng_core rockchip_rga v4l2_vp9 uvcvideo snd_soc_rk817 v4l2_h264 videobuf2_dma_contig snd_usb_audio v4l2_mem2mem snd_usbmidi_lib videobuf2_vmalloc rockchipdrm uvc videobuf2_dma_sg dw_hdmi_qp snd_hwdep videobuf2_memops inno_hdmi videobuf2_v4l2 rk805_pwrkey rk817_charger dw_dp dw_mipi_dsi dw_mipi_dsi2 videodev snd_rawmidi dw_hdmi snd_seq_device videobuf2_common analogix_dp panfrost mc gpu_sched drm_shmem_helper phy_rockchip_naneng_edp drm_display_helper adc_keys cec drm_dp_aux_bus zram 842_decompress 842_compress lz4hc_compress hci_uart btqca btrtl btbcm btintel bluetooth rfkill ip_tables x_tables autofs4
+wlan0: authenticate with dc:d8:7c:57:3b:e7 (local address=64:82:14:67:de:00)
+wlan0: send auth to dc:d8:7c:57:3b:e7 (try 1/3)
+wlan0: authenticated
+wlan0: associate with dc:d8:7c:57:3b:e7 (try 1/3)
+wlan0: RX AssocResp from dc:d8:7c:57:3b:e7 (capab=0x1511 status=0 aid=2)
+wlan0: associated
+wlan0: Limiting TX power to 30 (33 - 3) dBm as advertised by dc:d8:7c:57:3b:e7
+[trial 21:00:42, up 35s] $ bash -c ping -c 2 -W 2 192.168.68.1 2>&1 | tail -n 3
+--- 192.168.68.1 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+rtt min/avg/max/mdev = 5.052/5.114/5.177/0.062 ms
+[trial 21:00:43, up 36s] == devices of the new device tree
+[trial 21:00:43, up 36s] $ bash -c ls /sys/bus/platform/devices | grep -E 'fdf80100|fdf80800|fdcc0000'
+[trial 21:00:43, up 36s] $ bash -c grep -i -E 'rkvdec|hevc|cabac' /sys/kernel/debug/clk/clk_summary 2>&1
+          clk_rkvdec_hevc_ca         0       0        0        600000000   0          0     50000      N            deviceless                      no_connection_id         
+          clk_rkvdec_core            0       0        0        300000000   0          0     50000      N            deviceless                      no_connection_id         
+          clk_rkvdec_ca              0       0        0        300000000   0          0     50000      N            deviceless                      no_connection_id         
+          aclk_rkvdec_pre            0       1        0        400000000   0          0     50000      N            deviceless                      no_connection_id         
+             aclk_rkvdec             0       0        0        400000000   0          0     50000      N               deviceless                      no_connection_id         
+             hclk_rkvdec_pre         0       1        0        200000000   0          0     50000      N               power-domain@13                 no_connection_id         
+                hclk_rkvdec          0       0        0        200000000   0          0     50000      N                  deviceless                      no_connection_id         
+[trial 21:00:43, up 36s] == the decoder driver
+[trial 21:00:43, up 36s] $ bash -c lsmod | grep -E 'rockchip_vdec|hantro'; modinfo /usr/local/lib/tyc4a-kexec-trial/rockchip-vdec.ko 2>/dev/null | grep -E '^(filename|vermagic)|alias: of:N\*T\*Crockchip,rk3568'
+hantro_vpu            274432  0
+v4l2_jpeg              12288  1 hantro_vpu
+v4l2_vp9               20480  1 hantro_vpu
+v4l2_h264              16384  1 hantro_vpu
+videobuf2_dma_contig    20480  2 hantro_vpu,rockchip_rga
+v4l2_mem2mem           28672  2 hantro_vpu,rockchip_rga
+videobuf2_v4l2         20480  4 hantro_vpu,rockchip_rga,uvcvideo,v4l2_mem2mem
+videodev              258048  5 videobuf2_v4l2,hantro_vpu,rockchip_rga,uvcvideo,v4l2_mem2mem
+videobuf2_common       53248  9 videobuf2_vmalloc,videobuf2_dma_contig,videobuf2_v4l2,hantro_vpu,rockchip_rga,uvcvideo,videobuf2_dma_sg,v4l2_mem2mem,videobuf2_memops
+mc                     61440  7 videodev,snd_usb_audio,videobuf2_v4l2,hantro_vpu,uvcvideo,videobuf2_common,v4l2_mem2mem
+filename:       /usr/local/lib/tyc4a-kexec-trial/rockchip-vdec.ko
+vermagic:       7.3.7-tyc4a SMP preempt mod_unload aarch64
+[trial 21:00:43, up 36s] $ bash -c insmod /usr/local/lib/tyc4a-kexec-trial/rockchip-vdec.ko; echo insmod exit $?; dmesg | tail -n 15
+insmod exit 0
+[   12.173355] NOTICE: Automounting of tracing to debugfs is deprecated and will be removed in 2030
+[   17.819705] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   17.838027] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   18.377533] wlan0: authenticate with dc:d8:7c:57:3b:e7 (local address=64:82:14:67:de:00)
+[   18.457033] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   18.515715] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   18.518314] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   18.717253] wlan0: send auth to dc:d8:7c:57:3b:e7 (try 1/3)
+[   18.721159] wlan0: authenticated
+[   18.724946] wlan0: associate with dc:d8:7c:57:3b:e7 (try 1/3)
+[   18.733519] wlan0: RX AssocResp from dc:d8:7c:57:3b:e7 (capab=0x1511 status=0 aid=2)
+[   18.742210] wlan0: associated
+[   18.844817] wlan0: Limiting TX power to 30 (33 - 3) dBm as advertised by dc:d8:7c:57:3b:e7
+[   28.712538] Bluetooth: hci0: command 0x0c52 tx timeout
+[   28.712530] Bluetooth: hci0: Opcode 0x0c52 failed: -110
+[trial 21:00:43, up 36s] $ bash -c ls -l /dev/video*; for v in /sys/class/video4linux/video*; do echo "$v: $(cat $v/name)"; done
+crw-rw----+ 1 root video 81, 0 12月29日 21:00 /dev/video0
+crw-rw----+ 1 root video 81, 1 2026年12月29日 /dev/video1
+crw-rw----+ 1 root video 81, 2 12月29日 21:00 /dev/video2
+crw-rw----+ 1 root video 81, 3 12月29日 21:00 /dev/video3
+crw-rw----+ 1 root video 81, 4 12月29日 21:00 /dev/video4
+lrwxrwxrwx  1 root root      6 2026年12月29日 /dev/video-dec1 -> video1
+/sys/class/video4linux/video0: rockchip-rga
+/sys/class/video4linux/video1: rockchip,rk3568-vpu-dec
+/sys/class/video4linux/video2: rockchip,rk3568-vepu-enc
+/sys/class/video4linux/video3: 720P USB Webcam2: 720P USB Webc
+/sys/class/video4linux/video4: 720P USB Webcam2: 720P USB Webc
+[trial 21:00:43, up 36s] == GStreamer
+[trial 21:00:43, up 36s] $ bash -c gst-inspect-1.0 v4l2slh265dec 2>&1 | sed -n '1,14p'
+没有那样的组件或插件‘v4l2slh265dec’
+[trial 21:00:44, up 37s] == decode rates, clock off (tools/video/decrate.py)
+[trial 21:00:44, up 37s] $ python3 /usr/local/share/tyc4a-test/decrate.py /home/z/Videos/tyc4a-test/h265-1080p30.mp4 fakesink sync=false 4
+Traceback (most recent call last):
+  File "/usr/local/share/tyc4a-test/decrate.py", line 28, in on_log
+    if "copying frames" in (message or "").lower():
+                           ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'DebugMessage' object has no attribute 'lower'
+0:00:00.105820166 [35m 1924[00m     0x2cf20310 [33;01mWARN   [00m [00;01;37;41m GST_ELEMENT_FACTORY gstelementfactory.c:712:gst_element_factory_make_with_properties:[00m no such element factory "v4l2slh265dec"!
+Traceback (most recent call last):
+  File "/usr/local/share/tyc4a-test/decrate.py", line 45, in <module>
+    assert parse is not None and dec is not None, "no element " + parse_name + " / " + dec_name
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: no element h265parse / v4l2slh265dec
+[trial 21:00:45, up 38s] $ python3 /usr/local/share/tyc4a-test/decrate.py /home/z/Videos/tyc4a-test/h265-1080p60.mp4 fakesink sync=false 4
+Traceback (most recent call last):
+  File "/usr/local/share/tyc4a-test/decrate.py", line 28, in on_log
+    if "copying frames" in (message or "").lower():
+                           ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'DebugMessage' object has no attribute 'lower'
+0:00:00.086850167 [35m 1948[00m     0x1ee5c310 [33;01mWARN   [00m [00;01;37;41m GST_ELEMENT_FACTORY gstelementfactory.c:712:gst_element_factory_make_with_properties:[00m no such element factory "v4l2slh265dec"!
+Traceback (most recent call last):
+  File "/usr/local/share/tyc4a-test/decrate.py", line 45, in <module>
+    assert parse is not None and dec is not None, "no element " + parse_name + " / " + dec_name
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: no element h265parse / v4l2slh265dec
+[trial 21:00:45, up 39s] $ python3 /usr/local/share/tyc4a-test/decrate.py /home/z/Videos/tyc4a-test/h264-1080p60.mp4 fakesink sync=false 4
+
+(python3:1955): GStreamer-Video-CRITICAL **: 21:00:46.480: gst_video_info_set_format_common: assertion 'format != GST_VIDEO_FORMAT_UNKNOWN' failed
+  83.8 decoded frames/s with v4l2slh264dec (321 frames in 3.8 s)
+decoder log: no 'copying frames'
+[trial 21:55:18, up 46s] $ bash -c dmesg | tail -n 25
+[   10.445538] hid-generic 0003:6080:8060.0004: input,hiddev96,hidraw1: USB HID v1.10 Mouse [AMR-TOUCH-MOUSE 220822 USB KEYBOARD] on usb-fd880000.usb-1.2/input1
+[   10.737933] systemd-journald[406]: Received client request to relinquish /var/log/journal/30e4752de123498ea5c276503a7e2ab0 access.
+[   10.944126] Bluetooth: BNEP (Ethernet Emulation) ver 1.3
+[   10.962569] Bluetooth: BNEP filters: protocol multicast
+[   10.964900] Bluetooth: BNEP socket layer initialized
+[   11.014836] Bluetooth: MGMT ver 1.23
+[   11.051965] NET: Registered PF_ALG protocol family
+[   11.156969] Bluetooth: RFCOMM TTY layer initialized
+[   11.159185] Bluetooth: RFCOMM socket layer initialized
+[   11.168688] Bluetooth: RFCOMM ver 1.11
+[   12.173355] NOTICE: Automounting of tracing to debugfs is deprecated and will be removed in 2030
+[   17.819705] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   17.838027] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   18.377533] wlan0: authenticate with dc:d8:7c:57:3b:e7 (local address=64:82:14:67:de:00)
+[   18.457033] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   18.515715] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   18.518314] hdmi-audio-codec hdmi-audio-codec.14.auto: HDMI: Unknown ELD version 0
+[   18.717253] wlan0: send auth to dc:d8:7c:57:3b:e7 (try 1/3)
+[   18.721159] wlan0: authenticated
+[   18.724946] wlan0: associate with dc:d8:7c:57:3b:e7 (try 1/3)
+[   18.733519] wlan0: RX AssocResp from dc:d8:7c:57:3b:e7 (capab=0x1511 status=0 aid=2)
+[   18.742210] wlan0: associated
+[   18.844817] wlan0: Limiting TX power to 30 (33 - 3) dBm as advertised by dc:d8:7c:57:3b:e7
+[   28.712538] Bluetooth: hci0: command 0x0c52 tx timeout
+[   28.712530] Bluetooth: hci0: Opcode 0x0c52 failed: -110
+[trial 21:55:18, up 46s] == network second chance: wlan0 has no address. The WiFi driver is taken out and put in again
+[trial 21:55:18, up 46s] $ bash -c nmcli device set wlan0 managed no; ip link set wlan0 down; modprobe -r rtw88_8822cs; sleep 2; modprobe rtw88_8822cs; sleep 3; nmcli device set wlan0 managed yes; echo driver loaded again: $(lsmod | grep -c rtw88)
+driver loaded again: 6
+[trial 21:55:49, up 77s] $ ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+wlan0            UP             192.168.68.77/24 fe80::75d6:5381:22c:5058/64 
+[trial 21:55:49, up 77s] $ ip route
+default via 192.168.68.1 dev wlan0 proto dhcp src 192.168.68.77 metric 600 
+192.168.68.0/24 dev wlan0 proto kernel scope link src 192.168.68.77 metric 600 
+[trial 21:55:49, up 77s] $ nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device
+wlan0:wifi:connected:JDCwifi_3BE5
+lo:loopback:connected (externally):lo
+[trial 21:55:49, up 77s] $ bash -c journalctl -b -u NetworkManager --no-pager -o cat 2>/dev/null | tail -n 50
+<info>  [1798549230.3361] agent-manager: agent[b4d9bec3ab6029fc,:1.27/org.freedesktop.nm-applet/1000]: agent registered
+<info>  [1798552519.0404] device (wlan0): state change: activated -> unmanaged (reason 'unmanaged-user-explicit', managed-type: 'removed')
+<info>  [1798552519.0406] dhcp4 (wlan0): canceled DHCP transaction
+<info>  [1798552519.0407] dhcp4 (wlan0): activation: beginning transaction (timeout in 45 seconds)
+<info>  [1798552519.0407] dhcp4 (wlan0): state changed no lease
+<info>  [1798552519.0441] manager: NetworkManager state is now DISCONNECTED
+<info>  [1798552519.0605] audit: op="device-managed" interface="wlan0" ifindex=2 args="false" pid=2155 uid=0 result="success"
+<info>  [1798552519.2756] radio killswitch /sys/devices/platform/fe2c0000.mmc/mmc_host/mmc2/mmc2:0001/mmc2:0001:1/ieee80211/phy0/rfkill1 disappeared
+<warn>  [1798552519.2846] dns-sd-resolved[6fb24f3e59ac7747]: send-updates SetLinkDomains@2 failed: GDBus.Error:org.freedesktop.resolve1.NoSuchLink: Link 2 not known
+<info>  [1798552519.3118] agent-manager: agent[ac816a6043bdd731,:1.46/nmcli-connect/1000]: agent registered
+<info>  [1798552519.3262] audit: op="connection-activate" uuid="b682f20e-b799-393e-94bf-423a13edbca7" name="netplan-wlan0-TellU" pid=2168 uid=1000 result="fail" reason="No suitable device found for this connection (device lo not available because profile is not compatible with device (connection type is not "loopback"))."
+<info>  [1798552521.5778] device (wlan0): driver supports Access Point (AP) mode
+<info>  [1798552521.5801] manager: (wlan0): new 802.11 Wi-Fi device (/org/freedesktop/NetworkManager/Devices/3)
+<info>  [1798552521.5830] rfkill2: found Wi-Fi radio killswitch (at /sys/devices/platform/fe2c0000.mmc/mmc_host/mmc2/mmc2:0001/mmc2:0001:1/ieee80211/phy1/rfkill2) (driver rtw88_8822cs)
+<info>  [1798552521.6316] device (wlan0): state change: unmanaged -> unavailable (reason 'managed', managed-type: 'external')
+<info>  [1798552522.9298] device (wlan0): supplicant interface state: internal-starting -> disconnected
+<info>  [1798552522.9301] device (wlan0): state change: unavailable -> disconnected (reason 'supplicant-available', managed-type: 'full')
+<info>  [1798552524.6508] audit: op="device-managed" interface="wlan0" ifindex=3 args="true" pid=2249 uid=0 result="success"
+<info>  [1798552526.9049] policy: auto-activating connection 'JDCwifi_3BE5' (bd912942-d0c6-4dad-8921-469741f74d07)
+<info>  [1798552526.9066] device (wlan0): Activation: starting connection 'JDCwifi_3BE5' (bd912942-d0c6-4dad-8921-469741f74d07)
+<info>  [1798552526.9070] device (wlan0): state change: disconnected -> prepare (reason 'none', managed-type: 'full')
+<info>  [1798552526.9079] manager: NetworkManager state is now CONNECTING
+<info>  [1798552526.9088] device (wlan0): state change: prepare -> config (reason 'none', managed-type: 'full')
+<info>  [1798552526.9099] device (wlan0): Activation: (wifi) access point 'JDCwifi_3BE5' has security, but secrets are required.
+<info>  [1798552526.9100] device (wlan0): state change: config -> need-auth (reason 'none', managed-type: 'full')
+<info>  [1798552526.9132] device (wlan0): state change: need-auth -> prepare (reason 'none', managed-type: 'full')
+<info>  [1798552526.9142] device (wlan0): state change: prepare -> config (reason 'none', managed-type: 'full')
+<info>  [1798552526.9152] device (wlan0): Activation: (wifi) connection 'JDCwifi_3BE5' has security, and secrets exist.  No new secrets needed.
+<info>  [1798552526.9154] Config: added 'ssid' value 'JDCwifi_3BE5'
+<info>  [1798552526.9154] Config: added 'scan_ssid' value '1'
+<info>  [1798552526.9155] Config: added 'bgscan' value 'simple:30:-65:300'
+<info>  [1798552526.9155] Config: added 'key_mgmt' value 'WPA-PSK WPA-PSK-SHA256 FT-PSK SAE FT-SAE'
+<info>  [1798552526.9156] Config: added 'auth_alg' value 'OPEN'
+<info>  [1798552526.9156] Config: added 'psk' value '<hidden>'
+<info>  [1798552527.6931] device (wlan0): supplicant interface state: disconnected -> authenticating
+<info>  [1798552527.6962] device (wlan0): supplicant interface state: authenticating -> associating
+<info>  [1798552527.7199] device (wlan0): supplicant interface state: associating -> 4way_handshake
+<info>  [1798552527.8130] device (wlan0): supplicant interface state: 4way_handshake -> completed
+<info>  [1798552527.8132] device (wlan0): Activation: (wifi) Stage 2 of 5 (Device Configure) successful. Connected to wireless network "JDCwifi_3BE5"
+<info>  [1798552527.8137] device (wlan0): state change: config -> ip-config (reason 'none', managed-type: 'full')
+<info>  [1798552527.8153] dhcp4 (wlan0): activation: beginning transaction (timeout in 45 seconds)
+<info>  [1798552527.8400] dhcp4 (wlan0): state changed new lease, address=192.168.68.77, acd pending
+<info>  [1798552527.9977] dhcp4 (wlan0): state changed new lease, address=192.168.68.77
+<info>  [1798552528.0002] policy: set 'JDCwifi_3BE5' (wlan0) as default for IPv4 routing and DNS
+<info>  [1798552528.0137] device (wlan0): state change: ip-config -> ip-check (reason 'none', managed-type: 'full')
+<info>  [1798552528.0195] device (wlan0): state change: ip-check -> secondaries (reason 'none', managed-type: 'full')
+<info>  [1798552528.0202] device (wlan0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+<info>  [1798552528.0219] manager: NetworkManager state is now CONNECTED_SITE
+<info>  [1798552528.0235] device (wlan0): Activation: successful, device activated.
+<info>  [1798552528.0252] manager: NetworkManager state is now CONNECTED_GLOBAL
+[trial 21:55:49, up 77s] $ bash -c journalctl -b -k --no-pager -o cat 2>/dev/null | tail -n 18
+wlan0: associate with dc:d8:7c:57:3b:e7 (try 1/3)
+wlan0: RX AssocResp from dc:d8:7c:57:3b:e7 (capab=0x1511 status=0 aid=2)
+wlan0: associated
+wlan0: Limiting TX power to 30 (33 - 3) dBm as advertised by dc:d8:7c:57:3b:e7
+Bluetooth: hci0: command 0x0c52 tx timeout
+Bluetooth: hci0: Opcode 0x0c52 failed: -110
+wlan0: deauthenticating from dc:d8:7c:57:3b:e7 by local choice (Reason: 3=DEAUTH_LEAVING)
+rtw88_8822cs mmc2:0001:1: Firmware version 9.9.15, H2C version 15
+rtw88_8822cs mmc2:0001:1: WOW Firmware version 9.9.4, H2C version 15
+wlan0: authenticate with dc:d8:7c:57:3b:e7 (local address=64:82:14:67:de:00)
+wlan0: send auth to dc:d8:7c:57:3b:e7 (try 1/3)
+wlan0: authenticated
+wlan0: associate with dc:d8:7c:57:3b:e7 (try 1/3)
+wlan0: RX AssocResp from dc:d8:7c:57:3b:e7 (capab=0x1511 status=0 aid=2)
+wlan0: associated
+wlan0: Limiting TX power to 30 (33 - 3) dBm as advertised by dc:d8:7c:57:3b:e7
+Received client request to flush runtime journal.
+Received client request to relinquish /var/log/journal/30e4752de123498ea5c276503a7e2ab0 access.
+[trial 21:55:49, up 77s] session done; all of it is also in /root/tyc4a-kexec-trial.log

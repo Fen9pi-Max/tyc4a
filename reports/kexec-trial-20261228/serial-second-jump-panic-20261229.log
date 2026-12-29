@@ -1,0 +1,32 @@
+[  596.597517] wlan0: deauthenticating from dc:d8:7c:57:3b:e7 by local choice (Reason: 3=DEAUTH_LEAVING)
+[  596.666061] kvm: exiting hardware virtualization
+[  596.666739] kexec_core: Starting new kernel
+[  596.707565] psci: CPU1 killed (polled 0 ms)
+[  596.736435] psci: CPU2 killed (polled 0 ms)
+[  596.751534] psci: CPU3 killed (polled 0 ms)
+[  596.757620] Bye!
+[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x412fd050]
+[    0.000000] Linux version 7.3.7-tyc4a (root@cix-ubuntu) (gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GNU ld (GNU Binutils for Ubuntu) 2.46) #2 SMP PREEMPT Sat Dec 26 17:46:05 CST 2026
+[    0.000000] KASLR disabled due to lack of seed
+[    0.000000] Machine model: Sunniwell TYC4A RK3566 Laptop (console on SD slot)
+[    0.000000] earlycon: uart8250 MMIO32:0x00000000fe660000 (options '')
+[    0.000000] printk: legacy bootconsole [uart8250] enabled
+[    0.000000] efi: UEFI not found.
+[    0.000000] Kernel panic - not syncing: Failed to allocate page table page
+[    0.000000] CPU: 0 UID: 0 PID: 0 Comm: swapper Not tainted 7.3.7-tyc4a #2 PREEMPT 
+[    0.000000] Hardware name: Sunniwell TYC4A RK3566 Laptop (console on SD slot) (DT)
+[    0.000000] Call trace:
+[    0.000000]  show_stack+0x20/0x40 (C)
+[    0.000000]  dump_stack_lvl+0x60/0x80
+[    0.000000]  dump_stack+0x18/0x24
+[    0.000000]  vpanic+0x16c/0x358
+[    0.000000]  panic+0x68/0x70
+[    0.000000]  early_pgtable_alloc+0x38/0x50
+[    0.000000]  __create_pgd_mapping_locked+0x34c/0x988
+[    0.000000]  early_create_pgd_mapping+0x54/0x90
+[    0.000000]  __map_memblock+0x48/0x60
+[    0.000000]  paging_init+0xe4/0x368
+[    0.000000]  setup_arch+0x264/0x5b8
+[    0.000000]  start_kernel+0x7c/0xa40
+[    0.000000]  __primary_switched+0x88/0x98
+[    0.000000] ---[ end Kernel panic - not syncing: Failed to allocate page table page ]---
