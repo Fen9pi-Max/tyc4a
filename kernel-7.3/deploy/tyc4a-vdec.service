@@ -1,0 +1,20 @@
+[Unit]
+Description=TYC4A: the video decoder of the SoC (H.264 and H.265), by a device tree overlay
+Documentation=file:///root/tyc4a-opensource/reports/vdec-overlay-20261229/README.md
+# Nothing needs this to come up, and it has its time: whether it works or
+# not, the boot goes on.
+After=systemd-udev-trigger.service
+Before=display-manager.service
+# nothing to do where the device tree has the decoder (a kernel package built with patches/0010)
+ConditionPathExists=!/proc/device-tree/video-codec@fdf80100
+ConditionPathExists=/lib/firmware/tyc4a/rk356x-vdec.dtbo
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=30
+Environment=OVERLAY=/lib/firmware/tyc4a/rk356x-vdec.dtbo
+ExecStart=/usr/local/sbin/tyc4a-vdec-up
+
+[Install]
+WantedBy=multi-user.target

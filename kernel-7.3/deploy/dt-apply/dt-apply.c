@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /*
  * dt-apply: apply a device tree overlay from a file to the tree the kernel
- * is running with, and take it back when the module is removed. For a kernel
- * without CONFIG_OF_CONFIGFS, which is what the TYC4A has.
+ * is running with. For a kernel without CONFIG_OF_CONFIGFS, which is what
+ * the TYC4A has.
  *
  *   insmod dt-apply.ko dtbo=/path/to/overlay.dtbo
- *   rmmod dt-apply
  *
  * insmod fails when the overlay cannot be applied (a symbol the tree of the
  * board does not have, a node that is there already...): the kernel says why
- * in its log. What the overlay brought goes with rmmod, as long as nothing
- * is bound to it any more; a driver that is built into the kernel and is
- * bound to a device of the overlay keeps it applied, and rmmod says so. In
- * every case a reboot takes it back. Nothing is written anywhere.
+ * in its log, and nothing is left behind. Nothing is written anywhere.
+ *
+ * The overlay is not taken back: this module keeps a reference to itself, so
+ * rmmod answers "in use", and a start of the machine takes the overlay away.
+ * That is on purpose. Taking an overlay back that brought devices is not
+ * sound on this kernel: on 2026-12-30, rmmod of this module with the vdpu346
+ * decoder and its IOMMU in the overlay warned in pm_runtime_drop_link and
+ * then oopsed in __device_link_del, both from rk_iommu_release_device while
+ * the platform devices were unregistered (reports/vdec-overlay-20261229/).
  */
 #include <linux/file.h>
 #include <linux/fs.h>
@@ -27,8 +31,6 @@
 static char *dtbo;
 module_param(dtbo, charp, 0);
 MODULE_PARM_DESC(dtbo, "the overlay to apply, a .dtbo file");
-
-static int ovcs_id;
 
 static void *read_overlay(const char *path, size_t *size)
 {
@@ -70,6 +72,7 @@ out:
 
 static int __init dt_apply_init(void)
 {
+	int ovcs_id;
 	void *fdt;
 	size_t size = 0;
 	int ret;
@@ -91,22 +94,12 @@ static int __init dt_apply_init(void)
 		return ret;
 	}
 	pr_info("dt-apply: %s applied as overlay %d\n", dtbo, ovcs_id);
+
+	/* stays for good: see the top. Cannot fail here, the module is loading. */
+	try_module_get(THIS_MODULE);
 	return 0;
 }
 
-static void __exit dt_apply_exit(void)
-{
-	int ret;
-
-	ret = of_overlay_remove(&ovcs_id);
-	if (ret)
-		pr_err("dt-apply: overlay %d stays (%pe): a driver is still bound to it, a reboot takes it back\n",
-		       ovcs_id, ERR_PTR(ret));
-	else
-		pr_info("dt-apply: the overlay is taken back\n");
-}
-
 module_init(dt_apply_init);
-module_exit(dt_apply_exit);
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("Apply a device tree overlay from a file at run time");

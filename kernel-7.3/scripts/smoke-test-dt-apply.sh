@@ -2,10 +2,12 @@
 # On the build host, without the board: does dt-apply.ko do what it says
 # on the kernel that is staged? An overlay is applied to the tree QEMU
 # hands the kernel, its node turns up in the live tree and as a device,
-# and both are gone again after rmmod. An overlay that names a symbol the
-# tree does not have is refused, with nothing applied, and so is the module
-# without an overlay. QEMU's "virt" machine has none of the hardware of
-# the board: this is about the module, not about the decoder.
+# and rmmod is refused: the module keeps a reference to itself, the overlay
+# stays until the machine is started again (taking one back that brought
+# devices oopsed the board on 2026-12-30). An overlay that names a symbol
+# the tree does not have is refused, with nothing applied, and so is the
+# module without an overlay. QEMU's "virt" machine has none of the hardware
+# of the board: this is about the module, not about the decoder.
 #
 #   scripts/smoke-test-dt-apply.sh
 #
@@ -75,9 +77,10 @@ insmod /dt-apply.ko dtbo=/node.dtbo || no "the overlay was not applied"
 [ "$(cat /proc/device-tree/tyc4a-smoke/compatible 2>/dev/null | tr -d '\0')" = "tyc4a,smoke-test" ] || no "the node has not the compatible"
 ls /sys/bus/platform/devices/ | grep -q '^tyc4a-smoke$' && echo "[init] the platform device is there" || no "no platform device"
 cat /sys/bus/platform/devices/tyc4a-smoke/modalias
-rmmod dt-apply || no "rmmod failed"
-[ ! -e /proc/device-tree/tyc4a-smoke ] && echo "[init] the node is gone" || no "the node is still in the live tree"
-ls /sys/bus/platform/devices/ | grep -q '^tyc4a-smoke$' && no "the platform device is still there" || echo "[init] the platform device is gone"
+if rmmod dt-apply; then no "the module could be unloaded: the overlay would be taken back"; else echo "[init] rmmod refused: the overlay stays until a reboot"; fi
+grep -q '^dt_apply ' /proc/modules && echo "[init] the module is still loaded" || no "the module is gone"
+[ -e /proc/device-tree/tyc4a-smoke ] && echo "[init] the node is still in the live tree" || no "the node is gone"
+ls /sys/bus/platform/devices/ | grep -q '^tyc4a-smoke$' && echo "[init] the platform device is still there" || no "the platform device is gone"
 dmesg | grep 'dt-apply'
 echo "[init] result: $([ "$fail" = 0 ] && echo PASS || echo FAIL)"
 poweroff -f
@@ -96,8 +99,9 @@ grep -E '^\[init\]|dt-apply' "$WORK/boot.log" | sed 's/^/  /'
 for text in "[init] kernel $REL" "[init] refused: the overlay that names a symbol the tree does not have" \
 	"[init] refused: the module without an overlay" "[init] the node is in the live tree" \
 	"of:Ntyc4a-smokeT(null)Ctyc4a,smoke-test" "[init] the platform device is there" \
-	"dt-apply: /node.dtbo applied as overlay" "dt-apply: the overlay is taken back" \
-	"[init] the node is gone" "[init] the platform device is gone" "[init] result: PASS"; do
+	"dt-apply: /node.dtbo applied as overlay" "[init] rmmod refused: the overlay stays until a reboot" \
+	"[init] the module is still loaded" "[init] the node is still in the live tree" \
+	"[init] the platform device is still there" "[init] result: PASS"; do
 	grep -qF -- "$text" "$WORK/boot.log" || { echo; tail -n 15 "$WORK/boot.log"; keep "the guest does not say: $text"; }
 done
-echo "PASSED: dt-apply.ko applies an overlay to the staged kernel, makes its node and its device, and takes both back"
+echo "PASSED: dt-apply.ko applies an overlay to the staged kernel, makes its node and its device, and cannot be unloaded"

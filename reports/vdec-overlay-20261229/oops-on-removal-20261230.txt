@@ -1,0 +1,121 @@
+# The kernel log of taking the overlay back: rmmod dt_apply on 2026-12-30 00:10:02, boot of 2026-12-29 22:56,
+# kernel 7.3.7-tyc4a, overlay applied 2026-12-29 23:44:14 with the vdpu346 nodes, rockchip-vdec unloaded before.
+# The rmmod process died with a segmentation fault; the board went on running. First the warning, then the oops.
+
+[ 4384.544808] ------------[ cut here ]------------
+[ 4384.544847] WARNING: drivers/base/power/runtime.c:1963 at pm_runtime_drop_link+0x98/0xb0, CPU#0: rmmod/44222
+[ 4384.546153] Modules linked in: dt_apply(O-) snd_seq_dummy snd_seq rfcomm algif_hash algif_skcipher af_alg bnep dw_hdmi_i2s_audio dw_hdmi_cec panel_edp rtw88_8822cs rtw88_8822c rtw88_sdio rtw88_core
+[ 4384.553985] CPU: 0 UID: 0 PID: 44222 Comm: rmmod Tainted: G        W  O        7.3.7-tyc4a #2 PREEMPT 
+[ 4384.554818] Tainted: [W]=WARN, [O]=OOT_MODULE
+[ 4384.555208] Hardware name: Sunniwell TYC4A RK3566 Laptop (console on SD slot) (DT)
+[ 4384.555878] pstate: 604000c9 (nZCv daIF +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[ 4384.556494] pc : pm_runtime_drop_link+0x98/0xb0
+[ 4384.556908] lr : pm_runtime_drop_link+0x3c/0xb0
+[ 4384.557316] sp : ffff800084b13830
+[ 4384.557615] x29: ffff800084b13830 x28: ffffde47801bb000 x27: ffffde477eca3118
+[ 4384.558255] x26: ffff0001f100e840 x25: ffffde477fe28d70 x24: ffff00002749fc10
+[ 4384.558894] x23: 0000000000000002 x22: 0000000000000000 x21: ffff00001dc03c00
+[ 4384.559533] x20: ffff00002749fc10 x19: ffff0000274f6800 x18: ffff21ba7f971000
+[ 4384.560173] x17: 64663a6d726f6674 x16: 616c702d2d72656c x15: ffffde477fe2b768
+[ 4384.560811] x14: ffffde477fd3d1c0 x13: 0000000000000000 x12: ffff0001f912ded0
+[ 4384.561449] x11: ffff0001f02ccc10 x10: ffff0001f912dda8 x9 : ffffde477ed41d54
+[ 4384.562087] x8 : ffff0001f02ccc10 x7 : 0000000000000000 x6 : ffff0001f90b4900
+[ 4384.562725] x5 : 000000000000ffff x4 : ffff0000274f6800 x3 : ffff0000274f6b54
+[ 4384.563364] x2 : 0000000000000001 x1 : 0000000000000000 x0 : ffff00002749fcfc
+[ 4384.564004] Call trace:
+[ 4384.564229]  pm_runtime_drop_link+0x98/0xb0 (P)
+[ 4384.564638]  __device_link_del+0x2c/0xc8
+[ 4384.564996]  device_link_put_kref+0xb8/0xd8
+[ 4384.565373]  device_link_del+0x34/0x60
+[ 4384.565711]  rk_iommu_release_device+0x28/0x40
+[ 4384.566113]  iommu_deinit_device+0x88/0x138
+[ 4384.566492]  __iommu_group_remove_device+0xb8/0xd0
+[ 4384.566923]  iommu_bus_notifier+0x60/0x90
+[ 4384.567287]  notifier_call_chain+0x7c/0x1b8
+[ 4384.567667]  blocking_notifier_call_chain+0x4c/0x80
+[ 4384.568106]  bus_notify+0x44/0x70
+[ 4384.568409]  device_del+0x240/0x398
+[ 4384.568727]  platform_device_del+0x34/0xb8
+[ 4384.569098]  platform_device_unregister+0x1c/0x50
+[ 4384.569520]  of_platform_device_destroy+0xf8/0x110
+[ 4384.569953]  of_platform_notify+0xb4/0x180
+[ 4384.570322]  notifier_call_chain+0x7c/0x1b8
+[ 4384.570700]  blocking_notifier_call_chain+0x4c/0x80
+[ 4384.571137]  of_reconfig_notify+0x34/0xc8
+[ 4384.571501]  __of_changeset_entry_notify+0x6c/0x150
+[ 4384.571938]  __of_changeset_revert_notify+0x5c/0xf8
+[ 4384.572376]  of_overlay_remove+0x1fc/0x2d0
+[ 4384.572747]  dt_apply_exit+0x1c/0xfd0 [dt_apply]
+[ 4384.573166]  __arm64_sys_delete_module+0x198/0x378
+[ 4384.573599]  invoke_syscall.constprop.0+0x48/0x120
+[ 4384.574032]  el0_svc_common.constprop.0+0x40/0xe8
+[ 4384.574454]  do_el0_svc+0x24/0x38
+[ 4384.574757]  el0_svc+0x38/0x1d0
+[ 4384.575045]  el0t_64_sync_handler+0xa0/0xe8
+[ 4384.575423]  el0t_64_sync+0x198/0x1a0
+[ 4384.575756] ---[ end trace 0000000000000000 ]---
+
+[ 4384.576721] Unable to handle kernel paging request at virtual address dead000000000122
+[ 4384.576754] Mem abort info:
+[ 4384.576762]   ESR = 0x0000000096000044
+[ 4384.576769]   EC = 0x25: DABT (current EL), IL = 32 bits
+[ 4384.576777]   SET = 0, FnV = 0
+[ 4384.576785]   EA = 0, S1PTW = 0
+[ 4384.576791]   FSC = 0x04: level 0 translation fault
+[ 4384.576799] Data abort info:
+[ 4384.576806]   ISV = 0, ISS = 0x00000044, ISS2 = 0x00000000
+[ 4384.576813]   CM = 0, WnR = 1, TnD = 0, TagAccess = 0
+[ 4384.576820]   GCS = 0, Overlay = 0, DirtyBit = 0
+[ 4384.576827] [dead000000000122] address between user and kernel address ranges
+[ 4384.576837] Internal error: Oops: 0000000096000044 [#1]  SMP
+[ 4384.582237] Modules linked in: dt_apply(O-) snd_seq_dummy snd_seq rfcomm algif_hash algif_skcipher af_alg bnep dw_hdmi_i2s_audio dw_hdmi_cec panel_edp rtw88_8822cs rtw88_8822c rtw88_sdio rtw88_core
+[ 4384.590029] CPU: 0 UID: 0 PID: 44222 Comm: rmmod Tainted: G        W  O        7.3.7-tyc4a #2 PREEMPT 
+[ 4384.590853] Tainted: [W]=WARN, [O]=OOT_MODULE
+[ 4384.591242] Hardware name: Sunniwell TYC4A RK3566 Laptop (console on SD slot) (DT)
+[ 4384.591910] pstate: 00400009 (nzcv daif +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[ 4384.592526] pc : __device_link_del+0x38/0xc8
+[ 4384.592920] lr : __device_link_del+0x2c/0xc8
+[ 4384.593303] sp : ffff800084b13870
+[ 4384.593601] x29: ffff800084b13870 x28: ffffde47801bb000 x27: ffffde477eca3118
+[ 4384.594241] x26: ffff0001f100e840 x25: ffffde477fe28d70 x24: ffff00002749fc10
+[ 4384.594881] x23: 0000000000000002 x22: 0000000000000000 x21: ffff00001dc03c00
+[ 4384.595518] x20: ffff0000274f6800 x19: ffff0000274f6b54 x18: ffff21ba7f971000
+[ 4384.596157] x17: ffff21ba7f971000 x16: ffff800080000000 x15: ffffde477fe2b768
+[ 4384.596796] x14: ffffde477fd3d1c0 x13: 0000000000000180 x12: ffff0001ff6ae1c0
+[ 4384.597433] x11: 00000000000000c0 x10: 0000000000000be0 x9 : ffffde477ed41d9c
+[ 4384.598072] x8 : ffff0001f10b9cc0 x7 : 0000000000000000 x6 : 000000001fffffff
+[ 4384.598709] x5 : ffff21ba7f971000 x4 : 00000000fffffff3 x3 : 0000000000000000
+[ 4384.599346] x2 : ffff00002749f4c8 x1 : dead000000000122 x0 : ffff0000274f6808
+[ 4384.599986] Call trace:
+[ 4384.600212]  __device_link_del+0x38/0xc8 (P)
+[ 4384.600598]  device_link_put_kref+0xb8/0xd8
+[ 4384.600976]  device_link_del+0x34/0x60
+[ 4384.601316]  rk_iommu_release_device+0x28/0x40
+[ 4384.601718]  iommu_deinit_device+0x88/0x138
+[ 4384.602097]  __iommu_group_remove_device+0xb8/0xd0
+[ 4384.602528]  iommu_bus_notifier+0x60/0x90
+[ 4384.602891]  notifier_call_chain+0x7c/0x1b8
+[ 4384.603271]  blocking_notifier_call_chain+0x4c/0x80
+[ 4384.603709]  bus_notify+0x44/0x70
+[ 4384.604012]  device_del+0x240/0x398
+[ 4384.604328]  platform_device_del+0x34/0xb8
+[ 4384.604700]  platform_device_unregister+0x1c/0x50
+[ 4384.605122]  of_platform_device_destroy+0xf8/0x110
+[ 4384.605554]  of_platform_notify+0xb4/0x180
+[ 4384.605924]  notifier_call_chain+0x7c/0x1b8
+[ 4384.606302]  blocking_notifier_call_chain+0x4c/0x80
+[ 4384.606739]  of_reconfig_notify+0x34/0xc8
+[ 4384.607103]  __of_changeset_entry_notify+0x6c/0x150
+[ 4384.607540]  __of_changeset_revert_notify+0x5c/0xf8
+[ 4384.607976]  of_overlay_remove+0x1fc/0x2d0
+[ 4384.608348]  dt_apply_exit+0x1c/0xfd0 [dt_apply]
+[ 4384.608766]  __arm64_sys_delete_module+0x198/0x378
+[ 4384.609198]  invoke_syscall.constprop.0+0x48/0x120
+[ 4384.609630]  el0_svc_common.constprop.0+0x40/0xe8
+[ 4384.610052]  do_el0_svc+0x24/0x38
+[ 4384.610355]  el0_svc+0x38/0x1d0
+[ 4384.610645]  el0t_64_sync_handler+0xa0/0xe8
+[ 4384.611023]  el0t_64_sync+0x198/0x1a0
+[ 4384.611359] Code: 94008a72 d10d3260 a9400402 f9000441 (f9000022) 
+[ 4384.611904] ---[ end trace 0000000000000000 ]---
+--- end of what the kernel logged

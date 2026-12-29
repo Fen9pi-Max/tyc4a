@@ -120,8 +120,20 @@ echo "  a symbol the tree does not have: the merge fails ($(tail -n 1 "$WORK/oth
 
 echo "== 5. the tree of the board, for the record"
 # deploy/vdec-trial.sh --pack takes both: on the board the trial says
-# whether the tree it finds is this one.
+# whether the tree it finds is this one. Of the whole file the sha256
+# differs from boot to boot: U-Boot leaves free space at the end of the
+# blob and what is in it is not always the same (measured 2026-12-29: the
+# same tree twice, 37 bytes different, all of them past the strings block).
+used_sha() {	# sha256 of what the blob uses: the bytes after its strings block are free space and differ from boot to boot
+	python3 -I - "$1" <<'EOF'
+import hashlib, struct, sys
+b = open(sys.argv[1], 'rb').read()
+h = struct.unpack('>10I', b[:40])
+assert h[0] == 0xd00dfeed, 'not a device tree blob'
+print(hashlib.sha256(b[:h[3] + h[8]]).hexdigest())	# up to off_dt_strings + size_dt_strings
+EOF
+}
 [ "$BOARD" -ef "$DEST/board.dtb" ] || cp "$BOARD" "$DEST/board.dtb"	# it may be that copy already
-sha256sum "$BOARD" | awk '{ print $1 }' >"$DEST/board.sha256"
-echo "  board.dtb: $(stat -c %s "$DEST/board.dtb") bytes, sha256 $(cat "$DEST/board.sha256" | cut -c1-16)..."
+used_sha "$BOARD" >"$DEST/board.sha256"
+echo "  board.dtb: $(stat -c %s "$DEST/board.dtb") bytes, sha256 of its content $(cut -c1-16 "$DEST/board.sha256")..."
 echo "out: $DEST (rk356x-vdec.dtbo, dt-apply.ko, board.dtb, board.sha256)"
