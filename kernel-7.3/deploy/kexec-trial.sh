@@ -4,65 +4,47 @@
 # the kernel image on the boot partition is the right one already and only
 # the device tree (and modules) differ. Run it on the device, as root.
 #
-#   ./kexec-trial.sh --setup               once: install the watchdog keeper and its unit
-#   ./kexec-trial.sh <device tree.dtb>     load the kernel with that device tree and jump
-#   ./kexec-trial.sh --cleanup             afterwards: remove the keeper and its unit
+#   ./kexec-trial.sh --setup <device tree.dtb> [<module.ko>] [TRIAL_MINUTES=20]
+#                                       once: install the session's files and unit
+#   ./kexec-trial.sh <device tree.dtb>    load the kernel with that device tree and jump
+#   ./kexec-trial.sh --rehearse           run the session script in the normal boot: no
+#                                       timer, no module. To try it before a trial.
+#   ./kexec-trial.sh --cleanup            afterwards: remove the unit and its files
+#   WATCHDOG=1 ./kexec-trial.sh <dtb>     also arm the hardware watchdog for the jump
 #
 # Nothing on the boot partition is written. The Image and the initrd that
 # the boot partition holds for the running kernel are loaded with the
 # device tree given, and with the command line of the running kernel plus
-# the word tyc4a_kexec_trial. The root filesystem is the same; modules
-# that differ are not installed, they are loaded by hand (insmod) in the
-# session that follows. The session lasts until the next reboot; a normal
-# "reboot" is back on the installed configuration.
+# the word tyc4a_kexec_trial. The root filesystem is the same. The module
+# is loaded by hand in the session (kexec-trial-session.sh), not installed.
 #
-# THE SESSION ENDS BY ITSELF. The unit of the session starts a timer of
-# TRIAL_MINUTES (15 by default): when it runs out the board reboots into
-# its installed configuration. So a session nobody can reach is over
-# after that time, whatever went wrong. Who is in the session and wants
-# it to stay stops the timer:
-#     systemctl stop tyc4a-kexec-trial-end.timer
-# On 2026-12-28 the first trial had no such timer: the session came up
-# without an IP address, could not be reached over the network, and the
-# serial line could not send. It stayed that way until the board was
-# switched off by hand a day later. See the report in
-# reports/kexec-trial-20261228/.
+# THE SESSION ENDS BY ITSELF. Its unit (tyc4a-kexec-trial.service) starts a
+# timer of TRIAL_MINUTES: when it runs out the board reboots into its
+# installed configuration. The session's diagnostics and its test results
+# go to the console (the serial line) and to /root/tyc4a-kexec-trial.log.
+# Read reports/kexec-trial-20261228/ first: the first trial, on 2026-12-28,
+# came up without an IP address, could not be reached, had no timer, and
+# the board did not boot for a day after it was switched off by hand.
 #
-# The way back, if the jump hangs or the session does not come up at all:
-# the hardware watchdog. It is started right before the jump (44 seconds
-# at most on this SoC) and fed by a process that dies with the old kernel.
-# The new kernel is told not to feed a watchdog it finds running
-# (handle_boot_enabled=0); a systemd unit that only runs with
-# tyc4a_kexec_trial on the command line feeds it again as soon as the root
-# filesystem is up. So if nothing comes up, the board resets itself into
-# its normal boot within the timeout. A kernel panic restarts on its own:
-# panic= is on the command line.
-#
-# End a session with "reboot", not with another kexec: the reset stops
-# the hardware watchdog, a kexec does not. The watchdog cannot be stopped
-# by software ("watchdog did not stop!"), so a session that is cut off
-# by hand leaves it counting through the next start: the loader's menu
-# takes 30 s of the 44 s.
-#
-# BEFORE JUMPING, have two ways into the session, and have checked that
-# they work in this direction:
-#  - network: the first trial came up with the WiFi associated and no
-#    address, and why is not known (its logs were in RAM and lost with the
-#    power cut). Do not count on the network alone.
-#  - serial: the kernel console on UART2 (the -ser device tree) is on the
-#    SD card pads. Receiving is worth nothing without sending: write a
-#    carriage return to the port and look for the echo of the login prompt
-#    before relying on it (tools/serialweb/README.md).
-#
-# The logs of the session: on Armbian /var/log is in RAM (armbian-ramlog)
-# and goes to the disk once a day and at a clean shutdown. The unit of
-# the session has the ram log written every minute, so that a session
-# ended by a power cut still leaves its journal on the disk.
+# What gets you back:
+#  - the timer, in every session that gets as far as starting its unit;
+#  - the serial console: the kernel console of the -ser device trees is on
+#    the SD card pads. Have it verified in the sending direction before the
+#    jump (a carriage return brings the login prompt). Sending is only
+#    good for short lines at 1500000 baud: tools/serialweb/README.md.
+#  - the hardware watchdog, only with WATCHDOG=1, and only for the jump
+#    itself: it covers a hang between the jump and the new kernel's
+#    watchdog driver, nothing after that, because the kernel feeds a
+#    running watchdog itself. The watchdog cannot be stopped by software,
+#    and it was running on 2026-12-28 when the board stopped booting. That
+#    it was the cause is not proven; it is the reason it is off by default.
+#  - a session that does not start its unit at all has to be switched off
+#    by hand: be at the board.
 #
 # Why not simply write the new device tree to the boot partition: the
-# loader's console is not on the serial pins that can be reached (see
-# tools/serialweb/README.md), so a device tree that stops the kernel
-# before the initramfs could only be recovered from an SD card.
+# loader's console is not on the serial pins that can be reached, so a
+# device tree that stops the kernel before the initramfs could only be
+# recovered from an SD card (deploy/make-rescue-sd.sh).
 #
 # The trial from an SD card (install-kernel.sh --boot, make-test-sd.sh)
 # stays the way to try a kernel image that has not booted on the board
@@ -73,42 +55,73 @@ REL=$(uname -r)
 BOOT=${BOOT:-/dev/mmcblk0p1}
 HERE=$(cd "$(dirname "$0")" && pwd)
 DEST=/usr/local/lib/tyc4a-kexec-trial
-UNIT=tyc4a-kexec-trial-wdt.service
+UNIT=tyc4a-kexec-trial.service
 WDT=/dev/watchdog0
 MARK=tyc4a_kexec_trial
-TRIAL_MINUTES=${TRIAL_MINUTES:-15}
+TRIAL_MINUTES=${TRIAL_MINUTES:-20}
 
 case "${1:-}" in
 --setup)
-	command -v kexec >/dev/null || { echo "kexec is not installed: apt install kexec-tools" >&2; exit 1; }
+	DTB=${2:?--setup needs the device tree}
+	MODULE=${3:-}
+	[ -f "$DTB" ] || { echo "--setup: no such device tree: $DTB" >&2; exit 1; }
+	[ -z "$MODULE" ] || [ -f "$MODULE" ] || { echo "--setup: no such module: $MODULE" >&2; exit 1; }
 	mkdir -p "$DEST"
-	install -m 755 "$HERE/wdt-keep.py" "$HERE/kexec-trial.sh" "$DEST/"
+	# kexec-tools (and what it pulls in) is installed here and noted, so
+	# that --cleanup takes back exactly that.
+	if ! command -v kexec >/dev/null; then
+		# only what is installed (ii): dpkg still knows packages removed earlier
+		dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" { print $2 }' | sort >/tmp/kexec-trial-before
+		DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends kexec-tools >/dev/null
+		dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" { print $2 }' | sort >/tmp/kexec-trial-after
+		comm -13 /tmp/kexec-trial-before /tmp/kexec-trial-after >"$DEST/packages"
+		rm -f /tmp/kexec-trial-before /tmp/kexec-trial-after
+		echo "installed for the trial: $(tr '\n' ' ' <"$DEST/packages")"
+	fi
+	for f in kexec-trial.sh kexec-trial-session.sh wdt-keep.py "$UNIT"; do
+		[ -f "$HERE/$f" ] || { echo "$f is not next to this script" >&2; exit 1; }
+	done
+	install -m 755 "$HERE/kexec-trial.sh" "$HERE/kexec-trial-session.sh" "$HERE/wdt-keep.py" "$DEST/"
+	install -m 644 "$DTB" "$DEST/trial.dtb"
+	[ -z "$MODULE" ] || install -m 644 "$MODULE" "$DEST/rockchip-vdec.ko"
 	sed "s/^Environment=TRIAL_MINUTES=.*/Environment=TRIAL_MINUTES=$TRIAL_MINUTES/" "$HERE/$UNIT" >/etc/systemd/system/$UNIT
 	chmod 644 /etc/systemd/system/$UNIT
 	systemctl daemon-reload
 	systemctl enable "$UNIT" >/dev/null 2>&1
-	echo "installed: $DEST, /etc/systemd/system/$UNIT (enabled; it runs only with $MARK on the kernel command line)"
-	echo "a session reboots by itself after $TRIAL_MINUTES minutes unless: systemctl stop tyc4a-kexec-trial-end.timer"
+	echo "installed: $DEST, /etc/systemd/system/$UNIT"
+	echo "  device tree $DTB$( [ -n "$MODULE" ] && echo ", module $MODULE" ), session length $TRIAL_MINUTES minutes"
+	echo "  the unit runs only with $MARK on the kernel command line"
 	exit 0
+	;;
+--rehearse)
+	[ -x "$DEST/kexec-trial-session.sh" ] || { echo "the session script is not installed: run --setup first" >&2; exit 1; }
+	exec "$DEST/kexec-trial-session.sh" --rehearse
 	;;
 --cleanup)
 	systemctl disable "$UNIT" >/dev/null 2>&1 || true
 	systemctl stop tyc4a-kexec-trial-end.timer tyc4a-kexec-trial-journal.timer 2>/dev/null || true
-	rm -f /etc/systemd/system/$UNIT "$DEST/$UNIT"
+	rm -f "/etc/systemd/system/$UNIT"
 	systemctl daemon-reload
+	# what --setup installed for the trial, if nothing else needs it now
+	if [ -s "$DEST/packages" ]; then
+		DEBIAN_FRONTEND=noninteractive apt-get remove -y $(tr '\n' ' ' <"$DEST/packages") >/dev/null 2>&1 ||
+			echo "some packages were kept (needed by something else): apt-get autoremove shows which" >&2
+	fi
 	rm -rf "$DEST"
-	echo "removed: $UNIT and $DEST (files put into $DEST by hand go too)"
+	echo "removed: $UNIT and $DEST (/root/tyc4a-kexec-trial.log of the last session is left)"
 	exit 0
 	;;
 esac
 
 DTB=${1:-}
-[ -n "$DTB" ] && [ -f "$DTB" ] || { echo "usage: kexec-trial.sh <device tree.dtb>  (or --setup / --cleanup)" >&2; exit 1; }
+[ -n "$DTB" ] && [ -f "$DTB" ] || { echo "usage: kexec-trial.sh --setup <dtb> [<module.ko>] | <dtb> | --rehearse | --cleanup" >&2; exit 1; }
 [ "$(head -c 4 "$DTB" | od -An -tx1 | tr -d ' \n')" = "d00dfeed" ] || { echo "$DTB is not a device tree blob" >&2; exit 1; }
 command -v kexec >/dev/null || { echo "kexec is not installed: apt install kexec-tools" >&2; exit 1; }
-[ -x "$DEST/wdt-keep.py" ] && [ -f "/etc/systemd/system/$UNIT" ] ||
-	{ echo "the watchdog keeper is not installed: run kexec-trial.sh --setup first" >&2; exit 1; }
-systemctl is-enabled "$UNIT" >/dev/null 2>&1 || { echo "$UNIT is not enabled: run kexec-trial.sh --setup" >&2; exit 1; }
+for f in kexec-trial-session.sh wdt-keep.py trial.dtb; do
+	[ -e "$DEST/$f" ] || { echo "the session is not installed ($DEST/$f is missing): run kexec-trial.sh --setup first" >&2; exit 1; }
+done
+[ -f "/etc/systemd/system/$UNIT" ] && systemctl is-enabled "$UNIT" >/dev/null 2>&1 ||
+	{ echo "$UNIT is not enabled: run kexec-trial.sh --setup" >&2; exit 1; }
 grep -q "^Environment=TRIAL_MINUTES=" "/etc/systemd/system/$UNIT" ||
 	{ echo "the unit has no TRIAL_MINUTES: the session would not end by itself. Run --setup again" >&2; exit 1; }
 [ -e "$WDT" ] || { echo "no watchdog at $WDT" >&2; exit 1; }
@@ -126,30 +139,36 @@ INITRD=$MNT/initrd-$REL.gz
 for f in "$IMAGE" "$INITRD"; do [ -f "$f" ] || { echo "not on the boot partition: $f" >&2; exit 1; }; done
 grep -q "^default linux-$REL\$" "$MNT/extlinux/extlinux.conf" ||
 	echo "NOTE: the default entry on the boot partition is not linux-$REL" >&2
+umount "$MNT"; rmdir "$MNT"; trap - EXIT
 
-# From here on the watchdog may get started: anything that fails afterwards
-# ends with the board resetting itself into its normal boot.
-# handle_boot_enabled is the kernel parameter for the watchdog core
-# (module_param(handle_boot_enabled) in drivers/watchdog/watchdog_dev.c).
+# handle_boot_enabled=0: the new kernel does not feed a watchdog it finds
+# running; with WATCHDOG=1 the session's keeper does. The parameter is the
+# one of drivers/watchdog/watchdog_dev.c (module_param(handle_boot_enabled)).
 CMDLINE="$(cat /proc/cmdline) $MARK handle_boot_enabled=0"
 kexec -l "$IMAGE" --initrd="$INITRD" --dtb="$DTB" --command-line="$CMDLINE"
 echo "loaded: $(basename "$IMAGE"), $(basename "$INITRD"), $(readlink -f "$DTB")"
 echo "command line: $CMDLINE"
 
-LONGEST=$(cat "/sys/class/watchdog/$(basename "$WDT")/max_timeout" 2>/dev/null || true)
-setsid python3 "$DEST/wdt-keep.py" "$WDT" 5 </dev/null >/run/tyc4a-kexec-trial-wdt.log 2>&1 &
-sleep 1
-STATE=$(cat "/sys/class/watchdog/$(basename "$WDT")/state" 2>/dev/null || echo "?")
-echo "watchdog: $STATE ($(cat /run/tyc4a-kexec-trial-wdt.log))"
-if [ "$STATE" = inactive ]; then
-	echo "the watchdog did not start: not jumping" >&2
-	kill %1 2>/dev/null
-	exit 1
-fi	# "active", or unknown: on with the jump
+if [ "${WATCHDOG:-0}" = 1 ]; then
+	# The watchdog starts when it is opened and cannot be stopped again
+	# (watchdog did not stop!). From here on, anything that fails ends with
+	# the board resetting itself into its normal boot.
+	setsid python3 "$DEST/wdt-keep.py" "$WDT" 5 </dev/null >/run/tyc4a-kexec-trial-wdt.log 2>&1 &
+	sleep 1
+	STATE=$(cat "/sys/class/watchdog/$(basename "$WDT")/state" 2>/dev/null || echo "?")
+	echo "watchdog: $STATE ($(cat /run/tyc4a-kexec-trial-wdt.log))"
+	if [ "$STATE" = inactive ]; then
+		echo "the watchdog did not start: not jumping" >&2
+		kill %1 2>/dev/null
+		exit 1
+	fi
+else
+	echo "watchdog: not armed (WATCHDOG=1 arms it)"
+fi
 
 sync
-echo "jumping now; the board resets itself if nothing comes up within ${LONGEST:-44} s,"
-echo "and the session reboots by itself after $(sed -n 's/^Environment=TRIAL_MINUTES=//p' "/etc/systemd/system/$UNIT") minutes"
+echo "jumping now. The session reboots by itself after $(sed -n 's/^Environment=TRIAL_MINUTES=//p' "/etc/systemd/system/$UNIT") minutes"
+echo "unless: systemctl stop tyc4a-kexec-trial-end.timer"
 kexec -e
-echo "kexec did not jump: the board resets itself within ${LONGEST:-44} s" >&2
+echo "kexec did not jump$([ "${WATCHDOG:-0}" = 1 ] && echo ': the board resets itself within 44 s')" >&2
 exit 1

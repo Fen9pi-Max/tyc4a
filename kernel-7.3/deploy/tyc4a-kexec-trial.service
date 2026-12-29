@@ -1,0 +1,23 @@
+[Unit]
+Description=Diagnostics and the H.265 test in a kexec trial session (kexec-trial.sh)
+Documentation=file:///usr/local/lib/tyc4a-kexec-trial/kexec-trial.sh
+# Only in the session that kexec-trial.sh jumps into; it is told apart by a
+# word on the kernel command line. On a normal boot this unit does nothing,
+# whether it is enabled or not.
+ConditionKernelCommandLine=tyc4a_kexec_trial
+# Started once the session is up and the network has had its chance, and
+# not something the boot waits for (it takes minutes): the same order
+# tyc4a-geoip-timezone has.
+DefaultDependencies=no
+After=NetworkManager.service network.target multi-user.target
+
+[Service]
+Type=oneshot
+# kexec-trial.sh --setup writes the value given there into the installed copy.
+Environment=TRIAL_MINUTES=20
+ExecStart=/usr/local/lib/tyc4a-kexec-trial/kexec-trial-session.sh
+# the diagnostics, then the decode tests: a few minutes
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

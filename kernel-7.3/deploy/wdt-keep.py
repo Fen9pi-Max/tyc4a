@@ -4,10 +4,12 @@
     wdt-keep.py [device] [seconds between pings]
     wdt-keep.py --ioctl-numbers      prints the two ioctl numbers (for the test)
 
-Started twice by kexec-trial.sh: once before the jump, in the kernel that
-is left behind, and once by tyc4a-kexec-trial-wdt.service in the session
-that follows. Opens the watchdog, which starts it, and pings it every few
-seconds with the timeout the driver set (44 s on this board).
+Started twice when a trial runs with WATCHDOG=1 (kexec-trial.sh): once
+before the jump, in the kernel that is left behind, where opening the
+device starts the watchdog; and once by the trial session
+(kexec-trial-session.sh), where it only keeps a watchdog that is already
+running. Pings it every few seconds, with the timeout the driver set
+(44 s on this board).
 
 What it does and does not protect against: on this SoC the watchdog cannot
 be stopped once it is running ("watchdog did not stop!"), so if the jump
@@ -47,12 +49,24 @@ if "--ioctl-numbers" in sys.argv:		# for the test: print and go
 	print("WDIOC_KEEPALIVE 0x%08X" % WDIOC_KEEPALIVE)
 	sys.exit(0)
 
+# Only a watchdog that is running already is kept: opening the device would
+# start one that is not, and it cannot be stopped again. kexec-trial.sh
+# arms it (with --watchdog) before the jump; here it is only kept alive.
+sysfs = "/sys/class/watchdog/%s" % os.path.basename(device)
+try:
+    with open(sysfs + "/state") as f:
+        state = f.read().strip()
+except OSError as e:
+    sys.exit("wdt-keep: cannot read %s/state: %s" % (sysfs, e.strerror))
+if state != "active":
+    print("wdt-keep: %s is %s, nothing to keep (pid %d)" % (device, state, os.getpid()), flush=True)
+    sys.exit(0)
+
 try:
     fd = os.open(device, os.O_WRONLY | os.O_CLOEXEC)   # opening starts the watchdog
 except OSError as e:
     sys.exit("wdt-keep: cannot open %s: %s" % (device, e.strerror))
 
-sysfs = "/sys/class/watchdog/%s" % os.path.basename(device)
 def read_int(name):
     try:
         with open(sysfs + "/" + name) as f:
