@@ -311,6 +311,13 @@ reboot
 mount /dev/mmcblk1p1 /mnt && less /mnt/7P3-boot.log
 ```
 
+只是设备树不同（内核 Image 不变）时更简单：做一张试启动卡，默认项是“已装的内核 + 新设备树”。
+eMMC 上什么都不写，拔卡即回原样。卡用的是 SD 卡槽那几个焊盘，串口的线要摘掉，试的时候只有 SSH。
+
+```sh
+kernel-7.3/deploy/make-trial-sd.sh <设备启动分区的副本> <新设备树.dtb>   # 构建机上，然后 dd 到卡上
+```
+
 守卫的规则见 [`kernel-7.3/README.md`](../kernel-7.3/README.md)。新内核确认能启动之后，才用 `./install-kernel.sh --set-default`（不带 `--boot`）
 把 eMMC 的默认项切过去。
 
