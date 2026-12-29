@@ -127,6 +127,7 @@ JOBS=8 scripts/build.sh stage      # 编译并收拾到 out/7.3.7-tyc4a/
 | `trial-guard.sh`、`tyc4a-7p3-trial.service` | 真实根里的那一半：`--set-default` 之后开一个 20 分钟的计时器，不 `--confirm` 就回到旧内核 |
 | `make-test-sd.sh` | 在设备上运行：把卡槽里的救援卡改成试启动卡（5.10 的救援条目，留出放新内核的地方） |
 | `make-rescue-sd.sh` | 在构建机上运行：用设备启动分区的副本做救援卡镜像；`--also <启动项>` 加第二个启动项 |
+| `make-trial-sd.sh` | 在构建机上运行：做一张**试启动卡**——已装的内核带新设备树从 SD 卡启动（默认项），卡上另有“已装的内核 + 旧设备树”和 5.10 救援两项。拔卡即回 eMMC，eMMC 上什么都不写。2026-12-29 晚做了一张，用来试 VDPU346 的设备树；**从 SD 卡先启动这件事在板子上还没验证过，这张卡是第一次** |
 | `kexec-trial.sh`、`kexec-trial-session.sh`、`wdt-keep.py`、`tyc4a-kexec-trial.service` | 在设备上运行：已装好的内核带另一份设备树用 kexec 再启动一次，不动启动分区。会话到点自动重启回原样。**2026-12-28 用过一次，没做成**：会话起来了但进不去，见下面“2026-12-28–29”一节。再用之前先读那一节 |
 | `tyc4a-rtw88.conf` | WiFi 关掉深度省电（Z96A 也这么做） |
 | `usbdisk-gadget.sh` | U 盘 gadget，运行时找 USB 设备控制器（5.10 和这边的名字不同） |
