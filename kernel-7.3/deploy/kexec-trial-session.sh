@@ -11,9 +11,11 @@
 #   session.sh --rehearse     in a normal boot: the same, but no end timer
 #                             and no module loaded. To try the script first.
 #
-# The session ends by itself: TRIAL_MINUTES (20) after this starts, the
-# board reboots into its installed configuration. Who wants it to stay:
-#     systemctl stop tyc4a-kexec-trial-end.timer
+# The session does not end by itself (the default, TRIAL_STAY=1 at the
+# setup): a reset from a kexec'd kernel left this board unbootable until it
+# was switched off by hand, so the board is switched off at the end, by
+# somebody who is there. With TRIAL_STAY=0 there is a timer of TRIAL_MINUTES
+# (20) that reboots the board instead.
 set -u
 
 LIB=/usr/local/lib/tyc4a-kexec-trial
@@ -40,6 +42,14 @@ say "session start$([ "$REHEARSE" = yes ] && echo ' (rehearsal: no end timer, no
 
 if [ "$REHEARSE" = yes ]; then
 	:
+elif [ -e "$LIB/stay" ]; then
+	say "no end timer: when the tests are done, the board has to be switched off by hand and started again"
+	# /var/log is in RAM on Armbian (armbian-ramlog): have it written to
+	# the disk every minute while the session runs, all the same.
+	if ! systemctl list-timers --all 2>/dev/null | grep -q tyc4a-kexec-trial-journal; then
+		systemd-run --quiet --unit=tyc4a-kexec-trial-journal --on-active=1min --on-unit-active=1min \
+			/usr/bin/systemctl reload armbian-ramlog.service 2>/dev/null || true
+	fi
 else
 	# The end timer, before anything else: a session that fails half way
 	# must still end.

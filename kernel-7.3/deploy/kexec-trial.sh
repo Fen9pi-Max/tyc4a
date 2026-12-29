@@ -4,7 +4,7 @@
 # the kernel image on the boot partition is the right one already and only
 # the device tree (and modules) differ. Run it on the device, as root.
 #
-#   ./kexec-trial.sh --setup <device tree.dtb> [<module.ko>] [TRIAL_MINUTES=20]
+#   ./kexec-trial.sh --setup <device tree.dtb> [<module.ko>] [TRIAL_MINUTES=20] [TRIAL_STAY=1]
 #                                       once: install the session's files and unit
 #   ./kexec-trial.sh <device tree.dtb>    load the kernel with that device tree and jump
 #   ./kexec-trial.sh --rehearse           run the session script in the normal boot: no
@@ -12,19 +12,25 @@
 #   ./kexec-trial.sh --cleanup            afterwards: remove the unit and its files
 #   WATCHDOG=1 ./kexec-trial.sh <dtb>     also arm the hardware watchdog for the jump
 #
+# The device tree must be one a kernel can boot as it is: the tree the
+# board is running with, with the new nodes on it (scripts/graft-dtb.py).
+# The one from the kernel build has no memory node, that is the boot
+# loader's, and a kernel started with it panics at once.
+#
 # Nothing on the boot partition is written. The Image and the initrd that
 # the boot partition holds for the running kernel are loaded with the
 # device tree given, and with the command line of the running kernel plus
 # the word tyc4a_kexec_trial. The root filesystem is the same. The module
 # is loaded by hand in the session (kexec-trial-session.sh), not installed.
 #
-# THE SESSION ENDS BY ITSELF. Its unit (tyc4a-kexec-trial.service) starts a
-# timer of TRIAL_MINUTES: when it runs out the board reboots into its
-# installed configuration. The session's diagnostics and its test results
-# go to the console (the serial line) and to /root/tyc4a-kexec-trial.log.
-# Read reports/kexec-trial-20261228/ first: the first trial, on 2026-12-28,
-# came up without an IP address, could not be reached, had no timer, and
-# the board did not boot for a day after it was switched off by hand.
+# THE SESSION DOES NOT END BY ITSELF. A reset from a kexec'd kernel left
+# the board unbootable until it was switched off by hand (2026-12-28 and
+# 12-29, why is not known), so the session is ended by switching the board
+# off: somebody has to be at it. (With TRIAL_STAY=0 there is a timer of
+# TRIAL_MINUTES that reboots the board; it is not the default for that
+# reason.) The session's diagnostics and its test results go to the console
+# (the serial line) and to /root/tyc4a-kexec-trial.log.
+# Read reports/kexec-trial-20261228/ first.
 #
 # What gets you back:
 #  - the timer, in every session that gets as far as starting its unit;
@@ -96,7 +102,18 @@ case "${1:-}" in
 	systemctl daemon-reload
 	systemctl enable "$UNIT" >/dev/null 2>&1
 	echo "installed: $DEST, /etc/systemd/system/$UNIT"
-	echo "  device tree $DTB$( [ -n "$MODULE" ] && echo ", module $MODULE" ), session length $TRIAL_MINUTES minutes"
+	echo "  device tree $DTB$( [ -n "$MODULE" ] && echo ", module $MODULE" )"
+	# The session gets no end timer unless TRIAL_STAY=0: a reset from a
+	# kexec'd kernel left the board unbootable until it was switched off
+	# (2026-12-28 and 12-29), so its own reboot is no way to end a session.
+	# The board is switched off by hand at the end, so somebody has to be there.
+	if [ "${TRIAL_STAY:-1}" = 1 ]; then
+		touch "$DEST/stay"
+		echo "  no end timer (the default): the board has to be switched off by hand at the end"
+	else
+		rm -f "$DEST/stay"
+		echo "  WARNING: end timer of $TRIAL_MINUTES minutes (TRIAL_STAY=0): a reboot from a kexec'd kernel left this board unbootable"
+	fi
 	echo "  the unit runs only with $MARK on the kernel command line"
 	exit 0
 	;;
@@ -180,8 +197,12 @@ else
 fi
 
 sync
-echo "jumping now. The session reboots by itself after $(sed -n 's/^Environment=TRIAL_MINUTES=//p' "/etc/systemd/system/$UNIT") minutes"
-echo "unless: systemctl stop tyc4a-kexec-trial-end.timer"
+if [ -e "$DEST/stay" ]; then
+	echo "jumping now. No end timer: when done, the board has to be switched off by hand and started again."
+else
+	echo "jumping now. The session reboots by itself after $(sed -n 's/^Environment=TRIAL_MINUTES=//p' "/etc/systemd/system/$UNIT") minutes"
+	echo "unless: systemctl stop tyc4a-kexec-trial-end.timer"
+fi
 kexec -e
 echo "kexec did not jump$([ "${WATCHDOG:-0}" = 1 ] && echo ': the board resets itself within 44 s')" >&2
 exit 1
