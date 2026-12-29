@@ -168,7 +168,7 @@ rkdeveloptool reset
 
    QEMU 模拟不了这块板子的外设，这一步只能拦住"根本起不来"的镜像。
 
-3. **先做救援卡，不要跳过**。只要卡在卡槽里，设备就从卡启动，eMMC 上是什么都无所谓：
+3. **先做救援卡，不要跳过**。设计是这样：只要卡在卡槽里，设备就从卡启动，eMMC 上是什么都无所谓。**但 2026-12-29 实测，只放内核文件的卡这台机器不读**（见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)），下面这一步目前不能当作退路：
 
    ```sh
    scripts/make-diag-sd.sh            # 生成 out/tyc4a-rescue-diag.img
@@ -295,7 +295,7 @@ cd ../.. && ./build-mainline.sh --loader <原厂 loader@0x40.bin> --tarball <roo
 ```
 
 **在设备上试新内核，只从 TF 卡启动，不要动 eMMC 的默认启动项。** 12-01（6.18）和 12-26（7.3）两次都是把 eMMC 的默认项切过去试的，
-新内核下 eMMC 不工作时标记文件和根分区都读不到，守卫数不了，设备就回不来了。原厂 U-Boot 优先从 TF 卡启动：卡插着轮不到 eMMC，卡拔了 eMMC 还是 5.10。
+新内核下 eMMC 不工作时标记文件和根分区都读不到，守卫数不了，设备就回不来了。**2026-12-29 更正：这条路实测不通。** 插着只放内核文件的卡，设备仍从 eMMC 启动——eMMC 上的 U-Boot 没给 SD 卡槽配引脚，读不到卡。现在没有可用的救援卡，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)。
 
 ```sh
 # 构建机上：救援卡镜像，写到 TF 卡上（dd if=... of=/dev/sdX bs=4M conv=fsync），插进卡槽开机就是 5.10
@@ -335,7 +335,7 @@ MaskRom 是芯片固化的能力，清空 eMMC 头部之后设备会自动回到
 | 情况 | 做法 |
 | --- | --- |
 | 有自研 U-Boot 且插着 SD 卡 | 看 SD 卡上的信标和 ublog 日志，判断引导链走到了哪一步 |
-| 设备能启动，只是新内核起不来 | 插救援卡 |
+| 设备能启动，只是新内核起不来 | 插救援卡（**12-29 实测：只放内核文件的卡这台机器不读**，见 [`reports/sd-card-boot-20261229/`](../reports/sd-card-boot-20261229/README.md)） |
 | 什么都启动不了 | 进 MaskRom 重刷：路线一的四条命令 |
 | 想全部重来 | `rkdeveloptool db <loader>`，然后 `rkdeveloptool wl 0 zero16m.bin`，`reset`。`zero16m.bin` 是一个 16 MiB 的全零文件，自己生成 |
 

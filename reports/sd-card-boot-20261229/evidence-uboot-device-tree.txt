@@ -1,0 +1,48 @@
+# The bootloader on the eMMC of the TYC4A, read on 2026-12-29: strings from the boot area (LBA 64..) and the device tree it runs with.
+# The tree is the one inside the FIT at 8 MiB (fdt-rockchip/rk3568-z96a-laptop-v2.dtb, 73968 bytes), decompiled with dtc -f.
+
+## strings
+2026.01-armbian
+armbianEnv
+board_name=z96a_rk3568
+board=z96a_rk3568
+bootcmd=bootflow scan -lb
+boot_targets
+boot_targets=mmc1 mmc0 nvme scsi usb pxe dhcp spi
+fdtfile=rockchip/rk3568-z96a-laptop-v2.dtb
+U-Boot 2026.01-armbian (Sep 24 2026 - 17:31:56 +0000)
+
+## chosen
+	chosen {
+		stdout-path = "serial2:1500000n8";
+		u-boot,spl-boot-order = "same-as-spl", "/mmc@fe2b0000", "/mmc@fe310000";
+	};
+
+## aliases (mmc)
+		mmc0 = "/mmc@fe310000";
+		mmc1 = "/mmc@fe2b0000";
+
+## the SD card slot as U-Boot has it (no pinctrl, no card detect)
+	sdmmc0: mmc@fe2b0000 {
+		compatible = "rockchip,rk3568-dw-mshc", "rockchip,rk3288-dw-mshc";
+		reg = <0x00 0xfe2b0000 0x00 0x4000>;
+		interrupts = <0x00 0x62 0x04>;
+		clocks = <0x0e 0xb0 0x0e 0xb1 0x0e 0x18a 0x0e 0x18b>;
+		clock-names = "biu", "ciu", "ciu-drive", "ciu-sample";
+		fifo-depth = <0x100>;
+		max-frequency = <0x8f0d180>;
+		resets = <0x0e 0xd4>;
+		reset-names = "reset";
+		status = "okay";
+		bus-width = <0x04>;
+		cap-sd-highspeed;
+		disable-wp;
+		bootph-pre-ram;
+		bootph-some-ram;
+		phandle = <0xd4>;
+
+## the pin group U-Boot gives its console uart2: GPIO0_C0/C1 = UART2 M0, not the SD pads
+2612-			uart2m0_xfer: uart2m0-xfer {
+2613-				rockchip,pins = <0x00 0x18 0x01 0x98 0x00 0x19 0x01 0x98>;
+2614-				bootph-all;
+2615:				phandle = <0x75>;
