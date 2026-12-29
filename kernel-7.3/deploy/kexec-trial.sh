@@ -59,6 +59,13 @@ UNIT=tyc4a-kexec-trial.service
 WDT=/dev/watchdog0
 MARK=tyc4a_kexec_trial
 TRIAL_MINUTES=${TRIAL_MINUTES:-20}
+# The watchdog core is built into the kernel (drivers/watchdog/watchdog_dev.c,
+# module_param(handle_boot_enabled)): on the command line a built-in
+# parameter has the module name in front, and on this kernel the core is
+# the module "watchdog" (/sys/module/watchdog/parameters/handle_boot_enabled,
+# read on the board on 2026-12-29). Not covered by a test: after a kernel
+# change look there again.
+WATCHDOG_PARAM=watchdog.handle_boot_enabled=0
 
 case "${1:-}" in
 --setup)
@@ -139,13 +146,19 @@ INITRD=$MNT/initrd-$REL.gz
 for f in "$IMAGE" "$INITRD"; do [ -f "$f" ] || { echo "not on the boot partition: $f" >&2; exit 1; }; done
 grep -q "^default linux-$REL\$" "$MNT/extlinux/extlinux.conf" ||
 	echo "NOTE: the default entry on the boot partition is not linux-$REL" >&2
-umount "$MNT"; rmdir "$MNT"; trap - EXIT
 
-# handle_boot_enabled=0: the new kernel does not feed a watchdog it finds
-# running; with WATCHDOG=1 the session's keeper does. The parameter is the
-# one of drivers/watchdog/watchdog_dev.c (module_param(handle_boot_enabled)).
-CMDLINE="$(cat /proc/cmdline) $MARK handle_boot_enabled=0"
-kexec -l "$IMAGE" --initrd="$INITRD" --dtb="$DTB" --command-line="$CMDLINE"
+# WATCHDOG_PARAM: the new kernel is not to feed a watchdog it finds
+# running; with WATCHDOG=1 the session's keeper does that. Set below, after
+# the name of the kernel parameter has been read on this board.
+CMDLINE="$(cat /proc/cmdline) $MARK $WATCHDOG_PARAM"
+# -c: the kexec_load syscall, with the device tree given here. Without it
+# kexec-tools (2.0.29: do_kexec_file_syscall = 1 by default) uses
+# kexec_file_load, and that ignores --dtb: the kernel builds the tree of
+# the new kernel from the running one. So the first two trials (12-28 and
+# 12-29) ran with the old device tree; kexec accepted --dtb without a word
+# (not even an error for a file that does not exist).
+kexec -c -l "$IMAGE" --initrd="$INITRD" --dtb="$DTB" --command-line="$CMDLINE"
+umount "$MNT"; rmdir "$MNT"; trap - EXIT	# the image is in memory now
 echo "loaded: $(basename "$IMAGE"), $(basename "$INITRD"), $(readlink -f "$DTB")"
 echo "command line: $CMDLINE"
 
