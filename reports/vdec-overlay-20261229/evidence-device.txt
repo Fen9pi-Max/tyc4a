@@ -332,3 +332,13 @@ Suspend (08:13:30, /root/vdec-suspend-test.sh through systemd-run): sleep modes 
   suspend_stats before: success 0. The board went down at about 08:13:40 ("rtcwake -m mem -s 45").
   It did not answer ping again up to 08:20 (ARP fails, nothing from its MAC in tcpdump on both interfaces of the build host);
   3 magic packets at 08:19 did nothing. Waiting for somebody to press a key; the rest of the test is in the board's /root/vdec-suspend-test.log.
+
+== 9. Suspend attempt 2, 2026-12-30 08:29:35, boot of 08:25 (clock not yet synced: the journal says 08:00:03), serial cable attached.
+rtcwake -m mem -s 45 launched at 08:29:35 through systemd-run; the serial line (console=ttyS2) then printed:
+237342:[  218.236126] PM: suspend entry (s2idle)
+237349:[  218.241919] printk: Suspending console(s) (use no_console_suspend to debug)
+--- verbatim, from the marker of the script
+After 'printk: Suspending console(s)' nothing more came over the serial line up to 08:34 (4 minutes), and the board did not answer ping:
+the RTC alarm, due about 45 s after the entry, did not wake it. Second time with the same result (the first was 08:13, no serial cable then).
+Nothing says whether the kernel reached the suspended state or hung in the suspend of some device: the console is suspended at that point
+(the kernel parameter no_console_suspend would be needed to see more, and CONFIG_PM_SLEEP_DEBUG is off: no /sys/power/pm_test).
