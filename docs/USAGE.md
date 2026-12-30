@@ -229,6 +229,20 @@ rkdeveloptool reset
 `tyc4a-ser` 变体启动到用户空间之后，串口上有登录提示符（`tyc4a login:`，root，和 SSH 同一个密码），
 可以直接在串口上执行 `reboot`。
 
+电源键（RK809 电源管理芯片的，2026-12-30 从芯片里读出来的设置，对照 RK809 手册 V2.4）：
+
+| 设备状态 | 按法 | 效果 |
+| --- | --- | --- |
+| 关机 | 按住 **0.5 秒**以上 | 芯片上电开机。按得比这短没反应（芯片设置 `0xF7<7>=0` → 500 ms；另一种是 100 ms） |
+| 开着，桌面登录着 | 短按 | 什么都不做（`xfce4-power-manager` 的 `power-button-action=0`，它拦住了 systemd） |
+| 开着，停在登录界面 | 短按 | 系统正常关机（systemd 的 `HandlePowerKey=poweroff`，没人拦） |
+| 开着或休眠中 | 按住 **1 秒** | 芯片发一个“长按”中断，内核里有定义，没人处理 |
+| 任何状态 | 按住 **6 秒** | 芯片自己断电关机，软件拦不住（`PWRON_LP_OFF_TIME=00` → 6 秒，可选 8/10/12 秒） |
+
+芯片里有两个只读寄存器记着上一次的原因，可以用 `i2cget -f -y 0 0x20 0xf5`（开机原因，bit7 = 按电源键）和 `i2cget -f -y 0 0x20 0xf6`
+（关机原因，bit2 = 长按电源键）读出来。**这台机器不要休眠**：2026-12-30 两次休眠都没醒（RTC 闹钟、按键都没用），只能长按 6 秒断电；
+系统里 `sleep.target` 从 12-20 起就是 mask 的，合盖只关背光，保持这样。
+
 亮度键和合盖靠桌面适配包（1.4 起）：两个亮度键每按一下调 6%，按住连续调，配置 `/etc/default/tyc4a-brightness-keys`；合盖关背光、开盖恢复，配置 `/etc/default/tyc4a-lid-blank`（合盖时屏幕反而亮着就设 `TYC4A_LID_INVERT=1`）。改完 `systemctl restart tyc4a-brightness-keys tyc4a-lid-blank`。来由见 [`reports/brightness-7.3-20261226/`](../reports/brightness-7.3-20261226/README.md)。
 
 
