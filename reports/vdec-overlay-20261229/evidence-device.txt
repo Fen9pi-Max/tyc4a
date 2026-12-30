@@ -307,3 +307,28 @@ the boot of 2026-12-30 00:20:03, read at 07:35 on the board (journalctl):
   kernel, at the same boot: "OF: overlay: WARNING: memory leak will occur if overlay removed" x3, "platform fdf80100.video-codec: Adding to iommu group 3",
   "dt-apply: /lib/firmware/tyc4a/rk356x-vdec.dtbo applied as overlay 1"; nothing else about the decoder; no oops in that boot
   07:40: h265-1080p60.mp4 with fakesink: 1200 pictures in 3.2 s including the start-up; nothing in the kernel log
+
+== 8. 2026-12-30 07:45-08:20, after "直接帮我验证": desktop playback, 10-bit, log watcher, suspend. Transcribed from the session output.
+Desktop playback through playbin (playstats.py, what Parole uses), screen forced on with "xset dpms force on", Xorg :0 of user z, xfwm4 compositing off:
+  h265-1080p30, 20 s: decoded 590, sink 30.0 fps now, 0.0 dropped/s, 29.9 fps on average, 0.78 cores, v4l2slh265dec, /dev/video5
+  h265-1080p60, 20 s: decoded 1153, sink 36.6 fps now, 10.4 dropped/s, 36.5 fps on average, 0.99 cores, v4l2slh265dec, /dev/video5
+  h264-1080p60, 20 s: decoded 1132, sink 34.9 fps now, 7.2 dropped/s, 34.7 fps on average, 0.99 cores, v4l2slh264dec, /dev/video0 (Hantro, for comparison)
+Screenshots: impossible on this display stack. "import -window root" and "-window <the video window>" give black (mean 0); a root window painted
+  solid red also reads back as black -> XGetImage reads nothing from this X server (GLAMOR on Panfrost). "ffmpeg -f kmsgrab" on /dev/dri/card0:
+  "Operation not supported". So what the panel shows cannot be checked without eyes.
+The X video adaptor is "GLAMOR Textured Video"; the sink playbin picks is autovideosink.
+10-bit: h265-main10-1080p30.mp4 made on the board (ffmpeg, libx265, testsrc2, Main 10 profile, 90 frames).
+  The decoder selects "NV12_10LE40" as its output format and outputs the pictures (Output picture 87.. at the end of the clip).
+  First frame as 8-bit RGB, hardware vs avdec_h265: identical (sampled: mean abs diff 0, max 0); the picture is the clean test pattern.
+  31 frames as I420_10LE (10-bit values in the high bits of 16-bit words), every 31st value compared:
+    differing by >= 1 level: 0.101%; >= 4 levels: 0.035%; >= 32 levels: none; largest 14 levels (of 1023); mean over differing 3.67 levels
+  -> works, picture right, not bit-identical to FFmpeg at 10-bit precision. A first comparison printed "38.6% differ, max 65279": that was a
+  mistake in the comparison (the words were byte-swapped); the numbers above are from the corrected one.
+decrate.py: its log watcher took the debug message for a string and raised on every line with the GStreamer bindings of the board (1.26),
+  so "no 'copying frames'" had never been worth anything there. Fixed (DebugMessage.get()); with DECRATE_WATCH="output picture" it now counts
+  1200 lines for h265-1080p60.mp4. With the fix: no "copying" line at all from v4l2codecs for H.265 with full debug on.
+Suspend (08:13:30, /root/vdec-suspend-test.sh through systemd-run): sleep modes freeze/mem/disk, mem_sleep default s2idle.
+  Wake sources enabled: rk808-rtc (alarm), alarmtimer, gpio-key-lid, rk805-pwrkey, USB 3-1.2; WiFi can do WoWLAN magic packet but not enabled.
+  suspend_stats before: success 0. The board went down at about 08:13:40 ("rtcwake -m mem -s 45").
+  It did not answer ping again up to 08:20 (ARP fails, nothing from its MAC in tcpdump on both interfaces of the build host);
+  3 magic packets at 08:19 did nothing. Waiting for somebody to press a key; the rest of the test is in the board's /root/vdec-suspend-test.log.

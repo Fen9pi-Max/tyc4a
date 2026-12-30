@@ -22,10 +22,16 @@ from gi.repository import GLib, Gst
 Gst.init(None)
 
 copying = [0]
+# What is counted in the decoder's log; DECRATE_WATCH changes it, to try the counting itself.
+watch = os.environ.get("DECRATE_WATCH", "copying frames").lower()
 def on_log(*args):
-    # (category, level, file, function, line, object, message, user_data)
+    # (category, level, file, function, line, object, message, user_data). The
+    # message is a Gst.DebugMessage on the GStreamer of the board (1.26), a
+    # string on older bindings; where it was taken for a string, every line
+    # raised and nothing was ever counted (found 2026-12-30).
     message = args[6] if len(args) > 6 else ""
-    if "copying frames" in (message or "").lower():
+    text = message.get() if hasattr(message, "get") else (message or "")
+    if watch in text.lower():
         copying[0] += 1
 try:
     Gst.debug_add_log_function(on_log)     # adds to the default: warnings still show on stderr
@@ -93,4 +99,4 @@ if ran_out:
 rate = (c1 - c0) / (t1 - t0)
 print("%6.1f decoded frames/s with %s (%d frames in %.1f s%s)" % (
     rate, dec_name, c1 - c0, t1 - t0, ", to the end of the file" if ran_out else ""))
-print("decoder log: " + ("'copying frames' %d time(s)" % copying[0] if copying[0] else "no 'copying frames'"))
+print("decoder log: " + ("'%s' %d time(s)" % (watch, copying[0]) if copying[0] else "no '%s'" % watch))
